@@ -1,5 +1,33 @@
 # Conversion patch
 
+## Exec session environment (2026-12-02)
+
+Conversion's `exec_command` copies Pi's process environment into every shell.
+It never sets `PI_SESSION_ID` or `PI_SESSION_FILE`, so commands see whatever
+session an outer Pi left behind, or none. Tools that identify the calling Pi
+session from these variables, such as regent, then refuse or misattribute
+commands. Pi's own bash tool deletes both inherited values and sets the current
+session before every command; this patch makes conversion do the same.
+
+Each `exec_command` start, including Code/VM nested calls and TTY sessions that
+`write_stdin` later drives, removes the inherited pair and sets
+`PI_SESSION_ID` from the current session manager. `PI_SESSION_FILE` is set only
+for a persisted session, exactly as Pi's bash tool does, so an in-memory session
+exposes its ID but no file. An exec with no session leaves both unset. TS
+Notebook workers and Code-mode custom tools cannot follow the current session,
+so they drop the inherited pair instead of passing it on. No other variable
+changes, and no tool permission or runtime isolation is relaxed.
+
+Tests run commands through the real exec tool and bridge with a parent session
+in the environment: a persisted session replaces both values, an in-memory session
+keeps only its ID, no session leaves both unset, and a TTY session read through
+`write_stdin` sees the current session. Custom tools and a TS cell that spawns
+`/bin/sh` see neither inherited value. Validation on Node 24.21.0: clean `npm ci`
+with strict patch application, `npm test` (137 tests, one Linux-only skip),
+`npm run typecheck`, `npm run test:vm` and `npm run test:ts`. A real Pi started
+with fake inherited values printed its own session ID and file through VM Code
+`exec`. VM Code needs no change because its cells have no host process access.
+
 ## Conversion 5.1.3 and Browser 0.0.17 (2026-11-28)
 
 Update these two packages together. Browser requires conversion >=5.1.3, and
@@ -1015,6 +1043,11 @@ MCP OAuth, browser, and macOS terminal checks are not part of this automated run
 ## Preserved customizations
 
 Recommended defaults, display integration, and a fast-mode toggle:
+
+- Give each `exec_command` shell the current Pi session, as Pi's bash tool does:
+  drop inherited `PI_SESSION_ID`/`PI_SESSION_FILE`, then set the ID and, for a
+  persisted session, the file. TS Notebook workers and Code-mode custom tools
+  drop the inherited pair. A shared `tools/exec/session-env.js` helper holds both.
 
 - Display background-shell Alt shortcuts as Option (`⌥`) on macOS, including
   customized bindings. Other platforms and registered bindings stay unchanged.
