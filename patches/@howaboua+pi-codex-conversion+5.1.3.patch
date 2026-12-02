@@ -279,6 +279,25 @@ index a861c93..9f02349 100644
              }
              catch (error) {
                  if (error instanceof ExecutePatchError) {
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
+index ae0d2a2..f181b91 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
+@@ -1,5 +1,6 @@
+ import { spawn } from "node:child_process";
+ import { StringDecoder } from "node:string_decoder";
++import { withoutPiSessionEnv } from "../exec/session-env.js";
+ const MAX_OUTPUT_BYTES = 50 * 1024;
+ export async function runCustomTool(tool, input, cwd, signal) {
+     if (tool.disabledReason)
+@@ -12,6 +13,7 @@
+     return new Promise((resolve, reject) => {
+         const child = spawn(tool.command, args, {
+             cwd,
++            env: withoutPiSessionEnv(process.env),
+             shell: false,
+             detached: process.platform !== "win32",
+             stdio: [tool.input === "stdin" ? "pipe" : "ignore", "pipe", "pipe"],
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
 index d1d3642..516593c 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
@@ -306,6 +325,132 @@ index d1d3642..516593c 100644
          defaultActive: false,
          exposure: "model-only",
          executionMode: "sequential",
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
+index b1992cd..59e5907 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
+@@ -7,6 +7,7 @@
+ import { getExecOutcome } from "./command-state.js";
+ import { formatUnifiedExecResult } from "./format.js";
+ import { renderTerminalOutput } from "./output.js";
++import { getPiSessionEnv } from "./session-env.js";
+ import { MAX_EXEC_YIELD_TIME_MS } from "./shell.js";
+ const EXEC_COMMAND_PARAMETERS = obj({
+     cmd: str({ description: "Shell command; do not quote the entire command" }),
+@@ -182,6 +183,7 @@
+             const input = {
+                 ...parsedInput,
+                 ownerSessionId: ctx.sessionManager.getSessionId(),
++                piSessionEnv: getPiSessionEnv(ctx),
+                 ...(parsedInput.shell === undefined
+                     ? { defaultShell: getPiConfiguredShellPath(ctx) }
+                     : {}),
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts
+new file mode 100644
+index 0000000..2136b0e
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts
+@@ -0,0 +1,11 @@
++export type PiSessionEnv = {
++    PI_SESSION_ID?: string;
++    PI_SESSION_FILE?: string;
++};
++export declare function withoutPiSessionEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
++export declare function getPiSessionEnv(ctx: {
++    sessionManager?: {
++        getSessionId?(): string | undefined;
++        getSessionFile?(): string | undefined;
++    };
++} | undefined): PiSessionEnv;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js
+new file mode 100644
+index 0000000..80e9738
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js
+@@ -0,0 +1,21 @@
++// Mirrors Pi's bash tool: shells see the current Pi session, never an inherited one.
++const PI_SESSION_ENV_KEYS = ["PI_SESSION_ID", "PI_SESSION_FILE"];
++export function withoutPiSessionEnv(env) {
++    const next = { ...env };
++    for (const key of PI_SESSION_ENV_KEYS)
++        delete next[key];
++    return next;
++}
++export function getPiSessionEnv(ctx) {
++    const sessionManager = ctx?.sessionManager;
++    if (!sessionManager)
++        return {};
++    const env = {};
++    const sessionId = sessionManager.getSessionId?.();
++    if (sessionId)
++        env.PI_SESSION_ID = sessionId;
++    const sessionFile = sessionManager.getSessionFile?.();
++    if (sessionFile)
++        env.PI_SESSION_FILE = sessionFile;
++    return env;
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
+index 57dc702..30abaae 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
+@@ -1,3 +1,4 @@
++import type { PiSessionEnv } from "./session-env.js";
+ export interface UnifiedExecResult {
+     chunk_id: string;
+     wall_time_seconds: number;
+@@ -26,6 +27,7 @@
+     shell?: string | undefined;
+     defaultShell?: string | undefined;
+     env?: NodeJS.ProcessEnv | undefined;
++    piSessionEnv?: PiSessionEnv | undefined;
+     tty?: boolean | undefined;
+     yield_time_ms?: number | undefined;
+     max_yield_time_ms?: number | undefined;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
+index 1b19c57..2c30050 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
+@@ -3,6 +3,7 @@
+ import { DEFAULT_EXEC_YIELD_TIME_MS, DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS, DEFAULT_WRITE_YIELD_TIME_MS, clampExecYieldTime, clampWriteYieldTime, normalizeMinEmptyWriteYieldTime, normalizeMinNonInteractiveExecYieldTime, resolveExecution, resolveShell, resolveWorkdir, } from "./shell.js";
+ import { registerAbortHandler, waitForExitOrInactivity } from "./wait.js";
+ import { makeExecResult, makeSnapshotResult, makeSnapshotSince, snapshotSession, } from "./results.js";
++import { withoutPiSessionEnv } from "./session-env.js";
+ const MAX_COMMAND_HISTORY = 256;
+ const MAX_COMPLETED_SESSION_HISTORY = 32;
+ const MAX_COMPLETED_SESSION_OUTPUT_CHARS = 64 * 1024;
+@@ -140,7 +141,10 @@
+             const requestedShell = input.shell ?? input.defaultShell;
+             const shell = resolveShell(requestedShell);
+             const workdir = resolveWorkdir(cwd, input.workdir);
+-            const execution = resolveExecution(requestedShell, input.cmd, input.env, baseEnv);
++            const execution = resolveExecution(requestedShell, input.cmd, input.env, {
++                ...withoutPiSessionEnv(baseEnv),
++                ...input.piSessionEnv,
++            });
+             const session = bridgeSessions.create({
+                 id: nextSessionId++,
+                 input: {
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
+index 59f5175..a8724a0 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
+@@ -1,6 +1,7 @@
+ import { execFile, fork } from "node:child_process";
+ import { fileURLToPath } from "node:url";
+ import { assertPortableState } from "./state-storage.js";
++import { withoutPiSessionEnv } from "../exec/session-env.js";
+ /** A process owns cwd, its heap, timers and its ordinary subprocess tree. The compiler stays in Pi. */
+ export class TsExecutionWorker {
+     worker;
+@@ -21,6 +22,8 @@
+             serialization: "advanced",
+             execPath: process.execPath,
+             execArgv: [`--max-old-space-size=${options.heapMiB}`],
++            // Notebook code can spawn shells; drop an outer Pi's session rather than impersonate it.
++            env: withoutPiSessionEnv(process.env),
+             stdio: ["ignore", "pipe", "pipe", "ipc"],
+         });
+         this.closed = new Promise((resolve) => this.worker.once("close", () => resolve()));
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
 index d16cea2..2978785 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
