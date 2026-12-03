@@ -26,11 +26,16 @@ test("Pi terminal resume retains profile and explicit restrictions, and refuses 
       const parsed = parseArgs([...flags, '--api-key', 'fixture-secret', 'fixture message']);
       assert.deepEqual(parsed.resumeFlags, flags);
       const session = { isPersisted: () => true, getSessionFile: () => process.env.FIXTURE_SESSION,
-        usesDefaultSessionDir: () => true, getSessionId: () => 'fixture-session', getCwd: () => process.cwd() };
+        getCustomSessionDir: () => undefined, getSessionDir: () => process.env.PI_CODING_AGENT_DIR, getSessionId: () => 'fixture-session', getCwd: () => process.cwd() };
       const command = getProgramResumeCommand(session, parsed.resumeFlags);
       assert.deepEqual(command, { argv: ['pi', '--agent-dir', process.env.PI_CODING_AGENT_DIR,
         '--session', 'fixture-session', ...flags], cwd: process.cwd() });
       assert.equal(JSON.stringify(command).includes('fixture-secret'), false);
+      const external = getProgramResumeCommand({...session, getSessionDir: () => '/fixture/elsewhere'}, flags);
+      assert.ok(external.argv.includes(process.env.FIXTURE_SESSION), 'out-of-directory sessions resume by path');
+      const custom = getProgramResumeCommand({...session, getCustomSessionDir: () => '/fixture/custom'}, flags);
+      assert.deepEqual(custom.argv.slice(3, 5), ['--session-dir', '/fixture/custom']);
+
       assert.equal(getProgramResumeCommand({...session, getCwd: () => process.env.PI_CODING_AGENT_DIR}, flags), undefined);
       assert.equal(getProgramResumeCommand({...session, isPersisted: () => false}, flags), undefined);
     `,

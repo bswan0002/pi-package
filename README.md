@@ -21,19 +21,24 @@ Personal [pi](https://pi.dev) package for my macOS workflow. Some extensions may
 This package loads pinned `@howaboua/pi-codex-conversion`, `@howaboua/pi-codex-web-run`, `@howaboua/pi-codex-imagegen`, and `@howaboua/pi-browser`, and `@howaboua/pi-notes-compaction` dependencies through local extension loaders. **Remove separately installed copies of all five from Pi's enabled packages/extensions** before restarting; loading both copies creates competing providers/tools. Also disable the legacy `browser.toml` custom tool if enabled. Global copies in an already-running Pi process are not changed by `npm ci` here.
 
 Pi **1.7.0 or newer** is required by this package and its bundled Codex dependencies.
-The pinned development and compatibility-test baseline is **Pi 1.7.0**; see the
-[release assessment](./patches/README.md#pi-170-compatibility-2026-11-27).
+The pinned development and compatibility-test baseline is **Pi 1.8.0**; see the
+[release assessment](./patches/README.md#pi-180-compatibility-2026-12-03).
 Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `compactionCosts` and `reasoningDrops` under `/settings`. An existing
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
-The eight Pi baseline packages resolve to 1.7.0. Notes retains its exact schema
+The eight Pi baseline packages resolve to 1.8.0. Notes retains its exact schema
 1.6.0 dependency; imagegen and Web Run use schema 1.6.1, while conversion and
 browser use schema 1.7.0.
 Pi 1.7.0 removes install telemetry and its setting. Compatible terminals can
 resume sessions with the original profile, tool restrictions and instructions;
 resume is suppressed when relative resource flags would resolve in another directory.
 Shell output excluded with `!!` no longer counts toward compaction estimates.
+Pi 1.8.0 resumes external session files by path and uses the session cwd's default
+storage for new sessions unless a custom session directory was explicit. Saved
+OpenRouter image catalogs migrate automatically; custom `models.json` entries for
+chat-completions image models must use `openrouter-chat-images` (`openrouter-images`
+now selects the separate `/images` endpoint). This update does not rewrite user files.
 Pi now defaults to idle cache warming, which can make paid refreshes for up to
 30 minutes after a run. Existing explicit cache-warming settings remain effective.
 
