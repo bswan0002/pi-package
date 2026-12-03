@@ -108,8 +108,9 @@ function withParentSessionEnv(t) {
 
 test("Code-mode custom tool commands do not inherit an outer Pi session", async (t) => {
   withParentSessionEnv(t);
+  // Consume stdin before exiting so the environment check cannot race the writer's EOF (EPIPE).
   const output = await runCustomTool(
-    { name: "print_session", command: "/bin/sh", args: ["-c", PRINT_SESSION], input: "stdin" },
+    { name: "print_session", command: "/bin/sh", args: ["-c", `cat >/dev/null; ${PRINT_SESSION}`], input: "stdin" },
     "",
     tmpdir(),
   );

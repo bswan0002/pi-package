@@ -1,5 +1,65 @@
 # Conversion patch
 
+## Pi 1.8.0 compatibility (2026-12-03)
+
+Update the three development pins and five existing Pi baseline dependencies to
+**1.8.0**. Verified all eight tagged per-package changelogs, published manifests
+and SHA-512 npm artifact integrity. The
+[official tag](https://github.com/earendil-works/pi/releases/tag/v1.8.0) resolves to
+`867444aa64f64a5dd69efe74a620530fa5fd37ea`. All five Howaboua pins remain current
+and unchanged; peer minima stay **>=1.7.0** because no integration needs a new API.
+Both custom patches, including PR #50's exec-session environment fix, are byte
+identical. VM Code/Pi compaction defaults, supported saved settings, Notes
+inactivity, whitelists, native admission/guards and runtime isolation are retained.
+
+Published manifest changes add the already-used schema 1.8.0 to coding-agent and
+MCP, update their Pi links, and require cross-spawn 7.1.2 and minimatch 11.0.9.
+The latter requires nonrecursive-glob-match >=1.1.0. The lockfile includes only
+those required changes; Howaboua schema pins remain intact. These upstream fixes
+harden Windows command spawning and pathological glob handling; no permission
+policy or security protection is relaxed locally.
+
+Reviewed the [coding-agent breaking changes](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/CHANGELOG.md):
+
+- Windows Git Bash's `getShellConfig()` uses an environment command transport.
+  Conversion reads only its `shell` field and constructs its own invocation;
+  there is no local consumer appending commands to the changed Pi `args` field.
+  Its existing exec/session environment patch needs no adaptation. Actual Windows
+  execution remains untested; this does not claim to fix Conversion's independent
+  Windows command-length behavior.
+- `SessionManager.open()` now defaults new/forked/cloned sessions to cwd storage
+  unless a custom directory is explicit. No repository or bundled Howaboua call
+  relies on its old implicit-directory behavior. Update the resume test fixture
+  for `getCustomSessionDir()` and test out-of-directory resume by path. Disposable
+  real session-manager tests cover default storage, explicit custom storage and
+  changed cwd without moving the existing file.
+- OpenRouter chat image models use `openrouter-chat-images`; `openrouter-images`
+  now means `/images`. No bundled integration hardcodes the old API. An offline
+  provider test verifies saved old catalogs migrate and modern mixed catalogs
+  retain their explicit APIs. Custom models.json entries for chat image models
+  require the new API name; no user configuration is read or rewritten here.
+
+[AI](https://github.com/earendil-works/pi/blob/v1.8.0/packages/ai/CHANGELOG.md)
+adds session IDs for image/classifier calls and provider replay/retry fixes.
+[MCP](https://github.com/earendil-works/pi/blob/v1.8.0/packages/mcp/CHANGELOG.md)
+adds stateless protocol fallback and config schema; existing initialization stays
+first by default. [TUI](https://github.com/earendil-works/pi/blob/v1.8.0/packages/tui/CHANGELOG.md)
+fixes input, autocomplete and rendering, and codemode fixes local tools/console
+bindings. No custom integration changes are required for these additions.
+
+The existing stdin custom-tool fixture now consumes its input before exiting,
+preventing an EPIPE race while retaining its session-environment assertion.
+
+Validation on Linux/Node 24.19.0: strict clean `npm ci`, `npm test` (139 tests),
+`npm run typecheck`, `npm ls --all`, `npm run test:vm` and `npm run test:ts`.
+The suite uses Pi's manifest loader for all 11 extensions and the real exec bridge
+for persisted/in-memory/no-session and TTY cases; TS workers/custom tools drop
+inherited session variables. VM/TS smokes cover persistence, reset/session
+boundaries, revoked handles, preflight denial and host isolation. Runtime bootstrap
+uses a writable workspace npm cache. Live providers/accounts/MCP servers, actual
+graphical browser/terminal restart, Windows/Bun and memory-pressure reset are not
+exercised. No deployment, publication or user-machine configuration changes.
+
 ## Exec session environment (2026-12-02)
 
 Conversion's `exec_command` copies Pi's process environment into every shell.
