@@ -33,7 +33,9 @@ export default function (pi: ExtensionAPI) {
 		try {
 			pi.on(eventName as any, async (_event: unknown, ctx: ExtensionContext) => {
 				if (!ctx.hasUI) return;
-				await playSound(pi, soundPath);
+				// Not awaited: pi waits for agent_end handlers before it reports the turn ended,
+				// so a slow afplay (a stuck coreaudiod) would hold every turn open.
+				void playSound(pi, soundPath);
 			});
 		} catch {
 			// Ignore unsupported event names.
@@ -43,7 +45,9 @@ export default function (pi: ExtensionAPI) {
 	for (const [eventName, soundPath] of Object.entries(sounds.extensionEvents ?? {})) {
 		if (typeof soundPath !== "string") continue;
 		try {
-			pi.events.on(eventName, async () => playSound(pi, soundPath));
+			pi.events.on(eventName, () => {
+				void playSound(pi, soundPath);
+			});
 		} catch {
 			// Ignore unsupported event names.
 		}
