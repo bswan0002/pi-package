@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildRequestBody } from "@howaboua/pi-codex-conversion/dist/providers/openai-codex/request-body.js";
+import { buildRequestBody } from "../node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/request-body.js";
 
 const tool = (name, description = name) => ({ name, description, parameters: { type: "object", properties: {} } });
 const system = fields => ({ role: "system", content: "", timestamp: 0, ...fields });
@@ -33,7 +33,7 @@ for (const change of ["removal", "redefinition"]) {
 }
 
 test("native compaction serialization omits hidden declarations without altering history", async () => {
-  const { serializeMessagesToResponsesInput } = await import("@howaboua/pi-codex-conversion/dist/adapter/compaction/serializer.js");
+  const { serializeMessagesToResponsesInput } = await import("../node_modules/@howaboua/pi-codex-provider/dist/adapter/compaction/serializer.js");
   const model = { api: "openai-codex-responses", provider: "openai-codex", id: "gpt-6-luna", reasoning: true, input: ["text"],
     compat: { supportsMidConvoSystemMessages: true, supportsAdditionalTools: true } };
   const messages = [system({ content: "Fixture", toolsAdded: [tool("exec")] }), user,

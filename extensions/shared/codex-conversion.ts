@@ -6,7 +6,7 @@ export function hasCodexConversion(pi: ExtensionAPI): boolean {
 }
 
 export function conversionOwnsFast(pi: ExtensionAPI, ctx: Pick<ExtensionContext, "model">): boolean {
-	return hasCodexConversion(pi) && (ctx.model?.api === "openai-codex-responses" ||
-		(ctx.model?.api === "openai-responses" && pi.getActiveTools().includes("exec_command")) ||
-		(ctx.model?.api === "openai-responses" && pi.getActiveTools().includes("exec")));
+	// Provider validates its own explicit custom-model policy before saving.
+	return pi.getCommands().some(command => command.name === "codex-provider" && command.source === "extension") &&
+		(ctx.model?.api === "openai-codex-responses" || ctx.model?.api === "openai-responses");
 }

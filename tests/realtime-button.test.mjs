@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EventEmitter } from "node:events";
-import { registerDictationButton } from "@howaboua/pi-codex-conversion/dist/voice/dictation-button.js";
-import { CodexVoiceController } from "@howaboua/pi-codex-conversion/dist/voice/controller.js";
+import { registerDictationButton } from "../node_modules/@howaboua/pi-live-voice/src/dictation-button.js";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"));
+const { createJiti } = require("jiti");
+const jiti = createJiti(import.meta.url, { fsCache: false });
+const { CodexVoiceController } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.ts");
 import { visibleWidth } from "@earendil-works/pi-tui";
 
 const tick = () => new Promise(resolve => setImmediate(resolve));

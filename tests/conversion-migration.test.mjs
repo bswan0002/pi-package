@@ -7,7 +7,7 @@ import { readEffectiveCodexConversionConfig } from "@howaboua/pi-codex-conversio
 import { resolveAdapterRuntimePlanForState } from "@howaboua/pi-codex-conversion/dist/adapter/activation/runtime-plan.js";
 
 for (const [legacy, expected] of [["js", "vm"], ["notebook", "ts"], ["normal", "vm"], ["code", "code"], ["ts", "ts"]]) {
-  test(`5.1 migration preserves user fields and safely maps ${legacy} to ${expected}`, async t => {
+  test(`5.2 split migration preserves user fields and safely maps ${legacy} to ${expected}`, async t => {
     const cwd = await mkdtemp(join(tmpdir(), "pi-migration-"));
     t.after(() => rm(cwd, { recursive: true, force: true }));
     const globalConfigPath = join(cwd, "global.json");
@@ -28,7 +28,6 @@ for (const [legacy, expected] of [["js", "vm"], ["notebook", "ts"], ["normal", "
     const read = projectTrusted => readEffectiveCodexConversionConfig({ cwd, globalConfigPath, projectTrusted, upgradeSettings: true, env: {} });
     const config = read(false);
     assert.equal(config.executionMode, expected);
-    assert.equal(config.compaction.method, "pi");
     assert.equal(config.scope.mode, "automatic", "removed extras scope must not enable all providers");
     assert.deepEqual(config.scope.modelOverrides, {}, "legacy providers are seeded only on activation");
     assert.equal(config.ui.toolDetails, "preview");
@@ -36,15 +35,15 @@ for (const [legacy, expected] of [["js", "vm"], ["notebook", "ts"], ["normal", "
     assert.equal(config.notebook.plainCommandOutput, false);
     assert.equal(config.notebook.profile, legacy === "notebook" ? undefined : "existing");
     const migrated = JSON.parse(await readFile(globalConfigPath, "utf8"));
-    assert.equal(migrated.settingsVersion, 1);
+    assert.equal(migrated.settingsVersion, original.settingsVersion, "preserve legacy version for Provider migration");
     assert.deepEqual(migrated.unrelated, original.unrelated);
     assert.equal(migrated.ui.customField, "keep");
-    assert.equal(migrated.voiceFeaturesOnly, undefined);
-    assert.equal(migrated.tools.applyPatchOnly, undefined);
-    assert.equal(migrated.tools.viewImageOnly, undefined);
-    assert.equal(migrated.openai.harnessIdentifierHeader, undefined);
-    assert.equal(migrated.notebook.journals, undefined);
-    assert.equal(migrated.notebook.checkpointCleanup, undefined);
+    assert.equal(migrated.voiceFeaturesOnly, original.voiceFeaturesOnly, "shared legacy data remains available to its new owner");
+    assert.equal(migrated.tools.applyPatchOnly, original.tools.applyPatchOnly, "shared legacy data remains available to its new owner");
+    assert.equal(migrated.tools.viewImageOnly, original.tools.viewImageOnly, "shared legacy data remains available to its new owner");
+    assert.equal(migrated.openai.harnessIdentifierHeader, original.openai.harnessIdentifierHeader, "shared legacy data remains available to its new owner");
+    assert.equal(migrated.notebook.journals, original.notebook.journals, "shared legacy data remains available to its new owner");
+    assert.equal(migrated.notebook.checkpointCleanup, original.notebook.checkpointCleanup, "shared legacy data remains available to its new owner");
     assert.equal(await readFile(oldState, "utf8"), "saved Deno checkpoint fixture");
     const once = await readFile(globalConfigPath, "utf8");
     read(false);
@@ -66,7 +65,6 @@ for (const [legacy, expected] of [["js", "vm"], ["notebook", "ts"], ["normal", "
     assert.equal(await readFile(projectPath, "utf8"), project, "untrusted settings are not rewritten");
     const trusted = read(true);
     assert.equal(trusted.executionMode, "vm");
-    assert.equal(trusted.compaction.method, "both");
     assert.deepEqual(JSON.parse(await readFile(projectPath, "utf8")).scope.additionalProviders, ["project-only"]);
     assert.equal(trusted.scope.mode, "automatic");
     assert.deepEqual(JSON.parse(await readFile(projectPath, "utf8")).unrelated, { keep: true });
@@ -86,7 +84,6 @@ test("legacy provider opt-in seeds only the activating model and respects explic
   await writeFile(globalConfigPath, JSON.stringify(original));
   const config = read(false);
   assert.equal(config.executionMode, "vm");
-  assert.equal(config.compaction.method, "v2");
   assert.deepEqual(config.scope.modelOverrides, { fixture: { "gpt-5": true } });
   assert.equal(resolveAdapterRuntimePlanForState({ model }, { config }).kind, "vm");
   assert.equal(resolveAdapterRuntimePlanForState({ model: { ...model, id: "other" } }, { config }).kind, "inactive");

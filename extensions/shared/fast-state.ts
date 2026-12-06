@@ -14,7 +14,7 @@ export function onFastStateChange(listener: () => void): () => void {
 	return () => store.listeners.delete(listener);
 }
 
-/** Display only: conversion remains authoritative for config and transport. */
+/** Display only: Codex Provider remains authoritative for config and transport. */
 export function registerConversionFastDisplay(pi: ExtensionAPI): () => void {
 	const update = (fastLabel?: string) => {
 		if (store.fastLabel === fastLabel) return;

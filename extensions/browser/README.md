@@ -18,8 +18,8 @@ The tool discovers CDP through `CDP_PORT`, port 9222, or `DevToolsActivePort`.
 Set `CDP_PORT_FILE` for a non-standard port file. Use `/browser` to configure
 optional SSH hosts; local browser use does not require SSH setup.
 
-In ordinary Pi, call `browser` with `command: "help"` first. In Code/Notebook,
-start with `await tools.browser("help")`, then pass JSON request strings.
+In ordinary Pi, call `browser` with `{}` first. In Code/Notebook,
+start with `await tools.browser({})`, then pass JSON request strings.
 The usual route is `tabs`, then `open`, then `click` or `type` using the returned
 `ref_id` and element IDs. Screenshots return local file paths.
 
@@ -29,3 +29,6 @@ after a task.
 
 See the [upstream documentation](https://github.com/IgorWarzocha/howaboua-pi-stuff/tree/main/packages/pi-browser)
 for full action and remote-host details.
+
+Browser 0.0.18 routes explicit voice-start actions through the Live Voice companion.
+This does not start a voice or LAN service while loading the extension.

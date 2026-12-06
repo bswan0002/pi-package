@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SettingsManager } from "@earendil-works/pi-coding-agent";
 import { AssistantMessageEventStream, createAssistantMessageEventStream } from "@earendil-works/pi-ai";
-import { createCodexTransportStream } from "@howaboua/pi-codex-conversion/dist/providers/openai-codex/transport-recovery.js";
+import { createCodexTransportStream } from "../node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/transport-recovery.js";
 
 const model = { api: "openai-codex-responses", provider: "openai-codex", id: "gpt-6-luna" };
 

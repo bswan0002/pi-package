@@ -23,12 +23,12 @@ test("all companions keep compact guidance and stable schemas without the retire
       const loaded = await loadExtensions(order, process.env.PI_CODING_AGENT_DIR, events);
       assert.deepEqual(loaded.errors, []);
       const tools = () => new Map(loaded.extensions.flatMap(e => [...e.tools].map(([name, t]) => [name, t.definition])));
-      const browserHelp = async () => (await tools().get('browser').execute('help', {command: 'help'}, undefined, undefined, {sessionManager: {getSessionId: () => 'fixture'}})).content;
+      const browserHelp = async () => (await tools().get('browser').execute('help', {}, undefined, undefined, {sessionManager: {getSessionId: () => 'fixture'}})).content;
       const normalHelp = await browserHelp();
       const usages = () => new Map(getCodeModeExtensionToolSnapshot({events, getAllTools: () => [...tools().values()]}, undefined).tools.map(t => [t.name, t.usage]));
       const normalUsages = usages();
       assert.match(tools().get('web_run').promptGuidelines.join(' '), /cite only Markdown links/);
-      assert.match(normalUsages.get('image_gen__imagegen'), /MUST NOT print/);
+      assert.match(normalUsages.get('imagegen'), /MUST NOT print/);
       assert.ok(normalUsages.get('web__run'));
       const snapshot = [...tools()].map(([name, t]) => ({name, description: t.description, parameters: t.parameters})).sort((a, b) => a.name.localeCompare(b.name));
       const current = { snapshot, help: normalHelp, usages: [...normalUsages].sort() };

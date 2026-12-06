@@ -46,7 +46,7 @@ try {
   assert.match((await execute('await savedTool({});', [fixture])).errorText, /fixture denied/);
   assert.equal(calls, 1, 'denied tools never execute');
   const caught = await execute('try { await savedTool({}); } catch (error) { text("handled"); }', [fixture]);
-  assert.deepEqual(caught.nestedFailures, [{name: 'fixture', error: 'fixture denied', count: 1}], 'handled nested failures still reach the outer result');
+  assert.deepEqual(caught.nestedFailures, [{name: 'fixture', error: 'fixture denied', count: 1, tracedCount: 1}], 'handled nested failures still reach the outer result');
   assert.equal(calls, 1);
   delete ctx.preflight;
 

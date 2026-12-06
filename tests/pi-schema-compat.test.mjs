@@ -4,7 +4,10 @@ import test from "node:test";
 import { Type } from "typebox";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { createAutoReasoning } from "@howaboua/pi-codex-conversion/dist/adapter/auto-reasoning.js";
-import { registerGippityVoiceTool, collectGippityVoiceTools } from "@howaboua/pi-codex-conversion/dist/voice/realtime-tools.js";
+import { createRequire } from "node:module";
+const { createJiti } = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"))("jiti");
+const jiti = createJiti(import.meta.url, { fsCache: false });
+const { registerGippityVoiceTool, collectVoiceTools } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/tools.ts");
 
 const validate = (parameters, args) => validateToolArguments(
   { name: "fixture", description: "Fixture", parameters },
@@ -46,7 +49,9 @@ test("voice tools validate before execution and preserve cancellation", async ()
   registerGippityVoiceTool(pi, { name: "fixture", description: "Fixture",
     parameters: Type.Object({ count: Type.Integer() }),
     execute: args => { calls.push(args); return args; } });
-  const registry = collectGippityVoiceTools(pi);
+  const registry = collectVoiceTools(pi, "openai");
+  assert.deepEqual(collectVoiceTools(pi, "grok").definitions, [], "legacy OpenAI tools must not become available to new voice providers");
+  assert.deepEqual(collectVoiceTools(pi, "gemini").definitions, []);
   const ctx = { signal: new AbortController().signal, callId: "voice", ctx: {} };
   assert.deepEqual(await registry.execute("fixture", { count: "2" }, ctx), { count: 2 });
   await assert.rejects(registry.execute("fixture", { count: "invalid" }, ctx), /count/);
