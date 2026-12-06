@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCodexUsagePayload, codexUsageStatus } from "@howaboua/pi-codex-conversion/dist/codex-usage/payload.js";
-import { buildStatusText } from "@howaboua/pi-codex-conversion/dist/adapter/activation/tool-set.js";
-import { renderCodexStatus } from "@howaboua/pi-codex-conversion/dist/ui/status.js";
+import { parseCodexUsagePayload, codexUsageStatus } from "../node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js";
+import { quotaStatus, createCodexProviderStatus } from "../node_modules/@howaboua/pi-codex-provider/dist/extension/status.js";
+import { DEFAULT_PROVIDER_CONFIG } from "../node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config.js";
+const buildStatusText = ({usageStatus: s}) => [quotaStatus("5h", s?.fiveHourUsageLeft, s?.fiveHourResetsAt), quotaStatus("weekly", s?.weeklyUsageLeft, s?.weeklyResetsAt)].filter(Boolean).join(" • ");
+
 
 test("quota percentages and reset timestamps follow actual durations, not slot order", (t) => {
   t.mock.method(Date, "now", () => 1_800_000_000_000);
@@ -22,7 +24,7 @@ test("missing, unknown, and nearly-five-hour windows never get guessed reset lab
     const status = codexUsageStatus(parseCodexUsagePayload({ rate_limit: { primary_window: window } }));
     assert.doesNotMatch(buildStatusText({ usageStatus: status }), /5h:|weekly:|↺/);
   }
-  assert.equal(buildStatusText({ usageStatus: { fiveHourUsageLeft: 80 } }), "Codex adapter • 5h: 80% left");
+  assert.equal(buildStatusText({ usageStatus: { fiveHourUsageLeft: 80 } }), "5h: 80% left");
 });
 
 test("reset formatting handles milliseconds, expired deadlines and elapsed time without fetching", (t) => {
@@ -39,23 +41,24 @@ test("reset formatting handles milliseconds, expired deadlines and elapsed time 
   assert.doesNotMatch(buildStatusText({ usageStatus: { fiveHourUsageLeft: 80, fiveHourResetsAt: NaN } }), /↺/);
 });
 
-test("real conversion status renders countdowns and ANSI together while respecting status-off", (t) => {
+test("real Provider status renders synthetic quota response and respects status-off", async (t) => {
   t.mock.method(Date, "now", () => 1_800_000_000_000);
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({rate_limit: {
+    primary_window: {used_percent: 68, limit_window_seconds: 604800, reset_at: 1_800_151_200},
+  }}), {status: 200}));
+  const token = "test." + Buffer.from(JSON.stringify({"https://api.openai.com/auth": {chatgpt_account_id: "synthetic-quota-test"}})).toString("base64url") + ".test";
   let rendered;
-  const ctx = { hasUI: true, model: { api: "openai-codex-responses" }, ui: {
-    setStatus: (_key, value) => { rendered = value; },
-    theme: { fg: (_role, value) => `\x1b[2m${value}\x1b[22m` },
-  } };
-  const state = {
-    config: { ui: { statusLine: true }, scope: { allProviders: "off" }, openai: { fast: true } },
-    usageStatus: { weeklyUsageLeft: 32, weeklyResetsAt: 1_800_151_200 },
+  const ctx = { hasUI: true, model: { id: "gpt-6-luna", provider: "openai-codex", api: "openai-codex-responses", baseUrl: "https://chatgpt.com/backend-api" },
+    modelRegistry: {getApiKeyAndHeaders: async () => ({ok: true, apiKey: token})},
+    ui: { setStatus: (_key, value) => { rendered = value; }, theme: {fg: (_role, value) => `\x1b[2m${value}\x1b[22m`} },
   };
-  const plan = { kind: "notebook", codexOrConfiguredResponses: true };
-  renderCodexStatus(ctx, state, plan);
+  const state = {config: structuredClone(DEFAULT_PROVIDER_CONFIG)};
+  const status = createCodexProviderStatus(state, {events: {emit() {}}});
+  await status.refresh(ctx);
   assert.match(rendered, /weekly: 32% left · 1d18h ↺/);
   assert.match(rendered, /\x1b\[2m/);
   assert.doesNotMatch(rendered, /5h:|\bfast\b/);
   state.config.ui.statusLine = false;
-  renderCodexStatus(ctx, state, plan);
+  await status.refresh(ctx);
   assert.equal(rendered, undefined);
 });

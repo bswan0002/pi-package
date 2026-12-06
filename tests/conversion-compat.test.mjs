@@ -18,6 +18,8 @@ const { renderCodexStatus } = await import("@howaboua/pi-codex-conversion/dist/u
 const { syncAdapter } = await import("@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js");
 const { ALL_CODEX_ADAPTER_TOOL_NAMES } = await import("@howaboua/pi-codex-conversion/dist/adapter/activation/runtime-plan.js");
 const { DEFAULT_CODEX_CONVERSION_CONFIG } = await import("@howaboua/pi-codex-conversion/dist/adapter/activation/config.js");
+const { createCodexProviderStatus } = await import("../node_modules/@howaboua/pi-codex-provider/dist/extension/status.js");
+const { DEFAULT_PROVIDER_CONFIG } = await import("../node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config.js");
 const protocol = await import("@howaboua/pi-codex-conversion/dist/tools/code-mode/preflight-protocol.js");
 
 function harness() {
@@ -67,48 +69,45 @@ test("conversion fast display follows resolved state and clears on shutdown", as
   unsubscribe();
 });
 
-test("conversion status keeps usage and mode but no longer duplicates fast", () => {
+test("toolkit status owns the mode without provider controls", () => {
   let status;
   renderCodexStatus({ hasUI: true, model: codexModel, ui: {
     setStatus: (_key, value) => { status = value; }, theme: { fg: (_role, value) => value },
-  } }, {
-    config: { ui: { statusLine: true }, scope: { mode: "automatic" }, openai: { fast: { astra: true, sol: true, terra: true, luna: true, other: true }, verbosity: "medium" } },
-    usageStatus: { fiveHourUsageLeft: 80 },
-  }, { kind: "ts", codexOrConfiguredResponses: true });
+  } }, { config: structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG) }, { kind: "ts" });
   assert.match(status, /TS Notebook/);
-  assert.match(status, /80% left/);
-  assert.doesNotMatch(status, /\bfast\b/);
+  assert.doesNotMatch(status, /fast|Daybreak|% left/);
 });
 
-test("real adapter synchronization publishes effective fast state across model/config changes", () => {
+test("Provider publishes effective Fast state across model/config changes", async () => {
   const { pi } = harness();
   const dispose = registerConversionFastDisplay(pi);
   let activeTools = ["read", "edit", "write", "bash"];
   pi.getActiveTools = () => activeTools;
   pi.setActiveTools = (names) => { activeTools = names; };
   pi.getAllTools = () => [...ALL_CODEX_ADAPTER_TOOL_NAMES, "read", "edit", "write", "bash"].map((name) => ({ name }));
-  const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
+  const config = structuredClone(DEFAULT_PROVIDER_CONFIG);
   config.openai.fast = { astra: false, sol: false, terra: true, luna: true, other: false };
   config.scope.mode = "automatic";
   const state = { config, executionMode: "ts" };
   const ctx = { model: codexModel, hasUI: false };
+  const status = createCodexProviderStatus(state, pi);
   try {
-    syncAdapter(pi, ctx, state);
+    await status.refresh(ctx);
     assert.equal(fastDisplay().fastLabel, "fast");
     config.openai.fast.luna = "ultrafast";
-    syncAdapter(pi, ctx, state);
+    await status.refresh(ctx);
     assert.equal(fastDisplay().fastLabel, "ultrafast");
     config.openai.fast.luna = false;
-    syncAdapter(pi, ctx, state);
+    await status.refresh(ctx);
     assert.equal(fastDisplay().fastLabel, undefined);
     config.openai.fast = { astra: false, sol: false, terra: true, luna: true, other: false };
-    syncAdapter(pi, ctx, state);
+    await status.refresh(ctx);
     assert.equal(fastDisplay().fastLabel, "fast");
     for (const [id, enabled] of [["gpt-6.1-sol", false], ["gpt-6-astra", false], ["gpt-6-terra", true], ["gpt-reserve", true], ["vendor/gpt-7-luna", true], ["gpt-5", false]]) {
-      syncAdapter(pi, { ...ctx, model: { ...codexModel, id } }, state);
+      await status.refresh({ ...ctx, model: { ...codexModel, id } });
       assert.equal(fastDisplay().fastLabel, enabled ? "fast" : undefined, id);
     }
-    syncAdapter(pi, { ...ctx, model: { provider: "anthropic", api: "anthropic-messages", id: "claude" } }, state);
+    await status.refresh({ ...ctx, model: { provider: "anthropic", api: "anthropic-messages", id: "claude" } });
     assert.equal(fastDisplay().fastLabel, undefined);
   } finally { dispose(); }
 });
@@ -119,12 +118,12 @@ test("fast ownership follows loaded extension and current route, not installatio
   const pi = { getCommands: () => commands, getActiveTools: () => activeTools };
   assert.equal(hasCodexConversion(pi), false);
   assert.equal(conversionOwnsFast(pi, { model: codexModel }), false);
-  commands = [{ name: "codex", source: "extension" }];
+  commands = [{ name: "codex-provider", source: "extension" }];
   assert.equal(conversionOwnsFast(pi, { model: codexModel }), true);
   // Renamed Codex providers retain conversion transport ownership.
   assert.equal(conversionOwnsFast(pi, { model: { ...codexModel, provider: "renamed" } }), true);
   const openai = { provider: "openai", api: "openai-responses" };
-  assert.equal(conversionOwnsFast(pi, { model: openai }), false);
+  assert.equal(conversionOwnsFast(pi, { model: openai }), true); // Provider enforces explicit custom-model opt-in.
   for (const modeTools of [["exec_command", "apply_patch"], ["exec", "wait"], ["exec", "wait", "notebook"]]) {
     activeTools = modeTools;
     assert.equal(conversionOwnsFast(pi, { model: openai }), true);
@@ -201,7 +200,7 @@ test("/fast dispatches only to a loaded integration owning the current route", a
   let activeTools = ["exec", "wait", "notebook"];
   const pi = {
     registerCommand: (name, command) => commands.set(name, command),
-    getCommands: () => loaded ? [{ name: "codex", source: "extension" }] : [],
+    getCommands: () => loaded ? [{ name: "codex-provider", source: "extension" }] : [],
     getActiveTools: () => activeTools,
     sendUserMessage: (...args) => sent.push(args),
   };
@@ -214,7 +213,7 @@ test("/fast dispatches only to a loaded integration owning the current route", a
   ctx.model = { api: "openai-responses", provider: "openai" };
   await run();
   assert.equal(sent.length, 3);
-  assert.deepEqual(sent[0], ["/codex fast", { expandPromptTemplates: true }]);
+  assert.deepEqual(sent[0], ["/codex-provider fast", { expandPromptTemplates: true }]);
   activeTools = ["read", "bash"];
   await run();
   ctx.model = { api: "anthropic-messages", provider: "anthropic" };
@@ -225,8 +224,8 @@ test("/fast dispatches only to a loaded integration owning the current route", a
   ctx.model = undefined;
   await run();
   await run("on");
-  assert.equal(sent.length, 3);
-  assert.equal(notices.length, 5);
+  assert.equal(sent.length, 4);
+  assert.equal(notices.length, 4);
   assert.equal(notices.at(-1)[1], "error");
 });
 
@@ -305,18 +304,18 @@ test("inactive conversion preserves later external tool selections", () => {
   assert.deepEqual(active, ["read", "external"]);
 });
 
-test("Ultrafast stays in the custom footer while Daybreak and cost estimates stay in conversion status", () => {
+test("Provider status retains Daybreak and cost estimate without duplicate Fast", async () => {
   let status;
-  const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
+  const config = structuredClone(DEFAULT_PROVIDER_CONFIG);
   config.openai.fast.luna = "ultrafast";
   config.openai.daybreak = true;
-  renderCodexStatus({ hasUI: true, model: codexModel, ui: {
-    setStatus: (_key, value) => { status = value; }, theme: { fg: (_role, value) => value },
-  } }, { config, usageStatus: { fiveHourUsageLeft: 80 } },
-  { kind: "ts", codexOrConfiguredResponses: true, codexTransport: true });
+  const { pi } = harness();
+  await createCodexProviderStatus({ config }, pi).refresh({ hasUI: true, model: codexModel,
+    modelRegistry: { getApiKeyAndHeaders: async () => ({ok: false, error: "synthetic: no credentials"}) },
+    ui: { setStatus: (_key, value) => { status = value; }, theme: { fg: (_role, value) => value } },
+  });
   assert.match(status, /Daybreak/);
   assert.match(status, /base cost estimate/);
-  assert.match(status, /80% left/);
   assert.doesNotMatch(status, /\b(?:ultrafast|fast)\b/);
 });
 
@@ -327,6 +326,7 @@ test("disabled Pi file and shell tools stay disabled across model switches and r
   pi.setActiveTools = names => { active = names; };
   pi.getAllTools = () => [...ALL_CODEX_ADAPTER_TOOL_NAMES, "read", "bash", "edit", "write"].map(name => ({ name }));
   const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
+  config.scope.mode = "automatic";
   let state = { config };
   const codex = { model: codexModel, hasUI: false };
   const other = { model: { provider: "anthropic", api: "anthropic-messages", id: "claude" }, hasUI: false };

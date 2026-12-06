@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
-test("patched fast toggle persists, respects scope and applies through conversion's lifecycle", async (t) => {
+test("patched fast toggle persists, respects scope and applies through Provider's lifecycle", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "pi-fast-toggle-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const script = `
@@ -13,8 +13,12 @@ test("patched fast toggle persists, respects scope and applies through conversio
     import { EventEmitter } from 'node:events';
     import { mkdir, writeFile } from 'node:fs/promises';
     import { dirname } from 'node:path';
-    import { registerCodexCommand } from '@howaboua/pi-codex-conversion/dist/ui/settings/command.js';
-    import { readCodexConversionConfig, readEffectiveCodexConversionConfig, getProjectCodexConversionConfigPath, writeCodexConversionConfig } from '@howaboua/pi-codex-conversion/dist/adapter/activation/config-store.js';
+    import { registerCodexProviderCommand } from './node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js';
+    import { readEffectiveProviderConfig, getProjectProviderConfigPath, writeProviderConfigPatch } from './node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config-store.js';
+    const readCodexConversionConfig = () => readEffectiveProviderConfig({cwd: process.env.PI_CODING_AGENT_DIR, projectTrusted: false, env: {}});
+    const readEffectiveCodexConversionConfig = readEffectiveProviderConfig;
+    const getProjectCodexConversionConfigPath = getProjectProviderConfigPath;
+    const writeCodexConversionConfig = config => writeProviderConfigPatch({cwd: process.env.PI_CODING_AGENT_DIR, projectTrusted: false}, 'global', config);
     import { ALL_CODEX_ADAPTER_TOOL_NAMES } from '@howaboua/pi-codex-conversion/dist/adapter/activation/runtime-plan.js';
     const bus = new EventEmitter();
     const commands = new Map();
@@ -33,8 +37,11 @@ test("patched fast toggle persists, respects scope and applies through conversio
       isProjectTrusted: () => true, isIdle: () => true,
       ui: {notify: (message, level) => notices.push({message, level}), custom: () => assert.fail('must not open settings')} };
     const voice = {onDictationStateChange: () => () => {}};
-    registerCodexCommand(pi, state, voice, {}, (config, _ctx, previous) => applied.push({fast: config.openai.fast.luna, previous: previous.openai.fast.luna}));
-    const toggle = () => commands.get('codex').handler('fast', ctx);
+    registerCodexProviderCommand(pi, {getConfig: () => state.config, applyConfig: config => {
+      const previous = state.config; state.config = config;
+      applied.push({fast: config.openai.fast.luna, previous: previous.openai.fast.luna});
+    }});
+    const toggle = () => commands.get('codex-provider').handler('fast', ctx);
     await toggle();
     assert.equal(state.config.openai.fast.luna, true);
     assert.equal(readCodexConversionConfig().openai.fast.luna, true);

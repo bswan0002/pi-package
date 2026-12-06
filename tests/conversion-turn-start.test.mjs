@@ -9,9 +9,9 @@ test("custom-message and user starts preserve ordinary lifecycle preparation", a
   let activations = 0;
   const state = { config, codexTurnState: { beginTurn: () => turns++ }, contextWindows: { currentIdentity: () => "fixture" } };
   let began = 0;
-  const pi = { events: { emit() {}, on() {} }, getAllTools: () => [], getActiveTools: () => [], setActiveTools() {} };
+  const pi = { events: { emit(name, request) { if (name === "pi-codex-provider:turn-coordination:v1") request.beforeStart = () => turns++; }, on() {} }, getAllTools: () => [], getActiveTools: () => [], setActiveTools() {} };
   const runtime = { state, autoReasoning: { begin: () => began++ } };
-  const lifecycle = createCodexTurnLifecycle(pi, runtime, {}, {}, { beforeTurn() {} }, { activate: () => activations++ });
+  const lifecycle = createCodexTurnLifecycle(pi, runtime, {}, { activate: () => activations++ }, { beforeTurn() {} });
   const ctx = { hasUI: false };
   await lifecycle.beforeAgentStart({ type: "before_agent_start", messageType: "custom", message: { role: "custom", customType: "fixture", content: "continue", display: false } }, ctx);
   assert.equal(turns, 1);

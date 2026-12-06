@@ -1,4 +1,67 @@
-# Conversion patch
+# Bundled integration patches
+
+
+## Howaboua 5.2.0 split (2026-12-06)
+
+Verified [upstream release PR #638](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/638)
+and tagged manifests/changelogs at `596ca1aa8a11252a0d8ac1025f31362e8a55757f`.
+Published SHA-512 artifacts match npm integrity; tagged versions, dependencies,
+peer requirements and exports match the published packages.
+
+Update Conversion 5.1.3 → 5.2.0, Browser 0.0.17 → 0.0.18 and imagegen 0.0.18 →
+0.0.19. Add Provider 0.0.1 for the extracted native transport and Live Voice 0.1.1
+to retain existing local OpenAI voice. Wire 0.0.1 is an exact transitive protocol
+dependency of Conversion and Provider, without a redundant direct package pin.
+Pi remains 1.8.0, Web Run 0.0.14 and Notes 0.0.19. Peer minima rise to >=1.8.0
+because the new upstream packages require it. Keep unrelated resolved dependencies;
+required transport changes include OpenAI 7.66.0, Provider's ws 8.23.1 and
+Conversion's undici 8.14.0.
+
+The bundled factory registers Provider before Conversion and then the lazy voice
+shell. Provider owns native transport, Fast, usage and encrypted checkpoints;
+Conversion owns execution/tool presentation. Both read supported legacy settings;
+new Provider edits are sparse and leave Conversion's original document intact.
+Toolkit settings use `toolkitScope` and `ui.toolkitStatusLine` on subsequent saves.
+Fresh toolkit scope is upstream **All**, with VM execution; explicit per-model Off,
+selected scopes, tool admission/guards and nested restrictions remain authoritative.
+Toolkit All does not grant Provider features to custom Responses routes: transport,
+Fast and encrypted replay require explicit Provider model opt-in. Pi compaction
+remains the fresh default and Notes retains its inactive, empty-whitelist patch.
+
+Patch ownership now follows the split:
+
+- Conversion: bounded patch-display snapshots, Mac shortcut labels, exec/wait MCP
+  readiness, and PR #50's current-session shell environment fix. TS/custom workers
+  continue dropping inherited session IDs/files. No isolation bypass is added.
+- Provider: quota reset timestamps/countdowns, footer Fast-state publication and
+  `/codex-provider fast`. The toggle checks Provider policy, preserves other model
+  families and trusted-folder scope, honors environment pins, writes a sparse
+  preference, and defers runtime changes until idle.
+- Live Voice: the existing paired local OpenAI buttons, asynchronous start/stop
+  guard, controller status and handoff transitions. A lazy facade keeps the buttons
+  available before runtime load; actions retain upstream setup/admission paths.
+  Legacy tool registrations remain OpenAI-scoped. Loading does not start a voice
+  call, LAN listener or remote connection; no account or permission is configured.
+- Notes: unchanged 0.0.19 inactive/empty-whitelist safeguard.
+
+Browser uses empty-call discovery and rejects the old magic `help` string. Its
+explicit voice-start routes to Live Voice. Imagegen now binds `tools.imagegen`,
+reports usage and preserves Codex/API preferences. MCP members group beneath server
+functions; only admitted members enter each group and execution still passes Pi's
+validation/guard pipeline. VM nested-failure records now include `tracedCount`.
+
+Validation uses disposable profiles and synthetic tools/auth data: strict `npm ci`,
+full tests (including Pi's real loader), typecheck, `npm ls --all`, VM and TS smokes.
+Targeted tests cover split legacy migration/idempotency and trust, sparse edits,
+Provider-before-toolkit registration, matching-route encrypted replay and refusal,
+Wire/Notes cancellation, Fast idle/environment/model policy, grouped MCP admission,
+voice setup without network/listeners, browser selection and imagegen routing.
+
+Not exercised: live provider/native-WebSocket requests or encrypted API compaction,
+real microphone/speakers/voice handoff, CDP desktop control, LAN/remote connections,
+macOS/Windows UI or helper execution. No authorized authenticated Regent/Rex scratch
+setup was available: normal-stack headless → Attach → detach → headless handoff was
+not run. Regent's standard `--no-extensions` fixture cannot cover this stack.
 
 ## Pi 1.8.0 compatibility (2026-12-03)
 
@@ -1124,9 +1187,8 @@ Recommended defaults, display integration, and a fast-mode toggle:
   Clicks require Pi's fullscreen mode and do not request editor focus. Regular
   mode still displays state and retains the existing dictation hotkey.
 
-- Default to Notebook execution and Compact V2 in conversion's config contract.
-  Normalization and fresh installs inherit these choices; explicit global and
-  trusted folder settings remain authoritative. Other defaults stay upstream.
+- Keep upstream VM execution, All toolkit scope and Pi compaction defaults.
+  Explicit global and trusted-folder settings remain authoritative.
 
 - Capture bounded before/after file snapshots inside the existing patch mutation
   queue, including failed executions, and carry them through the display broker.
@@ -1134,11 +1196,11 @@ Recommended defaults, display integration, and a fast-mode toggle:
   output. Capture failures never replace execution results/errors. Paths that
   conversion's existing JS touched-path parser cannot identify fall back to the
   submitted patch; Rust remains authoritative for execution.
-- Publish resolved fast-mode state on `pi-package:codex-fast-state` during adapter
-  synchronization and omit the duplicate fast label from conversion's status.
+- Publish resolved fast-mode state on `pi-package:codex-fast-state` during Provider
+  refresh and omit the duplicate fast label from Provider's status.
   The bundled loader bridges this event into the custom footer's existing state
   store. Settings, environment overrides and request service tier stay upstream.
-- Add an internal `/codex fast` command used by `/fast`. It toggles conversion's
+- Add an internal `/codex-provider fast` command used by `/fast`. It toggles Provider's
   persisted `openai.fast` preference for the current model family through the
   existing save/apply path, retaining trusted folder scope, idle deferral, transport
   resets, and footer synchronization.
@@ -1147,7 +1209,7 @@ Recommended defaults, display integration, and a fast-mode toggle:
   internal family resolver with a matching declaration rather than duplicating it.
   Legacy boolean settings migrate through upstream normalization.
   A valid `PI_CODEX_FAST` override blocks the toggle with an explicit warning.
-- Carry each known quota window's reset timestamp through Conversion's usage
+- Carry each known quota window's reset timestamp through Provider's usage
   status and display compact countdowns next to its percentages. Duration, not
   primary/secondary position, identifies 5h and weekly windows. Unknown windows
   are not guessed. Reset timestamps accept seconds/milliseconds and relative
@@ -1173,7 +1235,7 @@ execution result details and post-edit behavior remain unchanged.
 
 For visual verification, remove the separate conversion installation from Pi's
 enabled configuration, restart Pi with this package, and ask for edits to the
-untracked `diff-preview-demo.ts` using Structured and Code/Notebook modes. Check
+untracked `diff-preview-demo.ts` using VM and Code/TS Notebook modes. Check
 token colors on added/removed lines, expansion, resizing, and the model-adjacent
-fast label while toggling `/fast` and `/codex openai`. Automated ANSI assertions do not
+fast label while toggling `/fast` and `/codex-provider openai`. Automated ANSI assertions do not
 replace this terminal check. Keep the disposable demo out of commits.

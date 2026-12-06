@@ -6,7 +6,7 @@ Personal [pi](https://pi.dev) package for my macOS workflow. Some extensions may
 
 ### Extensions
 
-- [`fast`](./extensions/fast) — provider-neutral /fast shortcut; Codex Conversion owns fast mode and inline usage/reset countdowns.
+- [`fast`](./extensions/fast) — provider-neutral /fast shortcut; Codex Provider owns fast mode and inline usage/reset countdowns.
 - [`browser`](./extensions/browser) — bundles `@howaboua/pi-browser` for logged-in browser inspection and interaction through CDP in ordinary Pi and Code/Notebook.
 - [`codex-web-run`](./extensions/codex-web-run) — bundles `@howaboua/pi-codex-web-run` for hosted web search and page navigation.
 - [`codex-imagegen`](./extensions/codex-imagegen) — bundles `@howaboua/pi-codex-imagegen` for hosted image generation/editing.
@@ -18,9 +18,9 @@ Personal [pi](https://pi.dev) package for my macOS workflow. Some extensions may
 
 ## Codex conversion compatibility
 
-This package loads pinned `@howaboua/pi-codex-conversion`, `@howaboua/pi-codex-web-run`, `@howaboua/pi-codex-imagegen`, and `@howaboua/pi-browser`, and `@howaboua/pi-notes-compaction` dependencies through local extension loaders. **Remove separately installed copies of all five from Pi's enabled packages/extensions** before restarting; loading both copies creates competing providers/tools. Also disable the legacy `browser.toml` custom tool if enabled. Global copies in an already-running Pi process are not changed by `npm ci` here.
+This package loads pinned `@howaboua/pi-codex-conversion`, `@howaboua/pi-codex-web-run`, `@howaboua/pi-codex-imagegen`, `@howaboua/pi-browser`, `@howaboua/pi-notes-compaction`, `@howaboua/pi-codex-provider` and `@howaboua/pi-live-voice` dependencies through local extension loaders. **Remove separately installed copies of all seven from Pi's enabled packages/extensions** before restarting; loading both copies creates competing providers/tools. Also disable the legacy `browser.toml` custom tool if enabled. Global copies in an already-running Pi process are not changed by `npm ci` here.
 
-Pi **1.7.0 or newer** is required by this package and its bundled Codex dependencies.
+Pi **1.8.0 or newer** is required by this package and its bundled Codex dependencies.
 The pinned development and compatibility-test baseline is **Pi 1.8.0**; see the
 [release assessment](./patches/README.md#pi-180-compatibility-2026-12-03).
 Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
@@ -28,8 +28,8 @@ Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
 The eight Pi baseline packages resolve to 1.8.0. Notes retains its exact schema
-1.6.0 dependency; imagegen and Web Run use schema 1.6.1, while conversion and
-browser use schema 1.7.0.
+1.6.0 dependency; Web Run uses schema 1.6.1; the updated Conversion, Provider,
+Browser, imagegen and Live Voice packages use schema 1.8.0.
 Pi 1.7.0 removes install telemetry and its setting. Compatible terminals can
 resume sessions with the original profile, tool restrictions and instructions;
 resume is suppressed when relative resource flags would resolve in another directory.
@@ -94,13 +94,31 @@ identify changed paths and unfinished edits. Linux browser `start` selects the
 graphical desktop's default browser; `CDP_BROWSER` remains an explicit override.
 The separate Notes inactivity/empty-whitelist safeguard is unchanged.
 
-- Conversion owns the Codex provider and connection lifecycle. The `/fast` extension only dispatches commands; it never installs a transport or injects request options.
-- The tiny provider-neutral `/fast` extension toggles conversion's fast setting for the current model family on conversion-owned routes, without opening settings or maintaining a second preference. The patch routes this through conversion's save/apply lifecycle: trusted folder scope is preserved and busy runs apply when idle. A valid `PI_CODEX_FAST` environment override pins the setting; unset it and restart to use the toggle. Unsupported integrations warn without changing settings.
-- Conversion's resolved fast state appears beside the model in our custom footer, not in the conversion status row. Conversion still controls the setting and request service tier.
-- Conversion's status includes reset countdowns directly beside its quotas (e.g. `weekly: 32% left · 1d18h ↺`), using the same cached usage response and existing refresh cadence. There is no separate usage fetcher or fallback row.
-- Better OpenAI is removed, including `/openai-usage`, `/openai-settings`, and `--fast`. Its old `pi-better-openai.json` files are ignored; no standalone preference is imported. Use Conversion's settings or `PI_CODEX_FAST` for startup defaults.
-- Hosted `web_run` and `imagegen` tools compose as `tools.web__run` and `tools.image_gen__imagegen` inside Code/Notebook. Renamed Codex transports also use hosted search. No separate non-Codex search fallback is bundled.
-- Browser composes as `tools.browser` in Code/Notebook. Enable remote debugging in Chrome at `chrome://inspect/#remote-debugging`, then restart Pi and begin with `await tools.browser("help")`. See [browser setup](./extensions/browser/README.md); no browser settings are changed automatically.
+**Conversion 5.2.0 split:** the local loader registers Codex Provider 0.0.1 before
+Conversion, so native transport and encrypted checkpoint support are present before
+resume. `/codex-provider` owns Fast, usage and compaction; `/codex` owns toolkit
+settings. Provider reads old Conversion preferences and writes only explicit edits
+to `pi-codex-provider.json`. Live Voice 0.1.1 preserves local OpenAI voice/dictation,
+including the paired buttons and transition guards; use `/live-voice` in place of
+`/codex voice`. Its first read seeds supported legacy settings without writing files.
+No voice call, LAN listener or remote connection starts during installation/loading.
+Other voice providers and LAN actions remain explicit upstream commands, never an
+installation action. The Notes inactive whitelist and exec-session fix remain intact.
+
+Browser 0.0.18 and imagegen 0.0.19 use empty-call discovery (`tools.browser({})`,
+`tools.imagegen({})`); the old Browser `"help"` command is rejected. Imagegen's nested
+binding is now `tools.imagegen`. MCP tools group under server functions such as
+`tools.mcp__github({tool: "name", args: {...}})`; discover them again in continued
+sessions. Wire 0.0.1 is the shared transitive protocol dependency; old Conversion
+compaction imports remain compatible with Provider and Notes.
+
+- Codex Provider owns the Codex provider and connection lifecycle. The `/fast` extension only dispatches commands; it never installs a transport or injects request options.
+- The tiny provider-neutral `/fast` extension toggles Provider's fast setting for the current model family on Provider-owned routes, without opening settings or maintaining a second preference. The patch routes this through Provider's save/apply lifecycle: trusted folder scope is preserved and busy runs apply when idle. A valid `PI_CODEX_FAST` environment override pins the setting; unset it and restart to use the toggle. Unsupported integrations warn without changing settings.
+- Codex Provider's resolved fast state appears beside the model in our custom footer, not in the Provider status row. Codex Provider still controls the setting and request service tier.
+- Codex Provider's status includes reset countdowns directly beside its quotas (e.g. `weekly: 32% left · 1d18h ↺`), using the same cached usage response and existing refresh cadence. There is no separate usage fetcher or fallback row.
+- Better OpenAI is removed, including `/openai-usage`, `/openai-settings`, and `--fast`. Its old `pi-better-openai.json` files are ignored; no standalone preference is imported. Use Codex Provider's settings or `PI_CODEX_FAST` for startup defaults.
+- Hosted `web_run` and `imagegen` tools compose as `tools.web__run` and `tools.imagegen` inside Code/Notebook. Renamed Codex transports also use hosted search. No separate non-Codex search fallback is bundled.
+- Browser composes as `tools.browser` in Code/Notebook. Enable remote debugging in Chrome at `chrome://inspect/#remote-debugging`, then restart Pi and begin with `await tools.browser({})`. See [browser setup](./extensions/browser/README.md); no browser settings are changed automatically.
 - The old `openai_image` tool, `/openai-image` command, and Better OpenAI `image` settings are removed. Existing `image` config sections are ignored; use the bundled companion's imagegen tool instead. Images save beneath the workspace in `.pi/openai-codex-images`.
 - Post-edit observes direct and nested patch results, including partial failures, alongside Pi `edit`/`write` results and the existing Git-status fallback.
 - Conversion owns execution and its tool renderers. Our diff extension subscribes to its display broker: completed patches appear at turn end, with file snapshots captured inside conversion's existing mutation queues. New/deleted files and multiple nested edits retain their actual before/after contents, even after session reload. Renames appear as deletion/addition of the respective paths. Partial failures retain conversion's recovery instructions alongside observed changes.
@@ -134,13 +152,11 @@ another provider. ChatGPT sign-in alone does not authorize these hosted tools;
 a separate legacy OpenAI Codex login may be needed. Companion failures now give
 concise login guidance and redact raw backend details; provider routing is unchanged.
 
-With Pi 1.0.4, Azure's provider name is `azure`; its Responses API ID remains
-`azure-openai-responses`. Conversion 5.0.0 does not automatically activate for
-ordinary Azure GPT model IDs under the renamed provider. If you intentionally
-use conversion with Azure Responses, include `azure` in conversion's
-`scope.additionalProviders`; existing `allProviders` settings and Codex-named
-model detection still apply. This package does not enable additional providers
-automatically.
+Conversion 5.2.0 defaults toolkit scope to **All providers**, including Azure.
+Explicit saved toolkit scopes and per-model Off rules still win. Toolkit activation
+does not opt a custom Responses model into Codex Provider transport, Fast or native
+replay: those require Provider's explicit per-model setting. Existing legacy scope
+preferences are read by both owners; subsequent toolkit edits use `toolkitScope`.
 
 ## Shared config
 

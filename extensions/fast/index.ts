@@ -14,7 +14,7 @@ export default function fast(pi: ExtensionAPI): void {
 				ctx.ui.notify("Fast mode is not supported by the current model's loaded integration.", "warning");
 				return;
 			}
-			pi.sendUserMessage("/codex fast", { expandPromptTemplates: true });
+			pi.sendUserMessage("/codex-provider fast", { expandPromptTemplates: true });
 		},
 	});
 }

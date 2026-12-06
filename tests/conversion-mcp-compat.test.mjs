@@ -13,13 +13,13 @@ test("bundled conversion preserves MCP namespace guidance and missing-tool recov
   assert.deepEqual(tool.namespace, namespace);
   assert.equal(tool.deferLoading, true);
   assert.equal(tool.discovery, "server");
-  assert.equal(tool.discoverWhenDeferred, true);
+  assert.equal(tool.discoverWhenDeferred, false, "individual MCP members are discovered via their server binding");
   let captured;
   await assert.rejects(tool.invoke({}, {
     executeTool: async () => ({ isError: true, result: { content: [{ type: "text", text: `Tool ${name} not found` }] } }),
     captureResult: (result) => { captured = result; },
-  }), /MCP namespace "mcp__example".*Retry in a new exec cell/);
-  assert.match(captured.content[0].text, /suggest disabling that server/);
+  }), /MCP namespace "mcp__example".*start a new exec cell/);
+  assert.match(captured.content[0].text, /MCP namespace/);
   const payload = { isError: true, content: [{ type: "text", text: "Server-specific error" }] };
   assert.equal(await tool.invoke({}, {
     executeTool: async () => ({ isError: true, result: { content: payload.content, structuredContent: payload } }),
@@ -127,7 +127,27 @@ test("deferred native and MCP tools remain discoverable before declaration", () 
   const bridge = createPiCodeModeBridge({ getAllTools: () => definitions });
   const loadout = { callable: definitions, declared: [], getExposure: () => "deferred", getNamespace: () => undefined };
   bridge.prepareLoadout(loadout);
-  assert.deepEqual(bridge.getTools().map(tool => tool.discoverWhenDeferred), [true, true]);
+  assert.deepEqual(bridge.getTools().map(tool => tool.discoverWhenDeferred), [true, false]);
   bridge.prepareLoadout({ ...loadout, declared: [definitions[0]] });
-  assert.deepEqual(bridge.getTools().map(tool => tool.discoverWhenDeferred), [true, true]);
+  assert.deepEqual(bridge.getTools().map(tool => tool.discoverWhenDeferred), [true, false]);
+});
+
+test("grouped MCP server discovery exposes only admitted members and keeps Pi denial authoritative", async () => {
+  const { groupMcpServerTools } = await import("@howaboua/pi-codex-conversion/dist/tools/code-mode/mcp-server-tools.js");
+  const names = ["mcp__fixture__read", "mcp__fixture__write"];
+  const definitions = names.map(name => ({name, parameters: {type: "object"}, sourceInfo: {path: "builtin:mcp"}}));
+  const bridge = createPiCodeModeBridge({getAllTools: () => definitions});
+  bridge.prepareLoadout({callable: [definitions[0]], declared: [], getExposure: () => "deferred",
+    getNamespace: () => ({name: "mcp__fixture", instructions: "Fixture server guidance"})});
+  const [server] = groupMcpServerTools(bridge.getTools());
+  assert.equal(server.name, "mcp__fixture");
+  const discovery = await server.invoke({}, {});
+  assert.deepEqual(discovery.tools.map(tool => tool.tool), ["read"]);
+  assert.equal(discovery.instructions, "Fixture server guidance");
+  await assert.rejects(server.invoke({tool: "write", args: {}}, {}), /Unknown MCP tool/);
+  let called = 0;
+  await assert.rejects(server.invoke({tool: "read", args: {id: "fixture"}}, {
+    executeTool: async (name, input) => {called++; assert.equal(name, names[0]); assert.deepEqual(input, {id: "fixture"}); throw new Error("fixture permission denied");},
+  }), /permission denied/);
+  assert.equal(called, 1);
 });

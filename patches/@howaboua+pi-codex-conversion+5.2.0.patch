@@ -1,0 +1,355 @@
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
+index 4c1f5e7..8d3e38c 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
+@@ -1,6 +1,13 @@
+ import type { EntryRenderer, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+ import type { ApplyPatchToolDetails } from "./tools/apply-patch/render-state.js";
++export interface ApplyPatchDisplayFile {
++    path: string;
++    before?: string | null;
++    after?: string | null;
++    unavailable?: string;
++}
+ export interface ApplyPatchDisplayData {
++    files?: ApplyPatchDisplayFile[];
+     toolCallId: string;
+     input: string;
+     details?: ApplyPatchToolDetails | undefined;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts
+index 4c41c35..c5b5efa 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts
+@@ -1,10 +1,12 @@
+ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
++import type { ApplyPatchDisplayFile } from "../../apply-patch-display.js";
+ import { type ApplyPatchToolDetails } from "./render-state.js";
+ export interface CapturedApplyPatchOutcome {
++    files?: ApplyPatchDisplayFile[];
+     content?: string | undefined;
+     details?: ApplyPatchToolDetails | undefined;
+     error?: string | undefined;
+-    isError: boolean;
++    isError?: boolean;
+ }
+ export declare function shouldCompactApplyPatchDisplay(toolCallId?: string, executionStarted?: boolean): boolean;
+ export declare function recordApplyPatchDisplayInput(toolCallId: string, input: string): void;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
+index ed72cc2..2dd9726 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
+@@ -145,6 +145,7 @@ function collectApplyPatchDisplayData(event, captured) {
+             {
+                 toolCallId: event.toolCallId,
+                 input,
++                ...(captured.get(event.toolCallId)?.files ? { files: captured.get(event.toolCallId).files } : {}),
+                 ...(isApplyPatchToolDetails(event.details)
+                     ? { details: event.details }
+                     : {}),
+@@ -183,6 +184,7 @@ function collectApplyPatchDisplayData(event, captured) {
+             {
+                 toolCallId: trace.id,
+                 input,
++                ...(call?.files ? { files: call.files } : {}),
+                 ...(details ? { details } : {}),
+                 ...(content ? { content } : {}),
+                 ...(error ? { error } : {}),
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-snapshots.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-snapshots.js
+new file mode 100644
+index 0000000..9c202a1
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-snapshots.js
+@@ -0,0 +1,49 @@
++import { open } from "node:fs/promises";
++import { constants } from "node:fs";
++
++// Display-only, bounded reads. Never let a preview change execution or failure semantics.
++const MAX_FILE_BYTES = 80_000;
++const MAX_TOTAL_BYTES = 1_000_000;
++export async function captureDisplayFiles(paths) {
++    const files = [];
++    let remaining = MAX_TOTAL_BYTES;
++    for (const path of paths) {
++        let handle;
++        try {
++            handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
++            const stat = await handle.stat();
++            if (!stat.isFile() || stat.size > Math.min(MAX_FILE_BYTES, remaining)) {
++                files.push({ path, unavailable: "Diff omitted: non-regular file or snapshot size limit" });
++                continue;
++            }
++            const buffer = Buffer.alloc(Math.min(MAX_FILE_BYTES, remaining) + 1);
++            let bytesRead = 0;
++            while (bytesRead < buffer.length) {
++                const chunk = await handle.read(buffer, bytesRead, buffer.length - bytesRead, bytesRead);
++                if (!chunk.bytesRead) break;
++                bytesRead += chunk.bytesRead;
++            }
++            remaining -= bytesRead;
++            const content = buffer.subarray(0, bytesRead).toString("utf8");
++            if (bytesRead > MAX_FILE_BYTES || remaining < 0 || content.includes("\0")) {
++                files.push({ path, unavailable: "Diff omitted: binary file or snapshot size limit" });
++            } else {
++                files.push({ path, content });
++            }
++        } catch (error) {
++            files.push(error?.code === "ENOENT" ? { path, content: null } : { path, unavailable: "Diff omitted: snapshot unreadable" });
++        } finally {
++            await handle?.close().catch(() => {});
++        }
++    }
++    return files;
++}
++
++export function pairDisplayFiles(before, after) {
++    return before.map((file, index) => ({
++        path: file.path,
++        ...(file.unavailable || after[index]?.unavailable
++            ? { unavailable: file.unavailable || after[index].unavailable }
++            : { before: file.content, after: after[index].content }),
++    }));
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
+index a861c93..9f02349 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
+@@ -1,5 +1,6 @@
+ import { obj, str } from "@earendil-works/pi-schema";
+-import { withFileMutationQueue, } from "@earendil-works/pi-coding-agent";
++import { captureDisplayFiles, pairDisplayFiles } from "./display-snapshots.js";
++import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
+ import { Container, Text } from "@earendil-works/pi-tui";
+ import { parsePatchActions } from "../../patch/parser.js";
+ import { resolvePatchPath } from "../../patch/paths.js";
+@@ -164,12 +165,23 @@ export function createApplyPatchTool(options = {}) {
+             setApplyPatchRenderState(toolCallId, typedParams.patchText, ctx.cwd);
+             let result;
+             try {
+-                result = await withTouchedFileMutationQueues(ctx.cwd, typedParams.patchText, () => executePatchWithRust({
+-                    cwd: ctx.cwd,
+-                    patchText: typedParams.patchText,
+-                    signal,
+-                    customRustBinariesDir: options.customRustBinariesDir,
+-                }));
++                result = await withTouchedFileMutationQueues(ctx.cwd, typedParams.patchText, async () => {
++                    // Capture inside the existing mutation queue, before another nested
++                    // patch can overwrite this call's result. Tool results stay unchanged.
++                    const paths = shouldCompactApplyPatchDisplay(toolCallId, true)
++                        ? touchedPatchPaths(ctx.cwd, typedParams.patchText) : [];
++                    let before;
++                    try { before = await captureDisplayFiles(paths); } catch { /* display only */ }
++                    try {
++                        return await executePatchWithRust({ cwd: ctx.cwd, patchText: typedParams.patchText, signal, customRustBinariesDir: options.customRustBinariesDir });
++                    } finally {
++                        try {
++                            if (before?.length) recordApplyPatchDisplayOutcome(toolCallId, {
++                                files: pairDisplayFiles(before, await captureDisplayFiles(paths)),
++                            });
++                        } catch { /* display only: preserve original return value or error */ }
++                    }
++                });
+             }
+             catch (error) {
+                 if (error instanceof ExecutePatchError) {
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
+index ae0d2a2..f181b91 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
+@@ -1,5 +1,6 @@
+ import { spawn } from "node:child_process";
+ import { StringDecoder } from "node:string_decoder";
++import { withoutPiSessionEnv } from "../exec/session-env.js";
+ const MAX_OUTPUT_BYTES = 50 * 1024;
+ export async function runCustomTool(tool, input, cwd, signal) {
+     if (tool.disabledReason)
+@@ -12,6 +13,7 @@ export async function runCustomTool(tool, input, cwd, signal) {
+     return new Promise((resolve, reject) => {
+         const child = spawn(tool.command, args, {
+             cwd,
++            env: withoutPiSessionEnv(process.env),
+             shell: false,
+             detached: process.platform !== "win32",
+             stdio: [tool.input === "stdin" ? "pipe" : "ignore", "pipe", "pipe"],
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
+index 054a671..1d58b85 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
+@@ -81,12 +81,8 @@ function createExecTool(runtime, tracker, renderResult, hooks) {
+         parameters: EXEC_PARAMETERS,
+         constrainedSampling: CODE_MODE_EXEC_CONSTRAINED_SAMPLING,
+         prepareLoadout: (loadout) => runtime.prepareLoadout(loadout),
+-        reachesTools: ({ code }) => {
+-            // Pi waits for named MCP servers before this cell snapshots its tools.
+-            if (typeof code !== "string")
+-                return [];
+-            return /\bALL_TOOLS\b/.test(code) ? "all" : (code.match(/\w+/g) ?? []);
+-        },
++        // Computed tool names and discovery can reach any admitted MCP server.
++        reachesTools: () => "all",
+         async execute(id, params, signal, onUpdate, ctx) {
+             tracker.start(id);
+             const piToolScope = new PiToolCallScope(ctx, signal);
+@@ -132,6 +128,7 @@ function createWaitTool(runtime, tracker, renderResult, waitAttempts, hooks) {
+     const constrainedSampling = getExperimentalToolSampling("wait");
+     return {
+         name: "wait",
++        reachesTools: () => "all",
+         defaultActive: false,
+         exposure: "model-only",
+         executionMode: "sequential",
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
+index b1992cd..59e5907 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
+@@ -7,6 +7,7 @@ import { getExperimentalToolSampling } from "../tool-sampling.js";
+ import { getExecOutcome } from "./command-state.js";
+ import { formatUnifiedExecResult } from "./format.js";
+ import { renderTerminalOutput } from "./output.js";
++import { getPiSessionEnv } from "./session-env.js";
+ import { MAX_EXEC_YIELD_TIME_MS } from "./shell.js";
+ const EXEC_COMMAND_PARAMETERS = obj({
+     cmd: str({ description: "Shell command; do not quote the entire command" }),
+@@ -182,6 +183,7 @@ export function createExecCommandTool(tracker, sessions, options = {}) {
+             const input = {
+                 ...parsedInput,
+                 ownerSessionId: ctx.sessionManager.getSessionId(),
++                piSessionEnv: getPiSessionEnv(ctx),
+                 ...(parsedInput.shell === undefined
+                     ? { defaultShell: getPiConfiguredShellPath(ctx) }
+                     : {}),
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts
+new file mode 100644
+index 0000000..2136b0e
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts
+@@ -0,0 +1,11 @@
++export type PiSessionEnv = {
++    PI_SESSION_ID?: string;
++    PI_SESSION_FILE?: string;
++};
++export declare function withoutPiSessionEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
++export declare function getPiSessionEnv(ctx: {
++    sessionManager?: {
++        getSessionId?(): string | undefined;
++        getSessionFile?(): string | undefined;
++    };
++} | undefined): PiSessionEnv;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js
+new file mode 100644
+index 0000000..80e9738
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js
+@@ -0,0 +1,21 @@
++// Mirrors Pi's bash tool: shells see the current Pi session, never an inherited one.
++const PI_SESSION_ENV_KEYS = ["PI_SESSION_ID", "PI_SESSION_FILE"];
++export function withoutPiSessionEnv(env) {
++    const next = { ...env };
++    for (const key of PI_SESSION_ENV_KEYS)
++        delete next[key];
++    return next;
++}
++export function getPiSessionEnv(ctx) {
++    const sessionManager = ctx?.sessionManager;
++    if (!sessionManager)
++        return {};
++    const env = {};
++    const sessionId = sessionManager.getSessionId?.();
++    if (sessionId)
++        env.PI_SESSION_ID = sessionId;
++    const sessionFile = sessionManager.getSessionFile?.();
++    if (sessionFile)
++        env.PI_SESSION_FILE = sessionFile;
++    return env;
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
+index 27dec72..41d6f7d 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
+@@ -1,3 +1,4 @@
++import type { PiSessionEnv } from "./session-env.js";
+ export interface UnifiedExecResult {
+     chunk_id: string;
+     wall_time_seconds: number;
+@@ -26,6 +27,7 @@ export interface ExecCommandInput {
+     shell?: string | undefined;
+     defaultShell?: string | undefined;
+     env?: NodeJS.ProcessEnv | undefined;
++    piSessionEnv?: PiSessionEnv | undefined;
+     tty?: boolean | undefined;
+     yield_time_ms?: number | undefined;
+     max_yield_time_ms?: number | undefined;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
+index b209f36..96e77a4 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
+@@ -3,6 +3,7 @@ import { createBridgeSessionRuntime, } from "./bridge-session.js";
+ import { DEFAULT_EXEC_YIELD_TIME_MS, DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS, DEFAULT_WRITE_YIELD_TIME_MS, clampExecYieldTime, clampWriteYieldTime, normalizeMinEmptyWriteYieldTime, normalizeMinNonInteractiveExecYieldTime, resolveExecution, resolveShell, resolveWorkdir, } from "./shell.js";
+ import { registerAbortHandler, waitForExitOrInactivity } from "./wait.js";
+ import { makeExecResult, makeSnapshotResult, makeSnapshotSince, snapshotSession, } from "./results.js";
++import { withoutPiSessionEnv } from "./session-env.js";
+ const MAX_COMMAND_HISTORY = 256;
+ const MAX_COMPLETED_SESSION_HISTORY = 32;
+ const MAX_COMPLETED_SESSION_OUTPUT_CHARS = 64 * 1024;
+@@ -173,7 +174,10 @@ export function createExecSessionManager(options = {}) {
+             const requestedShell = input.shell ?? input.defaultShell;
+             const shell = resolveShell(requestedShell);
+             const workdir = resolveWorkdir(cwd, input.workdir);
+-            const execution = resolveExecution(requestedShell, input.cmd, input.env, baseEnv);
++            const execution = resolveExecution(requestedShell, input.cmd, input.env, {
++                ...withoutPiSessionEnv(baseEnv),
++                ...input.piSessionEnv,
++            });
+             const session = bridgeSessions.create({
+                 id: nextSessionId++,
+                 input: {
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
+index 023009c..10cb91e 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
+@@ -1,6 +1,7 @@
+ import { execFile, fork } from "node:child_process";
+ import { fileURLToPath } from "node:url";
+ import { assertPortableState } from "./state-storage.js";
++import { withoutPiSessionEnv } from "../exec/session-env.js";
+ /** A process owns cwd, its heap, timers and its ordinary subprocess tree. The compiler stays in Pi. */
+ export class TsExecutionWorker {
+     worker;
+@@ -21,6 +22,8 @@ export class TsExecutionWorker {
+             serialization: "advanced",
+             execPath: process.execPath,
+             execArgv: [`--max-old-space-size=${options.heapMiB}`],
++            // Notebook code can spawn shells; drop an outer Pi's session rather than impersonate it.
++            env: withoutPiSessionEnv(process.env),
+             stdio: ["ignore", "pipe", "pipe", "ipc"],
+         });
+         this.closed = new Promise((resolve) => this.worker.once("close", () => resolve()));
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
+index d16cea2..2978785 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
+@@ -1,6 +1,12 @@
+ import { renderTerminalOutput } from "../tools/exec/output.js";
+ export const BACKGROUND_BASH_WIDGET_ID = "codex-background-bashes";
+ const OUTPUT_TAIL_CHARS = 4_000;
++// Display Mac key names without changing the parser's canonical bindings.
++function shortcutLabel(shortcut) {
++    if (process.platform !== "darwin")
++        return shortcut;
++    return shortcut.split("+").map((part) => part === "alt" ? "⌥" : /^[a-z]$/.test(part) ? part.toUpperCase() : part).join("+").replace(/⌥\+/g, "⌥");
++}
+ function truncate(text, maxLength) {
+     return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
+ }
+@@ -74,10 +80,8 @@ export function renderBackgroundBashWidget(ctx, state, sessions, config) {
+         }
+         lines.push(`${theme.fg("muted", "│")} ${theme.fg("dim", `session ${active.id} · updated ${ageLabel(active.updatedAt)} ago`)}`);
+     }
+-    lines.push(`${theme.fg("muted", "╰─")} ${theme.fg("dim", `${config.backgroundShellPrevShortcut}/${config.backgroundShellNextShortcut} select · ${config.backgroundShellToggleShortcut} fold/open · ${config.backgroundShellCloseShortcut} close`)}`);
+-    ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, lines, {
+-        placement: "aboveEditor",
+-    });
++    lines.push(`${theme.fg("muted", "╰─")} ${theme.fg("dim", `${shortcutLabel(config.backgroundShellPrevShortcut)}/${shortcutLabel(config.backgroundShellNextShortcut)} select · ${shortcutLabel(config.backgroundShellToggleShortcut)} fold/open · ${shortcutLabel(config.backgroundShellCloseShortcut)} close`)}`);
++    ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, lines, { placement: "aboveEditor" });
+ }
+ export function registerBackgroundBashWidgetShortcuts(pi, state, sessions, config, isEnabled) {
+     function rerender(ctx) {

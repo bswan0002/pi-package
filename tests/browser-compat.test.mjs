@@ -54,11 +54,12 @@ test("browser empty native and nested calls request help without operations", as
   const ctx = { sessionManager: { getSessionId: () => "fixture" } };
   const executeTool = async (_name, args, options) => ({ result: await tool.execute("nested", args, options?.signal, undefined, ctx), isError: false });
   const nested = adaptToolForCodeMode(tool, { resultValue: result => result.details, kind: "freeform", prepareInput: prepareBrowserInput, usage: "await tools.browser(input)" });
-  for (const input of [undefined, {}, { command: "help" }]) {
+  for (const input of [undefined, {}, { command: "{}" }]) {
     await tool.execute("help", tool.prepareArguments(input), undefined, undefined, ctx);
     assert.deepEqual(requests.at(-1), { help: true });
   }
-  for (const input of [undefined, "{}", "help"]) {
+  await assert.rejects(() => tool.execute("old-help", { command: "help" }, undefined, undefined, ctx), /valid JSON/);
+  for (const input of [undefined, "{}"]) {
     await nested.invoke(input, { extensionContext: ctx, executeTool }, new AbortController().signal);
     assert.deepEqual(requests.at(-1), { help: true });
   }
