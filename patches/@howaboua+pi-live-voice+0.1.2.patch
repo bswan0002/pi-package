@@ -357,7 +357,7 @@ index dc6ac89..e8a1c6f 100644
  		createLanBridge() {
  			return lanBridge;
 diff --git a/node_modules/@howaboua/pi-live-voice/src/register.ts b/node_modules/@howaboua/pi-live-voice/src/register.ts
-index ea68a75..b5c5326 100644
+index 5705477..b138740 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/register.ts
 +++ b/node_modules/@howaboua/pi-live-voice/src/register.ts
 @@ -1,3 +1,4 @@

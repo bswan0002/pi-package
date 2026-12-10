@@ -130,6 +130,11 @@ test("bundled companions load and compose in either order across all modes", asy
             assert.ok(!imported.some(t => t.name === name), name + ' explicit integration must win');
             assert.equal(nested.filter(t => (t.topLevelName ?? t.name) === name).length, 1);
           }
+          for (const name of ['browser', 'imagegen']) {
+            const companion = nested.find(t => (t.topLevelName ?? t.name) === name);
+            assert.equal(companion.discovery, 'empty');
+            assert.equal(companion.deferLoading, true);
+          }
           const excluded = getCodeModeExtensionToolSnapshot(pi, ctx, { eligibleTopLevelNames: [] });
           assert.equal(excluded.tools.length, 0, 'Pi tool eligibility remains authoritative');
           assert.ok(excluded.allToolNames.includes('web_run'), 'ineligible names remain reserved');

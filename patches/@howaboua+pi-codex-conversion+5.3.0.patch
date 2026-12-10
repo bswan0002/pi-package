@@ -1,3 +1,29 @@
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
+index 594c1dd..6d65038 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
+@@ -43,8 +43,7 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
+             !plan.nestedToolNames.some((name) => projectedTools.includes(name)) &&
+             isLegacyCodeSelection(ctx);
+         // Pi persists the admitted selection. Hide replaced declarations at request time.
+-        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => !(viewMediaActive && name === VIEW_IMAGE_TOOL_NAME) &&
+-            state.availableToolNames?.includes(name) &&
++        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => state.availableToolNames?.includes(name) &&
+             (migrateLegacySelection ||
+                 (hadExecLoadout
+                     ? projectedTools.includes(name)
+@@ -52,8 +51,10 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
+                         restoredNestedToolNames.includes(name)))), stripAdapterTools(projectedTools, owned));
+     }
+     if (viewMediaActive) {
++        // Restore only a tool admitted before the temporary media replacement.
++        if (tools.includes(VIEW_IMAGE_TOOL_NAME))
++            state.viewImageDeferredForViewMedia = true;
+         tools = tools.filter((name) => name !== VIEW_IMAGE_TOOL_NAME);
+-        state.viewImageDeferredForViewMedia = true;
+     }
+     else if (state.viewImageDeferredForViewMedia) {
+         delete state.viewImageDeferredForViewMedia;
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
 index 4c1f5e7..8d3e38c 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
@@ -35,10 +61,10 @@ index 4c41c35..c5b5efa 100644
  export declare function shouldCompactApplyPatchDisplay(toolCallId?: string, executionStarted?: boolean): boolean;
  export declare function recordApplyPatchDisplayInput(toolCallId: string, input: string): void;
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
-index ed72cc2..2dd9726 100644
+index 17086f7..99131b2 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
-@@ -145,6 +145,7 @@ function collectApplyPatchDisplayData(event, captured) {
+@@ -164,6 +164,7 @@ function collectApplyPatchDisplayData(event, captured) {
              {
                  toolCallId: event.toolCallId,
                  input,
@@ -46,7 +72,7 @@ index ed72cc2..2dd9726 100644
                  ...(isApplyPatchToolDetails(event.details)
                      ? { details: event.details }
                      : {}),
-@@ -183,6 +184,7 @@ function collectApplyPatchDisplayData(event, captured) {
+@@ -202,6 +203,7 @@ function collectApplyPatchDisplayData(event, captured) {
              {
                  toolCallId: trace.id,
                  input,
@@ -110,7 +136,7 @@ index 0000000..9c202a1
 +    }));
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
-index a861c93..9f02349 100644
+index 10a1c58..af2500a 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
 @@ -1,5 +1,6 @@
@@ -121,7 +147,7 @@ index a861c93..9f02349 100644
  import { Container, Text } from "@earendil-works/pi-tui";
  import { parsePatchActions } from "../../patch/parser.js";
  import { resolvePatchPath } from "../../patch/paths.js";
-@@ -164,12 +165,23 @@ export function createApplyPatchTool(options = {}) {
+@@ -122,12 +123,23 @@ export function createApplyPatchTool(options = {}) {
              setApplyPatchRenderState(toolCallId, typedParams.patchText, ctx.cwd);
              let result;
              try {
@@ -152,7 +178,7 @@ index a861c93..9f02349 100644
              catch (error) {
                  if (error instanceof ExecutePatchError) {
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
-index ae0d2a2..f181b91 100644
+index 968ae08..c50759d 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
 @@ -1,5 +1,6 @@
@@ -171,10 +197,10 @@ index ae0d2a2..f181b91 100644
              detached: process.platform !== "win32",
              stdio: [tool.input === "stdin" ? "pipe" : "ignore", "pipe", "pipe"],
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-index 054a671..1d58b85 100644
+index 7e758c2..8bc6f39 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-@@ -81,12 +81,8 @@ function createExecTool(runtime, tracker, renderResult, hooks) {
+@@ -85,12 +85,8 @@ function createExecTool(runtime, tracker, renderResult, hooks) {
          parameters: EXEC_PARAMETERS,
          constrainedSampling: CODE_MODE_EXEC_CONSTRAINED_SAMPLING,
          prepareLoadout: (loadout) => runtime.prepareLoadout(loadout),
@@ -189,7 +215,7 @@ index 054a671..1d58b85 100644
          async execute(id, params, signal, onUpdate, ctx) {
              tracker.start(id);
              const piToolScope = new PiToolCallScope(ctx, signal);
-@@ -132,6 +128,7 @@ function createWaitTool(runtime, tracker, renderResult, waitAttempts, hooks) {
+@@ -137,6 +133,7 @@ function createWaitTool(runtime, tracker, renderResult, waitAttempts, hooks) {
      const constrainedSampling = getExperimentalToolSampling("wait");
      return {
          name: "wait",
@@ -262,7 +288,7 @@ index 0000000..80e9738
 +    return env;
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
-index 27dec72..41d6f7d 100644
+index 572638b..fd0b6b7 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
 @@ -1,3 +1,4 @@
@@ -279,7 +305,7 @@ index 27dec72..41d6f7d 100644
      yield_time_ms?: number | undefined;
      max_yield_time_ms?: number | undefined;
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
-index b209f36..96e77a4 100644
+index 5caa76f..3581232 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
 @@ -3,6 +3,7 @@ import { createBridgeSessionRuntime, } from "./bridge-session.js";
@@ -290,7 +316,7 @@ index b209f36..96e77a4 100644
  const MAX_COMMAND_HISTORY = 256;
  const MAX_COMPLETED_SESSION_HISTORY = 32;
  const MAX_COMPLETED_SESSION_OUTPUT_CHARS = 64 * 1024;
-@@ -173,7 +174,10 @@ export function createExecSessionManager(options = {}) {
+@@ -196,7 +197,10 @@ export function createExecSessionManager(options = {}) {
              const requestedShell = input.shell ?? input.defaultShell;
              const shell = resolveShell(requestedShell);
              const workdir = resolveWorkdir(cwd, input.workdir);
@@ -303,7 +329,7 @@ index b209f36..96e77a4 100644
                  id: nextSessionId++,
                  input: {
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-index 023009c..10cb91e 100644
+index 0826103..ffc9fd0 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
 @@ -1,6 +1,7 @@
