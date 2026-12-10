@@ -20,16 +20,24 @@ Personal [pi](https://pi.dev) package for my macOS workflow. Some extensions may
 
 This package loads pinned `@howaboua/pi-codex-conversion`, `@howaboua/pi-codex-web-run`, `@howaboua/pi-codex-imagegen`, `@howaboua/pi-browser`, `@howaboua/pi-notes-compaction`, `@howaboua/pi-codex-provider` and `@howaboua/pi-live-voice` dependencies through local extension loaders. **Remove separately installed copies of all seven from Pi's enabled packages/extensions** before restarting; loading both copies creates competing providers/tools. Also disable the legacy `browser.toml` custom tool if enabled. Global copies in an already-running Pi process are not changed by `npm ci` here.
 
-Pi **1.8.0 or newer** is required by this package and its bundled Codex dependencies.
-The pinned development and compatibility-test baseline is **Pi 1.8.0**; see the
-[release assessment](./patches/README.md#pi-180-compatibility-2026-12-03).
+Pi **1.9.0 or newer** is required by this package and its bundled Codex dependencies.
+The pinned development and compatibility-test baseline is **Pi 1.9.0**; see the
+[release assessment](./patches/README.md#pi-190-and-howaboua-530-2026-12-10).
 Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `compactionCosts` and `reasoningDrops` under `/settings`. An existing
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
-The eight Pi baseline packages resolve to 1.8.0. Notes retains its exact schema
+The eight Pi baseline packages resolve to 1.9.0. Notes retains its exact schema
 1.6.0 dependency; Web Run uses schema 1.6.1; the updated Conversion, Provider,
-Browser, imagegen and Live Voice packages use schema 1.8.0.
+Browser, imagegen and Live Voice packages use schema 1.9.0.
+
+Pi 1.9.0 adds `api()` tool discovery and defaults the codemode inline tool budget
+to zero. Conversion 5.3.0 and its updated companions use `discovery: "empty"`;
+Notes/history integration is patched to that contract. Browser remains deferred
+until needed. Existing tool selection and model gates remain authoritative.
+When `view_media` temporarily replaces `view_image`, the local patch restores
+only a previously admitted `view_image`, never a saved exclusion.
+
 Pi 1.7.0 removes install telemetry and its setting. Compatible terminals can
 resume sessions with the original profile, tool restrictions and instructions;
 resume is suppressed when relative resource flags would resolve in another directory.

@@ -94,3 +94,23 @@ for (const approve of [false, true]) {
     assert.equal(closed, true);
   });
 }
+
+test('Notes and history use Conversion 5.3 empty discovery without invoking storage', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { registerNotesToolIntegrations } = await jiti.import('../node_modules/@howaboua/pi-notes-compaction/src/notes/integrations.ts');
+  const { getCodeModeExtensionToolSnapshot } = await import('@howaboua/pi-codex-conversion/dist/code-mode-extension-tools.js');
+  const bus = new EventEmitter();
+  const pi = { events: {emit: (...args) => bus.emit(...args), on(name, fn) {bus.on(name, fn); return () => bus.off(name, fn);}}, on() {}, registerTool() {}, getAllTools: () => tools, getActiveTools: () => tools.map(tool => tool.name) };
+  const lifecycle = {active: true};
+  const tools = ['notes', 'history', 'new_context'].map(name => ({name, description: name,
+    parameters: {type: 'object', properties: {}}, execute: () => assert.fail('discovery must not execute storage operations')}));
+  await registerNotesToolIntegrations(pi, lifecycle, {refreshActivation() {}}, {tools});
+  const snapshot = getCodeModeExtensionToolSnapshot(pi, {}, {refreshGates: true});
+  for (const name of ['notes', 'history']) {
+    const tool = snapshot.tools.find(tool => tool.name === name);
+    assert.ok(tool);
+    assert.equal(tool.discovery, 'empty');
+  }
+  lifecycle.active = false;
+  assert.equal(getCodeModeExtensionToolSnapshot(pi, {}, {refreshGates: true}).tools.length, 0);
+});

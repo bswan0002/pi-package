@@ -1,8 +1,21 @@
+diff --git a/node_modules/@howaboua/pi-notes-compaction/src/notes/integrations.ts b/node_modules/@howaboua/pi-notes-compaction/src/notes/integrations.ts
+index 2582f4e..7302703 100644
+--- a/node_modules/@howaboua/pi-notes-compaction/src/notes/integrations.ts
++++ b/node_modules/@howaboua/pi-notes-compaction/src/notes/integrations.ts
+@@ -105,7 +105,7 @@ export async function registerNotesToolIntegrations(
+ 						.filter((tool) => tool.name === "notes" || tool.name === "history")
+ 						.map((tool) => ({
+ 							...adaptToolForCodeMode(tool, {
+-								discovery: "help",
++								discovery: "empty",
+ 								usage: tool.name === "notes" ? NOTES_USAGE : HISTORY_USAGE,
+ 								deferLoading: tool.name !== "notes",
+ 								opaqueResult: tool.name === "notes",
 diff --git a/node_modules/@howaboua/pi-notes-compaction/src/notes/settings.ts b/node_modules/@howaboua/pi-notes-compaction/src/notes/settings.ts
-index 1f423c8..e7e5650 100644
+index 6eb3d92..9d8f155 100644
 --- a/node_modules/@howaboua/pi-notes-compaction/src/notes/settings.ts
 +++ b/node_modules/@howaboua/pi-notes-compaction/src/notes/settings.ts
-@@ -72,8 +72,8 @@ function readSettings(
+@@ -68,8 +68,8 @@ function readSettings(
  			const migrated = readLegacySettings(preferences());
  			return (
  				migrated ?? {

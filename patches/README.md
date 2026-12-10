@@ -1,5 +1,62 @@
 # Bundled integration patches
 
+## Pi 1.9.0 and Howaboua 5.3.0 (2026-12-10)
+
+Verified [Pi v1.9.0](https://github.com/earendil-works/pi/releases/tag/v1.9.0)
+at `1a6ac0bd5f435e21e35f1f9314ac24765664820d` and
+[Howaboua release PR #648](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/648).
+The six Howaboua release tags resolve to its merge commit
+`a0a242450160e7667a7a962442e7a8eed6f2476b`. Tagged versions, dependencies and
+peer requirements match npm; published artifacts pass SHA-512 integrity checks.
+
+All eight used Pi packages move to 1.9.0. Conversion is 5.3.0, Browser 0.0.19,
+imagegen 0.0.20, Provider 0.0.2, Live Voice 0.1.2 and transitive Wire 0.0.2.
+Web Run 0.0.14 and Notes 0.0.19 remain pinned, with their existing older schema
+versions. Peer minima rise to 1.9.0 because the updated upstream companions require
+it. No unused package is added and unrelated resolved dependencies stay unchanged.
+
+Pi adds `api()` discovery, defaults codemode's inline budget to zero, exposes tool
+output schemas, and routes MCP schemas unsuitable for provider declarations through
+codemode. MCP cleanup and OAuth callback validation improve. Model rank/labels and
+the optional Google AI Ultra provider need no local configuration. Bedrock rejects
+custom fetch overrides; this package supplies none. Upstream defaults are retained.
+
+Conversion renames discovery `help` to `empty`; Notes/history is the only local
+bundled integration needing that contract migration. Browser's deferred discovery
+request uses `{discovery: true}`. Startup/tool prompts and successful shell output
+are more concise. Background-shell count queries/events are read-only and scoped
+by session; execution, collection and termination retain their existing ownership
+rules. Runtime/session cleanup and bounded completion retention stay upstream.
+
+The new media handoff otherwise re-admits `view_image` after `view_media` disappears,
+even for an explicitly excluded saved selection. A narrow Conversion patch computes
+normal admission first and remembers only an actually suppressed `view_image` for
+restoration. Tests cover admitted and excluded selections over repeated refreshes.
+This keeps the existing tool permission boundary without adding a tool or override.
+
+Provider's update is dependency-only; Wire selects an active developer-delivery
+host. Live Voice adds shutdown/disposal cleanup; the paired local controls and
+lazy setup/admission paths remain patched. Existing exec-session environment,
+MCP readiness, patch snapshots, quota/Fast, voice guards and Notes inactive/empty
+whitelist safeguards are preserved. No credentials, user files, remote services,
+provider opt-ins or tool permissions are changed.
+
+Validation on Node 24.19.0/npm 11.9.0: clean strict-patch install, all 148 tests
+(no skips) including Pi's real package manifest/extension loader, typecheck,
+`npm ls --all`, VM and TS smokes. The cloud's default npm cache prevented isolated
+TS dependency installation; rerunning with a writable workspace npm cache passed.
+No runtime isolation or install policy was changed.
+Targeted regressions cover media admission, real background-shell counts/query
+non-mutation/ownership/shutdown, Notes discovery and inactive gates, and Browser's
+new discovery request. Existing tests cover migrations, explicit settings, model
+whitelists, nested guards, encrypted replay and current-session shell environment.
+
+Unverified: authenticated provider calls, real CDP/browser sessions, audio hardware,
+LAN/remote voice, macOS/Windows terminals, and normal-stack Regent/Rex
+headless → Attach → detach → headless handoff. No authorized authenticated scratch
+setup is available here; Regent's extension-isolated fixture cannot cover this stack.
+
+
 
 ## Howaboua 5.2.0 split (2026-12-06)
 
