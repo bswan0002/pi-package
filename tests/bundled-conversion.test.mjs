@@ -166,6 +166,12 @@ test("Pi discovers the complete package manifest with its pinned companions", as
     const paths = manifest.pi.extensions.map(p => join(process.cwd(), p));
     const loaded = await discoverAndLoadExtensions(paths, process.env.PI_CODING_AGENT_DIR, process.env.PI_CODING_AGENT_DIR);
     assert.deepEqual(loaded.errors, []);
+    const codex = loaded.runtime.pendingNativeProviderRegistrations.filter(({ provider }) => provider.id === 'openai-codex');
+    assert.equal(codex.length, 1);
+    const astra = codex[0].provider.getModels().filter(({ id }) => id === 'gpt-6.3-astra');
+    assert.equal(astra.length, 1);
+    assert.equal(astra[0].api, 'openai-codex-responses');
+    assert.equal(astra[0].thinkingLevelMap.off, null);
     assert.equal(loaded.extensions.length, 11);
     const tools = loaded.extensions.flatMap(e => [...e.tools.keys()]);
     for (const name of ['exec', 'wait', 'notebook', 'apply_patch', 'browser', 'imagegen', 'web_run', 'edit', 'write']) {

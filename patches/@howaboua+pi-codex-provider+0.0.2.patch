@@ -1,3 +1,22 @@
+diff --git a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
+--- a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
++++ b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
+@@ -39,7 +39,14 @@
+                 ? "off"
+                 : "mixed";
+ }
++function supportsUltrafastModel(modelId) {
++    const leaf = modelId?.split("/").at(-1)?.trim().toLowerCase();
++    // GPT-6.3 Astra supports Fast (priority) mode, not Ultrafast mode.
++    return !leaf || !/^gpt-6\.3-astra(?:$|[-@])/.test(leaf);
++}
+ export function resolveFastModeServiceTier(fast, modelId) {
+     const value = fast[resolveCodexModelFamily(modelId) ?? "other"];
+-    return value === "ultrafast" ? "ultrafast" : value ? "priority" : undefined;
++    if (value === "ultrafast")
++        return supportsUltrafastModel(modelId) ? "ultrafast" : "priority";
++    return value ? "priority" : undefined;
+ }
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js b/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
 index a2b2379..3d229a1 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
@@ -135,6 +154,16 @@ index 4b16855..0f87682 100644
 +    }
 +    return `${label}: ${Math.round(left)}% left${reset}`;
 +}
+diff --git a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js b/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
+--- a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
++++ b/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
+@@ -1,5 +1,5 @@
+ export function isGpt6ModelId(id) {
+-    return /^(?:gpt-6-(?:astra|sol|luna)|gpt-6\.1-(?:sol|terra)|gpt-6\.2-(?:sol|astra))$/i.test(id?.split("/").at(-1) ?? "");
++    return /^(?:gpt-6-(?:astra|sol|luna)|gpt-6\.1-(?:sol|terra)|gpt-6\.2-(?:sol|astra)|gpt-6\.3-astra)$/i.test(id?.split("/").at(-1) ?? "");
+ }
+ export function supportsResponsesLiteModel(model) {
+     const modelId = typeof model === "string" ? model : model?.id;
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js b/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
 index 9dece2b..68344d3 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js

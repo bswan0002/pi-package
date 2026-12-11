@@ -1,5 +1,12 @@
 # Bundled integration patches
 
+## Pi 1.10.0 and GPT-6.3 Astra
+
+The bundled Codex provider registers `gpt-6.3-astra` from the Pi 1.10.0 model
+catalog. Its patch uses the Responses Lite route for GPT-6.3 Astra and maps the
+Astra Ultrafast setting to Fast (`priority`) for this model. Both rules match
+`@howaboua/pi-codex-provider` 0.1.0.
+
 ## Pi 1.9.1 compatibility (2026-12-11)
 
 Verified [Pi v1.9.1](https://github.com/earendil-works/pi/releases/tag/v1.9.1)
