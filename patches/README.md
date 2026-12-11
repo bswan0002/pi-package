@@ -1,5 +1,37 @@
 # Bundled integration patches
 
+## Pi 1.9.1 compatibility (2026-12-11)
+
+Verified [Pi v1.9.1](https://github.com/earendil-works/pi/releases/tag/v1.9.1)
+at `85d8aa1104042064da11f68c1f77cbd931dbb769`, all eight tagged package manifests
+and changelogs, and SHA-512 integrity of the published npm artifacts.
+The eight used Pi baseline packages move from 1.9.0 to 1.9.1. The existing >=1.9.0
+peer minimum remains valid. Howaboua versions, patches and their exact nested
+schema requirements stay unchanged; no unrelated resolved dependency changes.
+
+MCP stdio shutdown now destroys lingering output streams at its deadline when
+an escaped descendant holds a launcher's pipes open. Windows host-exit cleanup
+also terminates wrapper process trees. A synthetic POSIX wrapper/escaped-child
+test verifies bounded close, idempotency and refusal to send after closing.
+The fixture uses no configured server or credentials and explicitly cleans up
+its child. Existing Conversion MCP admission and dynamic tool checks remain.
+
+Pi now includes the current model identity in its system prompt, including after
+model switches. Session exports count the same usage as `/session`. TUI width
+measurement and streaming Markdown rendering improve, and Bun updates preserve
+the launcher shebang. Radius membership is optional; this update does not sign
+in, enable a provider or rewrite user settings. No local compatibility override
+or safeguard change is needed. The media admission and current-session exec
+patches remain intact.
+
+Validation: strict clean `npm ci` with all four patches; 149 tests passed with
+zero failures/skips, including the real package/extension loader; typecheck,
+`npm ls --all`, VM/TS smokes and diff checks passed on Node 24.19.0/npm 11.9.0. Isolated TS installs use the writable workspace npm cache.
+Windows process-tree cleanup, Bun updater behavior, interactive terminal resizing,
+authenticated providers/Radius, live MCP/CDP/audio/LAN and normal-stack Regent/Rex
+handoff are not exercised in this Linux synthetic run.
+
+
 ## Pi 1.9.0 and Howaboua 5.3.0 (2026-12-10)
 
 Verified [Pi v1.9.0](https://github.com/earendil-works/pi/releases/tag/v1.9.0)
