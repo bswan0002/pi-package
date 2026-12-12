@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { InMemoryModelsStore } from '@earendil-works/pi-ai';
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all';
 import { registerToolAudioHost, toolAudioFromDetails, orderedToolBlocks } from '@howaboua/pi-codex-wire/audio';
 import { createReadAudioTool } from '@howaboua/pi-codex-conversion/dist/tools/read-audio/tool.js';
@@ -131,7 +132,7 @@ test('native Provider registration preserves explicit models.json overrides', as
   const modelsPath = join(cwd, 'models.json');
   const saved = JSON.stringify({providers:{'openai-codex':{models:[{id:'gpt-6.3-astra',name:'Explicit Astra',contextWindow:123456,maxTokens:4096}]}}});
   await writeFile(modelsPath, saved);
-  const runtime = await ModelRuntime.create({credentials:AuthStorage.inMemory(), modelsPath, modelsStorePath:join(cwd,'models-cache.json'), allowModelNetwork:false, refreshOnCreate:false});
+  const runtime = await ModelRuntime.create({credentials:AuthStorage.inMemory(), modelsPath, modelsStore:new InMemoryModelsStore(), allowModelNetwork:false, refreshOnCreate:false});
   const registry = new ModelRegistry(runtime);
   registerOpenAICodexCustomProvider({registerProvider: provider => registry.registerProvider(provider)}, {});
   assert.equal(registry.find('openai-codex','gpt-6.3-astra').name, 'Explicit Astra');

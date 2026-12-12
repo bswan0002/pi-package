@@ -26,9 +26,10 @@ and reasoning metadata while explicit `models.json` overrides remain authoritati
 
 Audio adds `read_audio` for a capable model with an active matching Provider host.
 It reads only an invoked local file; no microphone, audio service or account is
-started. Upstream migration adds the new default to older nonempty nested tool
-selections, records whether host suppression deferred it, and preserves current
-explicit deselection. Availability, model scope, Pi tool eligibility and nested
+started. The local migration guard adds audio only when a saved pre-audio selection
+contains the complete old nested and native file/shell default sets. Narrowed, empty and ambiguous
+legacy selections do not acquire audio. Fresh defaults remain upstream; current
+explicit deselection and recorded host-deferred admission are preserved. Availability, model scope, Pi tool eligibility and nested
 validation/guards remain authoritative; no allowlist or isolation bypass is added.
 Tests cover host suppression/restoration, excluded/unavailable tools, synthetic WAV
 reads, cancellation, and audio/text/image ordering. Only the exact combined-audio
@@ -45,7 +46,7 @@ projection now includes recorded connecting server namespaces without mutating
 saved prompts. The TS compiler uses its owned stdio transport.
 
 Validation on Node 24.19.0/npm 11.9.0: clean strict `npm ci` replays all four
-patches; all 160 tests pass with zero failures/skips, including Pi's actual
+patches; all 188 tests pass with zero failures/skips, including Pi's actual
 package/extension loader; typecheck; `npm ls --all`; VM persistence/reset,
 admission/isolation and TS typed persistence/session smokes. New tests cover the
 above contracts and real Fast session-file forks. Initial failures were three
@@ -54,6 +55,11 @@ supply it without changing production behavior.
 
 Unrun: authenticated provider/audio/compaction/retry calls, live MCP/CDP/microphone
 or LAN activity, Windows/macOS terminals and normal-stack Regent/Rex handoff.
+Saved-session regressions exercise VM, Code and TS with every tool registered:
+pre-audio narrowed, almost-complete, empty and complete defaults; unmarked legacy
+lists; current exclusions; deferred audio; repeated activation and file resume.
+The original upstream migration failed nine narrowed/ambiguous cases; the guard
+keeps their audio exclusion without a new preference or allowlist.
 All profiles, audio and session data are synthetic. No credentials, user config,
 permissions, services or deployment state are changed.
 

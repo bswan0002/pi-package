@@ -1,17 +1,19 @@
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-index f8e3857..b4c79fe 100644
+index f8e3857..6fd3c50 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-@@ -44,8 +44,7 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
+@@ -44,9 +44,8 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
              ? nestedSelectionMigration(ctx, projectedTools)
              : undefined;
          // Pi persists the admitted selection. Hide replaced declarations at request time.
 -        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => !(viewMediaActive && name === VIEW_IMAGE_TOOL_NAME) &&
 -            state.availableToolNames?.includes(name) &&
+-            (migration === "all" ||
 +        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => state.availableToolNames?.includes(name) &&
-             (migration === "all" ||
++            ((migration === "all" && name !== READ_AUDIO_TOOL_NAME) ||
                  (migration === "audio" && name === READ_AUDIO_TOOL_NAME) ||
                  (hadExecLoadout
+                     ? projectedTools.includes(name)
 @@ -54,8 +53,10 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
                          restoredNestedToolNames.includes(name)))), stripAdapterTools(projectedTools, owned));
      }
@@ -24,6 +26,38 @@ index f8e3857..b4c79fe 100644
      }
      else if (state.viewImageDeferredForViewMedia) {
          delete state.viewImageDeferredForViewMedia;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
+index 595653f..55b0954 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
+@@ -1,5 +1,5 @@
+ import { getCurrentTools } from "@earendil-works/pi-ai";
+-import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES } from "./tool-set.js";
++import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES } from "./tool-set.js";
+ const NATIVE_NESTED_SELECTION_ENTRY = "pi-codex-conversion-native-nested-selection";
+ function nativeSelectionFormat(branch) {
+     const marker = branch.findLast((entry) => entry.type === "custom" &&
+@@ -21,13 +21,18 @@ export function nestedSelectionMigration(ctx, selected) {
+     if (format === "audio-deferred")
+         return "audio";
+     const hasNested = NESTED_ADAPTER_TOOL_NAMES.some((name) => selected.includes(name));
++    // Only the complete old effective default identifies an audio-default migration.
++    // A nonempty subset may be an explicit restriction; an opaque legacy list is ambiguous.
++    const hadOldDefault = [...NESTED_ADAPTER_TOOL_NAMES, ...REPLACED_PI_TOOL_NAMES]
++        .filter((name) => name !== READ_AUDIO_TOOL_NAME)
++        .every((name) => selected.includes(name));
+     if (format === "pre-audio")
+-        return hasNested ? "audio" : undefined;
++        return hadOldDefault ? "audio" : undefined;
+     const recordedNames = getCurrentTools(branch.flatMap((entry) => entry.type === "message" ? [entry.message] : [])).map(({ name }) => name);
+     if (!EXEC_TOOL_NAMES.every((name) => recordedNames.includes(name)))
+         return;
+     if (hasNested)
+-        return "audio";
++        return hadOldDefault ? "audio" : undefined;
+     if (!NESTED_ADAPTER_TOOL_NAMES.some((name) => recordedNames.includes(name)))
+         return "all";
+ }
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
 index 4c1f5e7..8d3e38c 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
