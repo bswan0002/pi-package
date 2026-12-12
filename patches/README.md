@@ -1,5 +1,69 @@
 # Bundled integration patches
 
+## Howaboua 5.4.1 and Provider 0.1.1 (2026-12-12)
+
+Verified published SHA-512 artifacts, tagged manifests and exact changelogs.
+Conversion 5.4.1 and Provider 0.1.1 tags resolve to
+`b0487bf5d0dcf0431cbfc76f26c4a6d75a08e414` ([release #657](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/657));
+Wire 0.1.0 resolves to `defdf64523534bdee9075c0786314c2e9dfe1f26`
+([release #655](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/655)).
+Reviewed retry parity [#651](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/651),
+Astra audio/Persistent and TS compiler changes [#654](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/654),
+and native catalog/MCP discovery [#656](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/656).
+Pi stays at Ben's existing 1.10.0 baseline. Only Conversion, Provider, transitive
+Wire and the two required nested schema pins change in the lockfile. Other
+Howaboua versions and older exact schema requirements remain untouched.
+
+Upstream now implements the local GPT-6.3 Astra Responses Lite recognition and
+priority-only Fast cap exactly; remove only those two superseded patch hunks.
+Port all other custom behavior: session/launch Fast precedence, per-family choices,
+resume/fork separation, pinned-environment refusal, idle deferral, quota/footer
+integration, current-session shell environment and inherited-variable stripping,
+MCP readiness, snapshots and Ben's native notebook patch-call matching. Preserve
+the media admission safeguard through the new activation logic. Notes and Live
+Voice patches are unchanged. Native registration retains Pi's Astra/Sol image
+and reasoning metadata while explicit `models.json` overrides remain authoritative.
+
+Audio adds `read_audio` for a capable model with an active matching Provider host.
+It reads only an invoked local file; no microphone, audio service or account is
+started. The local migration guard adds audio only when a saved pre-audio selection
+contains the complete old nested and native file/shell default sets. Narrowed, empty and ambiguous
+legacy selections do not acquire audio. Fresh defaults remain upstream; current
+explicit deselection and recorded host-deferred admission are preserved. Availability, model scope, Pi tool eligibility and nested
+validation/guards remain authoritative; no allowlist or isolation bypass is added.
+Tests cover host suppression/restoration, excluded/unavailable tools, synthetic WAV
+reads, cancellation, and audio/text/image ordering. Only the exact combined-audio
+400 error permits upstream history trimming; unrelated errors do not.
+
+`/persistent` is Off until selected, requires an idle supported model with owned
+transport, and records the choice on the current session branch without rewriting
+the usual thinking level. Forks do not inherit it. Its sleep tool is added only
+while selected; existing active tools are preserved and sleep is hidden on Off.
+Retry parity honors explicit maximum delay settings, requires server advice for
+overload/capacity retries and keeps terminal quota errors terminal. No long retry
+wait or authenticated request is needed for synthetic validation. MCP prompt
+projection now includes recorded connecting server namespaces without mutating
+saved prompts. The TS compiler uses its owned stdio transport.
+
+Validation on Node 24.19.0/npm 11.9.0: clean strict `npm ci` replays all four
+patches; all 188 tests pass with zero failures/skips, including Pi's actual
+package/extension loader; typecheck; `npm ls --all`; VM persistence/reset,
+admission/isolation and TS typed persistence/session smokes. New tests cover the
+above contracts and real Fast session-file forks. Initial failures were three
+incomplete test contexts lacking the now-required session history; fixtures now
+supply it without changing production behavior.
+
+Unrun: authenticated provider/audio/compaction/retry calls, live MCP/CDP/microphone
+or LAN activity, Windows/macOS terminals and normal-stack Regent/Rex handoff.
+Saved-session regressions exercise VM, Code and TS with every tool registered:
+pre-audio narrowed, almost-complete, empty and complete defaults; unmarked legacy
+lists; current exclusions; deferred audio; repeated activation and file resume.
+The original upstream migration failed nine narrowed/ambiguous cases; the guard
+keeps their audio exclusion without a new preference or allowlist.
+All profiles, audio and session data are synthetic. No credentials, user config,
+permissions, services or deployment state are changed.
+
+
 ## Pi 1.10.0 and GPT-6.3 Astra
 
 The bundled Codex provider registers `gpt-6.3-astra` from the Pi 1.10.0 model

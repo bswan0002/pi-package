@@ -267,7 +267,7 @@ test("real Code/Notebook runtime imports callable tools without bypassing explic
       { ...codexModel, provider: "renamed" },
       { provider: "anthropic", api: "anthropic-messages", id: "claude" },
     ]) {
-      const ctx = { cwd: "/fixture", model, hasUI: false, isProjectTrusted: () => false };
+      const ctx = { cwd: "/fixture", model, hasUI: false, isProjectTrusted: () => false, sessionManager: {getBranch: () => []} };
       await fire("model_select", {}, ctx);
       syncAdapter(pi, ctx, state);
       // Resolve active providers, then exercise the exec tool's actual loadout hook.
@@ -328,7 +328,7 @@ test("disabled Pi file and shell tools stay disabled across model switches and r
   const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
   config.scope.mode = "automatic";
   let state = { config };
-  const codex = { model: codexModel, hasUI: false };
+  const codex = { model: codexModel, hasUI: false, sessionManager: {getBranch: () => []} };
   const other = { model: { provider: "anthropic", api: "anthropic-messages", id: "claude" }, hasUI: false };
   for (const mode of ["code", "ts", "vm"]) {
     state.executionMode = mode;

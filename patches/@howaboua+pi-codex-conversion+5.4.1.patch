@@ -1,18 +1,20 @@
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-index 594c1dd..6d65038 100644
+index f8e3857..6fd3c50 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-@@ -43,8 +43,7 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
-             !plan.nestedToolNames.some((name) => projectedTools.includes(name)) &&
-             isLegacyCodeSelection(ctx);
+@@ -44,9 +44,8 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
+             ? nestedSelectionMigration(ctx, projectedTools)
+             : undefined;
          // Pi persists the admitted selection. Hide replaced declarations at request time.
 -        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => !(viewMediaActive && name === VIEW_IMAGE_TOOL_NAME) &&
 -            state.availableToolNames?.includes(name) &&
+-            (migration === "all" ||
 +        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => state.availableToolNames?.includes(name) &&
-             (migrateLegacySelection ||
++            ((migration === "all" && name !== READ_AUDIO_TOOL_NAME) ||
+                 (migration === "audio" && name === READ_AUDIO_TOOL_NAME) ||
                  (hadExecLoadout
                      ? projectedTools.includes(name)
-@@ -52,8 +51,10 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
+@@ -54,8 +53,10 @@ function enableAdapter(pi, ctx, state, plan, extensionTools) {
                          restoredNestedToolNames.includes(name)))), stripAdapterTools(projectedTools, owned));
      }
      if (viewMediaActive) {
@@ -24,6 +26,38 @@ index 594c1dd..6d65038 100644
      }
      else if (state.viewImageDeferredForViewMedia) {
          delete state.viewImageDeferredForViewMedia;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
+index 595653f..55b0954 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
+@@ -1,5 +1,5 @@
+ import { getCurrentTools } from "@earendil-works/pi-ai";
+-import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES } from "./tool-set.js";
++import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES } from "./tool-set.js";
+ const NATIVE_NESTED_SELECTION_ENTRY = "pi-codex-conversion-native-nested-selection";
+ function nativeSelectionFormat(branch) {
+     const marker = branch.findLast((entry) => entry.type === "custom" &&
+@@ -21,13 +21,18 @@ export function nestedSelectionMigration(ctx, selected) {
+     if (format === "audio-deferred")
+         return "audio";
+     const hasNested = NESTED_ADAPTER_TOOL_NAMES.some((name) => selected.includes(name));
++    // Only the complete old effective default identifies an audio-default migration.
++    // A nonempty subset may be an explicit restriction; an opaque legacy list is ambiguous.
++    const hadOldDefault = [...NESTED_ADAPTER_TOOL_NAMES, ...REPLACED_PI_TOOL_NAMES]
++        .filter((name) => name !== READ_AUDIO_TOOL_NAME)
++        .every((name) => selected.includes(name));
+     if (format === "pre-audio")
+-        return hasNested ? "audio" : undefined;
++        return hadOldDefault ? "audio" : undefined;
+     const recordedNames = getCurrentTools(branch.flatMap((entry) => entry.type === "message" ? [entry.message] : [])).map(({ name }) => name);
+     if (!EXEC_TOOL_NAMES.every((name) => recordedNames.includes(name)))
+         return;
+     if (hasNested)
+-        return "audio";
++        return hadOldDefault ? "audio" : undefined;
+     if (!NESTED_ADAPTER_TOOL_NAMES.some((name) => recordedNames.includes(name)))
+         return "all";
+ }
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
 index 4c1f5e7..8d3e38c 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
@@ -222,10 +256,10 @@ index 968ae08..c50759d 100644
              detached: process.platform !== "win32",
              stdio: [tool.input === "stdin" ? "pipe" : "ignore", "pipe", "pipe"],
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-index 7e758c2..8bc6f39 100644
+index 95bc8be..1123c03 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-@@ -85,12 +85,8 @@ function createExecTool(runtime, tracker, renderResult, hooks) {
+@@ -82,12 +82,8 @@ function createExecTool(pi, runtime, tracker, renderResult, hooks) {
          parameters: EXEC_PARAMETERS,
          constrainedSampling: CODE_MODE_EXEC_CONSTRAINED_SAMPLING,
          prepareLoadout: (loadout) => runtime.prepareLoadout(loadout),
@@ -240,7 +274,7 @@ index 7e758c2..8bc6f39 100644
          async execute(id, params, signal, onUpdate, ctx) {
              tracker.start(id);
              const piToolScope = new PiToolCallScope(ctx, signal);
-@@ -137,6 +133,7 @@ function createWaitTool(runtime, tracker, renderResult, waitAttempts, hooks) {
+@@ -134,6 +130,7 @@ function createWaitTool(pi, runtime, tracker, renderResult, waitAttempts, hooks)
      const constrainedSampling = getExperimentalToolSampling("wait");
      return {
          name: "wait",
@@ -354,7 +388,7 @@ index 5caa76f..3581232 100644
                  id: nextSessionId++,
                  input: {
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-index 0826103..ffc9fd0 100644
+index 985199a..97210dd 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
 @@ -1,6 +1,7 @@
