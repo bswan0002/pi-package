@@ -98,6 +98,31 @@ test("real display broker preserves direct/nested outcomes in either load order"
   }
 });
 
+test("notebook traces reuse native patch snapshots and never duplicate a direct result", async t => {
+  const h = harness();
+  registerApplyPatchDisplayBroker(h.pi);
+  registerApplyPatchDisplay(h.pi, options);
+  t.after(() => h.fire("session_shutdown"));
+  const files = [{ path: "old.ts", before: "original", after: null }];
+  for (const id of ["direct", "nested-only"]) {
+    recordApplyPatchDisplayInput(id, input);
+    recordApplyPatchDisplayOutcome(id, { files, details, isError: false });
+  }
+  await h.fire("tool_result", {
+    toolName: "apply_patch", toolCallId: "direct", input: { input }, details, isError: false,
+  });
+  const traces = ["direct", "nested-only"].map(id => ({
+    id: "notebook:" + id, nativeCallIds: [id], name: "apply_patch", status: "done", input,
+  }));
+  await h.fire("tool_result", { toolName: "exec", details: { traces } });
+  await h.fire("turn_end");
+  await h.fire("tool_result", { toolName: "wait", details: { traces } });
+  await h.fire("turn_end");
+  assert.deepEqual(h.entries.map(({ data }) => [data.toolCallId, data.source, data.files]), [
+    ["direct", "direct", files], ["nested-only", "nested", files],
+  ]);
+});
+
 test("old entries without snapshots remain valid", async () => {
   const h = harness();
   registerApplyPatchDisplayBroker(h.pi);

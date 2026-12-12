@@ -61,9 +61,18 @@ index 4c41c35..c5b5efa 100644
  export declare function shouldCompactApplyPatchDisplay(toolCallId?: string, executionStarted?: boolean): boolean;
  export declare function recordApplyPatchDisplayInput(toolCallId: string, input: string): void;
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
-index 17086f7..99131b2 100644
+index 17086f7..133cd19 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
+@@ -98,7 +98,7 @@ export function registerApplyPatchDisplayBroker(pi) {
+         if (!active || registrations.size === 0)
+             return undefined;
+         for (const data of collectApplyPatchDisplayData(event, captured)) {
+-            if (!emitted.has(data.toolCallId))
++            if (!emitted.has(data.toolCallId) && pending.get(data.toolCallId)?.source !== "direct")
+                 pending.set(data.toolCallId, data);
+         }
+         return undefined;
 @@ -164,6 +164,7 @@ function collectApplyPatchDisplayData(event, captured) {
              {
                  toolCallId: event.toolCallId,
@@ -72,9 +81,25 @@ index 17086f7..99131b2 100644
                  ...(isApplyPatchToolDetails(event.details)
                      ? { details: event.details }
                      : {}),
-@@ -202,6 +203,7 @@ function collectApplyPatchDisplayData(event, captured) {
+@@ -181,7 +182,11 @@ function collectApplyPatchDisplayData(event, captured) {
+             trace.status === "running" ||
+             typeof trace.id !== "string")
+             return [];
+-        const call = captured.get(trace.id);
++        // Pi emits the native result and its enclosing notebook trace. Use the
++        // same ID as trace-rendering for snapshot lookup and deduplication.
++        const nativeId = Array.isArray(trace.nativeCallIds) ? trace.nativeCallIds.at(-1) : undefined;
++        const toolCallId = typeof nativeId === "string" && nativeId ? nativeId : trace.id;
++        const call = captured.get(toolCallId);
+         const input = call?.input ?? patchInput(trace.input);
+         if (input === undefined)
+             return [];
+@@ -200,8 +205,9 @@ function collectApplyPatchDisplayData(event, captured) {
+             (typeof trace.error === "string" ? trace.error : undefined);
+         return [
              {
-                 toolCallId: trace.id,
+-                toolCallId: trace.id,
++                toolCallId,
                  input,
 +                ...(call?.files ? { files: call.files } : {}),
                  ...(details ? { details } : {}),
