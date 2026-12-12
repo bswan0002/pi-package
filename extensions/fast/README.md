@@ -5,12 +5,22 @@ Provider's `/codex-provider fast` on Codex routes and explicitly opted-in OpenAI
 Unsupported routes warn without changing any settings. Provider integrations
 own eligibility, persistence, environment overrides, and transport lifecycle.
 
-`/fast` changes only the current model family (Astra, Sol, Terra, Luna, or
-Other), preserving the other families and Daybreak. It turns Fast or Ultrafast
-off, then turns an off family on as ordinary Fast. Use `/codex-provider` for Ultrafast
-selection and All models Fast Mode. `PI_CODEX_FAST=ultrafast` pins the mode just
-like boolean overrides.
-Legacy boolean preferences retain their meaning through upstream migration.
+`/fast` and `/codex-provider fast` change only the current model family in
+this Pi session. They turn Fast or Ultrafast off and turn an off family on
+as ordinary Fast. Other families and Daybreak stay unchanged. If a run is
+busy, the change takes effect when the run ends.
+
+Provider uses the first matching value for each family:
+
+1. `PI_CODEX_FAST` pins the mode and blocks both commands.
+2. A session choice, including off, survives a headless or TUI resume.
+3. `PI_CODEX_FAST_DEFAULT` sets a launch default that you can override.
+4. Trusted folder settings override global settings. Use
+   `/codex-provider openai` to edit these persistent preferences.
+
+Both variables accept `1`, `true`, `0`, `false`, or `ultrafast`. Provider ignores
+invalid values. To start new sessions with Fast off and allow toggles,
+unset `PI_CODEX_FAST` and launch Pi with `PI_CODEX_FAST_DEFAULT=0`.
 
 Provider's resolved fast state appears beside the current model in the style
 editor.

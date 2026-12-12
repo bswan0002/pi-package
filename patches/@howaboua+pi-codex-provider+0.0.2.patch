@@ -1,7 +1,55 @@
+diff --git a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config-store.js b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config-store.js
+index 65fb00c..ca4d88f 100644
+--- a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config-store.js
++++ b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config-store.js
+@@ -116,16 +116,35 @@ export function readLayeredProviderConfig(options) {
+         config.scope.modelOverrides = withModelScopeOverride(config.scope.modelOverrides, model, true);
+     return config;
+ }
++export const FAST_SESSION_ENTRY = "pi-codex-provider:fast";
++export function parseFastOverride(value) {
++    switch (value?.trim().toLowerCase()) {
++        case "ultrafast": return "ultrafast";
++        case "1":
++        case "true": return true;
++        case "0":
++        case "false": return false;
++    }
++}
+ export function readEffectiveProviderConfig(options) {
+     const config = readLayeredProviderConfig(options);
+     const env = options.env ?? process.env;
+-    const fast = env["PI_CODEX_FAST"]?.trim().toLowerCase();
+-    if (fast === "ultrafast")
+-        config.openai.fast = normalizeFastMode(fast);
+-    else if (fast === "1" || fast === "true")
+-        config.openai.fast = normalizeFastMode(true);
+-    else if (fast === "0" || fast === "false")
+-        config.openai.fast = normalizeFastMode(false);
++    const pin = parseFastOverride(env.PI_CODEX_FAST);
++    const initial = pin ?? parseFastOverride(env.PI_CODEX_FAST_DEFAULT);
++    if (initial !== undefined)
++        config.openai.fast = normalizeFastMode(initial);
++    if (pin === undefined && options.sessionManager) {
++        // Replay in file order, including pending changes. Forks have a new session ID.
++        const sessionId = options.sessionManager.getSessionId();
++        for (const entry of options.sessionManager.getEntries()) {
++            if (entry.type !== "custom" || entry.customType !== FAST_SESSION_ENTRY)
++                continue;
++            const data = entry.data;
++            if (data?.sessionId === sessionId && typeof data.family === "string" &&
++                Object.hasOwn(config.openai.fast, data.family) && typeof data.enabled === "boolean")
++                config.openai.fast[data.family] = data.enabled;
++        }
++    }
+     config.openai.cacheDiagnostics =
+         readCodexCacheEnvironment(env).diagnostics ??
+             config.openai.cacheDiagnostics;
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
+index a10b788..8b876d1 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
-@@ -39,7 +39,14 @@
+@@ -39,7 +39,14 @@ export function allModelsFastModeState(fast) {
                  ? "off"
                  : "mixed";
  }
@@ -67,7 +115,7 @@ index a2b2379..3d229a1 100644
  }
  export function parseCodexRateLimitResetConsumePayload(payload) {
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js b/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
-index 5a91171..644f343 100644
+index 5a91171..fcb34c6 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
 @@ -49,7 +49,7 @@ export function registerCodexProvider(pi) {
@@ -79,6 +127,14 @@ index 5a91171..644f343 100644
      const reserve = createCodexReserveController(pi, (model) => policy(model).codexTransport, (model) => getModelScopeOverride(state.config.scope.modelOverrides, model) === false);
      const compaction = createCodexCompactionLifecycle(pi, {
          state,
+@@ -61,6 +61,7 @@ export function registerCodexProvider(pi) {
+         registerToolCapabilities(pi, state, ownsCodexTransport),
+     ];
+     const readConfig = (ctx) => readEffectiveProviderConfig({
++        sessionManager: ctx.sessionManager,
+         cwd: ctx.cwd,
+         projectTrusted: ctx.isProjectTrusted(),
+         activatingModel: ctx.model,
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js b/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js
 index 4b16855..0f87682 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js
@@ -155,6 +211,7 @@ index 4b16855..0f87682 100644
 +    return `${label}: ${Math.round(left)}% left${reset}`;
 +}
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js b/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
+index 3e72f24..ef50a14 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
 @@ -1,5 +1,5 @@
@@ -165,10 +222,11 @@ diff --git a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-code
  export function supportsResponsesLiteModel(model) {
      const modelId = typeof model === "string" ? model : model?.id;
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js b/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
-index 9dece2b..68344d3 100644
+index 9dece2b..578eac8 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
-@@ -1,8 +1,9 @@
+@@ -1,8 +1,10 @@
++import { FAST_SESSION_ENTRY, parseFastOverride } from "../../adapter/activation/config-store.js";
 +import { resolveProviderPolicy } from "../../adapter/provider-policy.js";
  import { existsSync } from "node:fs";
  import { FAST_MODE_FAMILIES, } from "../../adapter/activation/config.js";
@@ -179,7 +237,7 @@ index 9dece2b..68344d3 100644
  import { isStandardCodexSubscriptionModel } from "../../adapter/model-identity.js";
  import { NONSTANDARD_CODEX_USAGE_WARNING } from "../../codex-usage/format.js";
  import { captureSpendReport, startUsageAnalysis, } from "../../codex-usage/report.js";
-@@ -139,6 +140,30 @@ export function registerCodexProviderCommand(pi, dependencies) {
+@@ -139,6 +141,23 @@ export function registerCodexProviderCommand(pi, dependencies) {
              .map((value) => ({ label: value, value })),
          handler: async (args, ctx) => {
              const arg = args.trim().toLowerCase();
@@ -188,21 +246,14 @@ index 9dece2b..68344d3 100644
 +                    ctx.ui.notify("Fast mode is not enabled for this provider model.", "warning");
 +                    return;
 +                }
-+                const override = process.env.PI_CODEX_FAST?.trim().toLowerCase();
-+                if (["1", "0", "true", "false", "ultrafast"].includes(override ?? "")) {
++                if (parseFastOverride(process.env.PI_CODEX_FAST) !== undefined) {
 +                    ctx.ui.notify("Fast mode is pinned by PI_CODEX_FAST; unset it and restart to use /fast.", "warning");
 +                    return;
 +                }
-+                const location = configLocation(ctx);
-+                const scope = hasFolderProviderConfig(ctx.cwd, location.projectTrusted) ? "folder" : "global";
-+                const config = readLayeredProviderConfig({ ...location, projectTrusted: scope === "folder" });
++                const config = readEffectiveProviderConfig(configLocation(ctx));
 +                const family = resolveCodexModelFamily(ctx.model?.id) ?? "other";
 +                const enabled = !resolveFastModeServiceTier(config.openai.fast, ctx.model?.id);
-+                const result = writeProviderConfigPatch(location, scope, { openai: { fast: { [family]: enabled } } });
-+                if (!result.ok) {
-+                    ctx.ui.notify(`Failed to save Codex provider settings: ${result.error}`, "error");
-+                    return;
-+                }
++                pi.appendEntry(FAST_SESSION_ENTRY, { sessionId: ctx.sessionManager.getSessionId(), family, enabled });
 +                applyEffectiveConfig(ctx);
 +                ctx.ui.notify(`Fast mode ${enabled ? "on" : "off"} (${family})${ctx.isIdle() ? "." : " (pending idle)."}`, "info");
 +                return;
@@ -210,3 +261,11 @@ index 9dece2b..68344d3 100644
              if (arg === "usage analyse") {
                  await startUsageAnalysis(pi, ctx);
                  return;
+@@ -153,6 +172,7 @@ export function registerCodexProviderCommand(pi, dependencies) {
+ }
+ function configLocation(ctx) {
+     return {
++        sessionManager: ctx.sessionManager,
+         cwd: ctx.cwd,
+         projectTrusted: ctx.isProjectTrusted(),
+         activatingModel: ctx.model,
