@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { getProjectProviderConfigPath, getProviderConfigPath } from "../node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config-store.js";
 
 test("Fast follows the session across TUI and headless requests without changing preferences", async t => {
@@ -25,6 +26,9 @@ test("Fast follows the session across TUI and headless requests without changing
   }
 
   const a = run("new", "0", ["off", "toggle", "priority", "model:gpt-6.1-sol", "off", "model:gpt-6.3-astra", "priority"]);
+  run(a, "0", ["priority"]);
+  const fork = SessionManager.forkFrom(a, cwd, cwd);
+  run(fork.getSessionFile(), "0", ["off"]);
   run(a, "0", ["priority"]);
   const b = run("new", "0", ["off"]);
   run(a, "0", ["priority", "toggle", "off"]);

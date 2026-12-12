@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "@howaboua/pi-browser": "0.0.19",
-    "@howaboua/pi-codex-conversion": "5.3.0",
+    "@howaboua/pi-codex-conversion": "5.4.1",
     "@howaboua/pi-codex-imagegen": "0.0.20",
     "@howaboua/pi-codex-web-run": "0.0.14",
     "@shikijs/cli": "^4.0.2",
@@ -50,7 +50,7 @@
     "patch-package": "8.0.1",
     "shiki": "^4.0.2",
     "@howaboua/pi-notes-compaction": "0.0.19",
-    "@howaboua/pi-codex-provider": "0.0.2",
+    "@howaboua/pi-codex-provider": "0.1.1",
     "@howaboua/pi-live-voice": "0.1.2"
   }
 }

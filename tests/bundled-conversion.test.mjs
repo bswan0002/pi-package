@@ -117,7 +117,7 @@ test("bundled companions load and compose in either order across all modes", asy
           {provider: 'renamed', api: 'openai-codex-responses', id: 'gpt-6-luna'},
           {provider: 'openai', api: 'openai-responses', id: 'gpt-6-luna'},
         ]) {
-          const ctx = {model, hasUI: false};
+          const ctx = {model, hasUI: false, sessionManager: {getBranch: () => []}};
           syncAdapter(pi, ctx, state);
           for (const name of ['web_run', 'imagegen', 'browser']) {
             assert.ok(active.includes(name), name + ' must remain active for persisted resume admission');

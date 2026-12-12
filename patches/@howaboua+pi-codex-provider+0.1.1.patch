@@ -45,26 +45,6 @@ index 65fb00c..ca4d88f 100644
      config.openai.cacheDiagnostics =
          readCodexCacheEnvironment(env).diagnostics ??
              config.openai.cacheDiagnostics;
-diff --git a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
-index a10b788..8b876d1 100644
---- a/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
-+++ b/node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js
-@@ -39,7 +39,14 @@ export function allModelsFastModeState(fast) {
-                 ? "off"
-                 : "mixed";
- }
-+function supportsUltrafastModel(modelId) {
-+    const leaf = modelId?.split("/").at(-1)?.trim().toLowerCase();
-+    // GPT-6.3 Astra supports Fast (priority) mode, not Ultrafast mode.
-+    return !leaf || !/^gpt-6\.3-astra(?:$|[-@])/.test(leaf);
-+}
- export function resolveFastModeServiceTier(fast, modelId) {
-     const value = fast[resolveCodexModelFamily(modelId) ?? "other"];
--    return value === "ultrafast" ? "ultrafast" : value ? "priority" : undefined;
-+    if (value === "ultrafast")
-+        return supportsUltrafastModel(modelId) ? "ultrafast" : "priority";
-+    return value ? "priority" : undefined;
- }
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js b/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
 index a2b2379..3d229a1 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
@@ -115,10 +95,10 @@ index a2b2379..3d229a1 100644
  }
  export function parseCodexRateLimitResetConsumePayload(payload) {
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js b/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
-index 5a91171..fcb34c6 100644
+index e310a86..37926cf 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
-@@ -49,7 +49,7 @@ export function registerCodexProvider(pi) {
+@@ -51,7 +51,7 @@ export function registerCodexProvider(pi) {
      const ownsActiveCodexTransport = (ctx) => !!ctx.model &&
          policy(ctx.model).codexTransport &&
          ownsCodexTransport(ctx.model.provider, ctx);
@@ -127,8 +107,8 @@ index 5a91171..fcb34c6 100644
      const reserve = createCodexReserveController(pi, (model) => policy(model).codexTransport, (model) => getModelScopeOverride(state.config.scope.modelOverrides, model) === false);
      const compaction = createCodexCompactionLifecycle(pi, {
          state,
-@@ -61,6 +61,7 @@ export function registerCodexProvider(pi) {
-         registerToolCapabilities(pi, state, ownsCodexTransport),
+@@ -67,6 +67,7 @@ export function registerCodexProvider(pi) {
+                 overlay.handlesApi(ctx.model.provider, "openai-responses"))),
      ];
      const readConfig = (ctx) => readEffectiveProviderConfig({
 +        sessionManager: ctx.sessionManager,
@@ -210,17 +190,6 @@ index 4b16855..0f87682 100644
 +    }
 +    return `${label}: ${Math.round(left)}% left${reset}`;
 +}
-diff --git a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js b/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
-index 3e72f24..ef50a14 100644
---- a/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
-+++ b/node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/responses-lite-model.js
-@@ -1,5 +1,5 @@
- export function isGpt6ModelId(id) {
--    return /^(?:gpt-6-(?:astra|sol|luna)|gpt-6\.1-(?:sol|terra)|gpt-6\.2-(?:sol|astra))$/i.test(id?.split("/").at(-1) ?? "");
-+    return /^(?:gpt-6-(?:astra|sol|luna)|gpt-6\.1-(?:sol|terra)|gpt-6\.2-(?:sol|astra)|gpt-6\.3-astra)$/i.test(id?.split("/").at(-1) ?? "");
- }
- export function supportsResponsesLiteModel(model) {
-     const modelId = typeof model === "string" ? model : model?.id;
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js b/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
 index 9dece2b..578eac8 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js

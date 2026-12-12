@@ -28,8 +28,13 @@ Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
 The eight Pi baseline packages resolve to 1.10.0. Notes retains its exact schema
-1.6.0 dependency; Web Run uses schema 1.6.1; the updated Conversion, Provider,
-Browser, imagegen and Live Voice packages use schema 1.9.0.
+1.6.0 dependency; Web Run uses schema 1.6.1; Conversion and Provider use schema
+1.10.0; Browser, imagegen and Live Voice retain schema 1.9.0.
+
+Conversion 5.4.1 and Provider 0.1.1 add Astra audio and opt-in `/persistent`,
+use Pi's native Astra/Sol catalog, and improve connecting-MCP discovery and retry
+handling. Ben's session/launch Fast choices and native notebook patch matching
+remain intact; see the [release assessment](./patches/README.md#howaboua-541-and-provider-011-2026-12-12).
 
 Pi 1.9.0 adds `api()` tool discovery and defaults the codemode inline tool budget
 to zero. Conversion 5.3.0 and its updated companions use `discovery: "empty"`;
