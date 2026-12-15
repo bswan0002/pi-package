@@ -69,7 +69,7 @@ test("bundled companions load and compose in either order across all modes", asy
     const { createPiCodeModeBridge } = await import('@howaboua/pi-codex-conversion/dist/adapter/code-mode/pi-tools.js');
     const { createRequire } = await import('node:module');
     const { createJiti } = createRequire(import.meta.resolve('@earendil-works/pi-coding-agent'))('jiti');
-    const { discoverRealtimeWebSearch } = await createJiti(import.meta.url).import('./node_modules/@howaboua/pi-live-voice/src/providers/openai/realtime-web-search.ts');
+    const { discoverRealtimeWebSearch } = await createJiti(import.meta.url).import('./node_modules/@howaboua/pi-live-voice/src/providers/openai/realtime-web-search.js');
     const paths = ['codex-conversion', 'codex-web-run', 'codex-imagegen', 'browser', 'fast', 'notes-compaction'].map(p => join(process.cwd(), 'extensions', p, 'index.ts'));
     for (const order of [paths, [...paths].reverse()]) {
       const events = createEventBus();

@@ -1,0 +1,2269 @@
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
+index cef028e..6fd3c50 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
+@@ -1 +1,193 @@
+-import{hasToolAudioHost as S}from"@howaboua/pi-codex-wire/audio";import{getCodeModeExtensionToolSnapshot as M}from"../../code-mode-extension-tools.js";import{renderCodexStatus as _}from"../../ui/status.js";import{ALL_CODEX_ADAPTER_TOOL_NAMES as A,isAdapterRuntime as w,resolveAdapterRuntimePlanForState as O}from"./runtime-plan.js";import{nestedSelectionMigration as b}from"./native-nested-selection.js";import{EXEC_TOOL_NAMES as p,NESTED_ADAPTER_TOOL_NAMES as D,READ_AUDIO_TOOL_NAME as T,REPLACED_PI_TOOL_NAMES as R,STATUS_KEY as L,VIEW_IMAGE_TOOL_NAME as f}from"./tool-set.js";export function syncAdapter(o,n,e){e.availableToolNames=o.getAllTools().map((s)=>s.name);const i=O(n,e);I(e,o.getActiveTools());const d=e.enabled||w(i)?M(o,n,{refreshGates:!0}):{tools:[],allToolNames:[]};if(w(i))C(o,n,e,i,d);else x(o,n,e,i,d);return i}function C(o,n,e,i,d){const s=P(e,i),c=e.suspendedNestedToolNames;delete e.suspendedNestedToolNames;const t=e.enabled?N(e.adapterOwnedToolNames??i.ownedToolNames,i.ownedToolNames):i.ownedToolNames;if(!e.enabled){e.previousToolNames=stripAdapterTools(o.getActiveTools(),t);e.enabled=!0}const a=E(e,o.getActiveTools(),d),u=a.includes("view_media")||d.tools.some((m)=>m.name==="view_media");let r=a;if(s){const m=[e.appliedRuntimeToolNames??[],a].some((l)=>p.every((g)=>l.includes(g))),v=!e.appliedRuntimeKind&&p.every((l)=>a.includes(l))?b(n,a):void 0;r=N(i.toolNames,i.nestedToolNames.filter((l)=>!(u&&l===f)&&e.availableToolNames?.includes(l)&&(v==="all"||v==="audio"&&l===T||(m?a.includes(l):!c||c.includes(l)))),stripAdapterTools(a,t))}if(u){r=r.filter((m)=>m!==f);e.viewImageDeferredForViewMedia=!0}else if(e.viewImageDeferredForViewMedia){delete e.viewImageDeferredForViewMedia;if(e.availableToolNames?.includes(f)&&!r.includes(f))r=N(r,[f])}if(!S(o,n)){if(r.includes(T))e.readAudioDeferred=!0;r=r.filter((m)=>m!==T)}else if(e.readAudioDeferred){delete e.readAudioDeferred;if(e.availableToolNames?.includes(T))r=N(r,[T])}e.adapterOwnedToolNames=i.ownedToolNames;e.appliedRuntimeKind=i.kind;if(s)o.setActiveTools(r);else h(o,r);e.appliedRuntimeToolNames=[...i.toolNames];e.appliedActiveToolNames=[...o.getActiveTools()];_(n,e,i)}function x(o,n,e,i,d){const s=e.adapterOwnedToolNames??i.ownedToolNames;if(e.enabled||!(i.kind==="inactive"&&i.missingToolNames)&&o.getActiveTools().some((c)=>s.includes(c))){const c=o.getActiveTools();if(e.appliedRuntimeKind||p.every((u)=>c.includes(u)))e.suspendedNestedToolNames=N(c.filter((u)=>D.includes(u)),e.readAudioDeferred?[T]:[]);const t=e.enabled?E(e,c,d):c,a=e.enabled?e.previousToolNames??[]:[];h(o,restoreTools(a,t,s))}e.enabled=!1;delete e.adapterOwnedToolNames;delete e.codeModeExtensionToolNames;delete e.activeCodeModeExtensionToolNames;delete e.appliedRuntimeKind;delete e.appliedRuntimeToolNames;delete e.appliedActiveToolNames;delete e.readAudioDeferred;delete e.hiddenCodeModeToolNames;delete e.viewImageDeferredForViewMedia;if(n.hasUI)n.ui.setStatus(L,i.kind==="inactive"&&i.missingToolNames?`Codex adapter off: unavailable tools (${i.missingToolNames.join(", ")}); check tool allowlist`:void 0)}function E(o,n,e){const i=o.previousToolNames??[],d=new Set(e.allToolNames),s=o.codeModeExtensionToolNames??[],c=o.activeCodeModeExtensionToolNames??s.filter((l)=>i.includes(l)),t=new Set(c),a=[...new Set(e.tools.map((l)=>l.topLevelName??l.name))],u=new Set(a),r=c.filter((l)=>!d.has(l)&&i.includes(l));o.previousToolNames=i.filter((l)=>!d.has(l)||u.has(l));for(const l of a)if(!o.previousToolNames.includes(l)&&(n.includes(l)||!t.has(l)&&s.includes(l)))o.previousToolNames.push(l);o.codeModeExtensionToolNames=e.allToolNames;o.activeCodeModeExtensionToolNames=a;const m=o.previousToolNames.filter((l)=>u.has(l)),v=new Set(m);return N(n.filter((l)=>!d.has(l)||v.has(l)),r,m)}function I(o,n){if(!o.enabled||!o.appliedActiveToolNames)return;const e=new Set(n),i=new Set(o.appliedActiveToolNames),d=new Set(o.adapterOwnedToolNames??[]);o.previousToolNames=(o.previousToolNames??[]).filter((s)=>!i.has(s)||e.has(s));for(const s of n)if(!i.has(s)&&!d.has(s)&&!o.previousToolNames.includes(s))o.previousToolNames.push(s)}function P(o,n){return!o.enabled||o.appliedRuntimeKind!==n.kind||!K(o.appliedRuntimeToolNames??[],n.toolNames)}function N(...o){return[...new Set(o.flat())]}function h(o,n){const e=o.getActiveTools();if(e.length!==n.length||e.some((i,d)=>i!==n[d]))o.setActiveTools(n)}export function mergeAdapterTools(o,n,e=n){const i=new Set([...n,...e]),d=o.filter((s)=>!R.includes(s)&&!i.has(s));return[...n,...d]}export function restoreTools(o,n,e=A){const i=stripAdapterTools(o,e);for(const d of n)if(!e.includes(d)&&!i.includes(d))i.push(d);return i}export function stripAdapterTools(o,n=A){return o.filter((e)=>!n.includes(e))}function K(o,n){return o.length===n.length&&o.every((e,i)=>e===n[i])}
+\ No newline at end of file
++import { hasToolAudioHost } from "@howaboua/pi-codex-wire/audio";
++import { getCodeModeExtensionToolSnapshot } from "../../code-mode-extension-tools.js";
++import { renderCodexStatus } from "../../ui/status.js";
++import { ALL_CODEX_ADAPTER_TOOL_NAMES, isAdapterRuntime, resolveAdapterRuntimePlanForState, } from "./runtime-plan.js";
++import { nestedSelectionMigration } from "./native-nested-selection.js";
++import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES, STATUS_KEY, VIEW_IMAGE_TOOL_NAME, } from "./tool-set.js";
++export function syncAdapter(pi, ctx, state) {
++    state.availableToolNames = pi.getAllTools().map((tool) => tool.name);
++    const plan = resolveAdapterRuntimePlanForState(ctx, state);
++    reconcileExternalToolLoadout(state, pi.getActiveTools());
++    const extensionTools = state.enabled || isAdapterRuntime(plan)
++        ? getCodeModeExtensionToolSnapshot(pi, ctx, { refreshGates: true })
++        : { tools: [], allToolNames: [] };
++    if (isAdapterRuntime(plan))
++        enableAdapter(pi, ctx, state, plan, extensionTools);
++    else
++        disableAdapter(pi, ctx, state, plan, extensionTools);
++    return plan;
++}
++function enableAdapter(pi, ctx, state, plan, extensionTools) {
++    const changed = hasRuntimePlanChanged(state, plan);
++    const restoredNestedToolNames = state.suspendedNestedToolNames;
++    delete state.suspendedNestedToolNames;
++    const owned = state.enabled
++        ? mergeToolNames(state.adapterOwnedToolNames ?? plan.ownedToolNames, plan.ownedToolNames)
++        : plan.ownedToolNames;
++    if (!state.enabled) {
++        state.previousToolNames = stripAdapterTools(pi.getActiveTools(), owned);
++        state.enabled = true;
++    }
++    const projectedTools = reconcileExtensionToolProjection(state, pi.getActiveTools(), extensionTools);
++    const viewMediaActive = projectedTools.includes("view_media") ||
++        extensionTools.tools.some((tool) => tool.name === "view_media");
++    let tools = projectedTools;
++    if (changed) {
++        // A restored Code selection carries its own optional tools, even before
++        // this instance has applied any loadout.
++        const hadExecLoadout = [
++            state.appliedRuntimeToolNames ?? [],
++            projectedTools,
++        ].some((selection) => EXEC_TOOL_NAMES.every((name) => selection.includes(name)));
++        const migration = !state.appliedRuntimeKind &&
++            EXEC_TOOL_NAMES.every((name) => projectedTools.includes(name))
++            ? nestedSelectionMigration(ctx, projectedTools)
++            : undefined;
++        // Pi persists the admitted selection. Hide replaced declarations at request time.
++        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => state.availableToolNames?.includes(name) &&
++            ((migration === "all" && name !== READ_AUDIO_TOOL_NAME) ||
++                (migration === "audio" && name === READ_AUDIO_TOOL_NAME) ||
++                (hadExecLoadout
++                    ? projectedTools.includes(name)
++                    : !restoredNestedToolNames ||
++                        restoredNestedToolNames.includes(name)))), stripAdapterTools(projectedTools, owned));
++    }
++    if (viewMediaActive) {
++        // Restore only a tool admitted before the temporary media replacement.
++        if (tools.includes(VIEW_IMAGE_TOOL_NAME))
++            state.viewImageDeferredForViewMedia = true;
++        tools = tools.filter((name) => name !== VIEW_IMAGE_TOOL_NAME);
++    }
++    else if (state.viewImageDeferredForViewMedia) {
++        delete state.viewImageDeferredForViewMedia;
++        if (state.availableToolNames?.includes(VIEW_IMAGE_TOOL_NAME) &&
++            !tools.includes(VIEW_IMAGE_TOOL_NAME))
++            tools = mergeToolNames(tools, [VIEW_IMAGE_TOOL_NAME]);
++    }
++    if (!hasToolAudioHost(pi, ctx)) {
++        if (tools.includes(READ_AUDIO_TOOL_NAME))
++            state.readAudioDeferred = true;
++        tools = tools.filter((name) => name !== READ_AUDIO_TOOL_NAME);
++    }
++    else if (state.readAudioDeferred) {
++        delete state.readAudioDeferred;
++        if (state.availableToolNames?.includes(READ_AUDIO_TOOL_NAME))
++            tools = mergeToolNames(tools, [READ_AUDIO_TOOL_NAME]);
++    }
++    state.adapterOwnedToolNames = plan.ownedToolNames;
++    state.appliedRuntimeKind = plan.kind;
++    // The prepareLoadout hook needs the new runtime kind even if Pi already selected these names.
++    if (changed)
++        pi.setActiveTools(tools);
++    else
++        setActiveTools(pi, tools);
++    state.appliedRuntimeToolNames = [...plan.toolNames];
++    state.appliedActiveToolNames = [...pi.getActiveTools()];
++    renderCodexStatus(ctx, state, plan);
++}
++function disableAdapter(pi, ctx, state, plan, extensionTools) {
++    const owned = state.adapterOwnedToolNames ?? plan.ownedToolNames;
++    if (state.enabled ||
++        (!(plan.kind === "inactive" && plan.missingToolNames) &&
++            pi.getActiveTools().some((name) => owned.includes(name)))) {
++        const activeTools = pi.getActiveTools();
++        if (state.appliedRuntimeKind ||
++            EXEC_TOOL_NAMES.every((name) => activeTools.includes(name)))
++            state.suspendedNestedToolNames = mergeToolNames(activeTools.filter((name) => NESTED_ADAPTER_TOOL_NAMES.includes(name)), state.readAudioDeferred ? [READ_AUDIO_TOOL_NAME] : []);
++        const currentTools = state.enabled
++            ? reconcileExtensionToolProjection(state, activeTools, extensionTools)
++            : activeTools;
++        // Registration cleanup has no prior loadout to restore, even after an earlier activation.
++        const previous = state.enabled ? (state.previousToolNames ?? []) : [];
++        setActiveTools(pi, restoreTools(previous, currentTools, owned));
++    }
++    state.enabled = false;
++    delete state.adapterOwnedToolNames;
++    delete state.codeModeExtensionToolNames;
++    delete state.activeCodeModeExtensionToolNames;
++    delete state.appliedRuntimeKind;
++    delete state.appliedRuntimeToolNames;
++    delete state.appliedActiveToolNames;
++    delete state.readAudioDeferred;
++    delete state.hiddenCodeModeToolNames;
++    delete state.viewImageDeferredForViewMedia;
++    if (ctx.hasUI)
++        ctx.ui.setStatus(STATUS_KEY, plan.kind === "inactive" && plan.missingToolNames
++            ? `Codex adapter off: unavailable tools (${plan.missingToolNames.join(", ")}); check tool allowlist`
++            : undefined);
++}
++function reconcileExtensionToolProjection(state, currentTools, extensionTools) {
++    const previousTools = state.previousToolNames ?? [];
++    const managedNames = new Set(extensionTools.allToolNames);
++    const previousManagedNames = state.codeModeExtensionToolNames ?? [];
++    const previousActiveNames = state.activeCodeModeExtensionToolNames ??
++        previousManagedNames.filter((name) => previousTools.includes(name));
++    const previousActiveNameSet = new Set(previousActiveNames);
++    const activeNames = [
++        ...new Set(extensionTools.tools.map((tool) => tool.topLevelName ?? tool.name)),
++    ];
++    const activeNameSet = new Set(activeNames);
++    const releasedActiveNames = previousActiveNames.filter((name) => !managedNames.has(name) && previousTools.includes(name));
++    state.previousToolNames = previousTools.filter((name) => !managedNames.has(name) || activeNameSet.has(name));
++    for (const name of activeNames) {
++        if (!state.previousToolNames.includes(name) &&
++            (currentTools.includes(name) ||
++                (!previousActiveNameSet.has(name) &&
++                    previousManagedNames.includes(name))))
++            state.previousToolNames.push(name);
++    }
++    state.codeModeExtensionToolNames = extensionTools.allToolNames;
++    state.activeCodeModeExtensionToolNames = activeNames;
++    // Keep nested integrations active so Pi records their admission for resume/tree.
++    // The Code Mode loadout bridge hides their provider-facing declarations instead.
++    const exposedActiveNames = state.previousToolNames.filter((name) => activeNameSet.has(name));
++    const exposedActiveNameSet = new Set(exposedActiveNames);
++    return mergeToolNames(currentTools.filter((name) => !managedNames.has(name) || exposedActiveNameSet.has(name)), releasedActiveNames, exposedActiveNames);
++}
++function reconcileExternalToolLoadout(state, currentTools) {
++    if (!state.enabled || !state.appliedActiveToolNames)
++        return;
++    const current = new Set(currentTools);
++    const applied = new Set(state.appliedActiveToolNames);
++    const owned = new Set(state.adapterOwnedToolNames ?? []);
++    state.previousToolNames = (state.previousToolNames ?? []).filter((name) => !applied.has(name) || current.has(name));
++    for (const name of currentTools) {
++        if (!applied.has(name) &&
++            !owned.has(name) &&
++            !state.previousToolNames.includes(name))
++            state.previousToolNames.push(name);
++    }
++}
++function hasRuntimePlanChanged(state, plan) {
++    return (!state.enabled ||
++        state.appliedRuntimeKind !== plan.kind ||
++        !sameToolList(state.appliedRuntimeToolNames ?? [], plan.toolNames));
++}
++function mergeToolNames(...groups) {
++    return [...new Set(groups.flat())];
++}
++function setActiveTools(pi, toolNames) {
++    const current = pi.getActiveTools();
++    if (current.length !== toolNames.length ||
++        current.some((name, index) => name !== toolNames[index]))
++        pi.setActiveTools(toolNames);
++}
++export function mergeAdapterTools(activeTools, adapterTools, adapterOwnedTools = adapterTools) {
++    const owned = new Set([...adapterTools, ...adapterOwnedTools]);
++    const preserved = activeTools.filter((name) => !REPLACED_PI_TOOL_NAMES.includes(name) && !owned.has(name));
++    return [...adapterTools, ...preserved];
++}
++export function restoreTools(previousTools, activeTools, adapterOwnedTools = ALL_CODEX_ADAPTER_TOOL_NAMES) {
++    const restored = stripAdapterTools(previousTools, adapterOwnedTools);
++    for (const name of activeTools)
++        if (!adapterOwnedTools.includes(name) && !restored.includes(name))
++            restored.push(name);
++    return restored;
++}
++export function stripAdapterTools(toolNames, adapterOwnedTools = ALL_CODEX_ADAPTER_TOOL_NAMES) {
++    return toolNames.filter((name) => !adapterOwnedTools.includes(name));
++}
++function sameToolList(left, right) {
++    return (left.length === right.length &&
++        left.every((name, index) => name === right[index]));
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
+index fa50e8c..55b0954 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
+@@ -1 +1,45 @@
+-import{getCurrentTools as c}from"@earendil-works/pi-ai";import{EXEC_TOOL_NAMES as f,NESTED_ADAPTER_TOOL_NAMES as s}from"./tool-set.js";const d="pi-codex-conversion-native-nested-selection";function u(o){const n=o.findLast((t)=>t.type==="custom"&&t.customType===d);if(n?.type!=="custom")return;const{data:e}=n;if(e&&typeof e==="object"&&"readAudioDeferred"in e)return e.readAudioDeferred===!0?"audio-deferred":"current";return"pre-audio"}export function nestedSelectionMigration(o,n){const e=o.sessionManager.getBranch(),t=u(e);if(t==="current")return;if(t==="audio-deferred")return"audio";const i=s.some((r)=>n.includes(r));if(t==="pre-audio")return i?"audio":void 0;const a=c(e.flatMap((r)=>r.type==="message"?[r.message]:[])).map(({name:r})=>r);if(!f.every((r)=>a.includes(r)))return;if(i)return"audio";if(!s.some((r)=>a.includes(r)))return"all"}export function recordNativeNestedSelection(o,n,e=!1){const t=e?"audio-deferred":"current";if(u(n.sessionManager.getBranch())!==t)o.appendEntry(d,{readAudioDeferred:e})}
+\ No newline at end of file
++import { getCurrentTools } from "@earendil-works/pi-ai";
++import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES } from "./tool-set.js";
++const NATIVE_NESTED_SELECTION_ENTRY = "pi-codex-conversion-native-nested-selection";
++function nativeSelectionFormat(branch) {
++    const marker = branch.findLast((entry) => entry.type === "custom" &&
++        entry.customType === NATIVE_NESTED_SELECTION_ENTRY);
++    if (marker?.type !== "custom")
++        return undefined;
++    const { data } = marker;
++    if (data && typeof data === "object" && "readAudioDeferred" in data)
++        return data.readAudioDeferred === true ? "audio-deferred" : "current";
++    return "pre-audio";
++}
++/** Only a saved Code loadout can imply missing defaults. Empty native
++ * selections are deliberate; before native dispatch Pi saved no nested names. */
++export function nestedSelectionMigration(ctx, selected) {
++    const branch = ctx.sessionManager.getBranch();
++    const format = nativeSelectionFormat(branch);
++    if (format === "current")
++        return;
++    if (format === "audio-deferred")
++        return "audio";
++    const hasNested = NESTED_ADAPTER_TOOL_NAMES.some((name) => selected.includes(name));
++    // Only the complete old effective default identifies an audio-default migration.
++    // A nonempty subset may be an explicit restriction; an opaque legacy list is ambiguous.
++    const hadOldDefault = [...NESTED_ADAPTER_TOOL_NAMES, ...REPLACED_PI_TOOL_NAMES]
++        .filter((name) => name !== READ_AUDIO_TOOL_NAME)
++        .every((name) => selected.includes(name));
++    if (format === "pre-audio")
++        return hadOldDefault ? "audio" : undefined;
++    const recordedNames = getCurrentTools(branch.flatMap((entry) => entry.type === "message" ? [entry.message] : [])).map(({ name }) => name);
++    if (!EXEC_TOOL_NAMES.every((name) => recordedNames.includes(name)))
++        return;
++    if (hasNested)
++        return hadOldDefault ? "audio" : undefined;
++    if (!NESTED_ADAPTER_TOOL_NAMES.some((name) => recordedNames.includes(name)))
++        return "all";
++}
++/** Pi owns the selected names. Record only when a missing read_audio means
++ * host suppression rather than deselection, including after model changes. */
++export function recordNativeNestedSelection(pi, ctx, readAudioDeferred = false) {
++    const format = readAudioDeferred ? "audio-deferred" : "current";
++    if (nativeSelectionFormat(ctx.sessionManager.getBranch()) !== format)
++        pi.appendEntry(NATIVE_NESTED_SELECTION_ENTRY, { readAudioDeferred });
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
+index 4c1f5e7..8d3e38c 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
+@@ -1,6 +1,13 @@
+ import type { EntryRenderer, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+ import type { ApplyPatchToolDetails } from "./tools/apply-patch/render-state.js";
++export interface ApplyPatchDisplayFile {
++    path: string;
++    before?: string | null;
++    after?: string | null;
++    unavailable?: string;
++}
+ export interface ApplyPatchDisplayData {
++    files?: ApplyPatchDisplayFile[];
+     toolCallId: string;
+     input: string;
+     details?: ApplyPatchToolDetails | undefined;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts
+index 4c41c35..c5b5efa 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.d.ts
+@@ -1,10 +1,12 @@
+ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
++import type { ApplyPatchDisplayFile } from "../../apply-patch-display.js";
+ import { type ApplyPatchToolDetails } from "./render-state.js";
+ export interface CapturedApplyPatchOutcome {
++    files?: ApplyPatchDisplayFile[];
+     content?: string | undefined;
+     details?: ApplyPatchToolDetails | undefined;
+     error?: string | undefined;
+-    isError: boolean;
++    isError?: boolean;
+ }
+ export declare function shouldCompactApplyPatchDisplay(toolCallId?: string, executionStarted?: boolean): boolean;
+ export declare function recordApplyPatchDisplayInput(toolCallId: string, input: string): void;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
+index 81abaf6..133cd19 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-broker.js
+@@ -1,2 +1,270 @@
+-import{APPLY_PATCH_DISPLAY_AVAILABLE_CHANNEL as I,APPLY_PATCH_DISPLAY_PROTOCOL as L,APPLY_PATCH_DISPLAY_REQUEST_CHANNEL as E,isApplyPatchDisplayRequest as S}from"./display-protocol.js";import{isApplyPatchToolDetails as A}from"./render-state.js";const g=256;let d;export function shouldCompactApplyPatchDisplay(t,n){return d?.shouldCompact(t,n)??!1}export function recordApplyPatchDisplayInput(t,n){d?.recordInput(t,n)}export function recordApplyPatchDisplayOutcome(t,n){d?.recordOutcome(t,n)}export function registerApplyPatchDisplayBroker(t){const n=new Map,r=new Map,a=new Map,i=new Set,s=new Set,c=new Set;let l=!0,u;const f=()=>{if(!u||n.size===0)return;for(const e of u()){if(e.type!=="custom"||typeof e.customType!=="string"||!n.has(e.customType)||!e.data||typeof e.data!=="object"||typeof e.data.toolCallId!=="string")continue;c.add(e.data.toolCallId);x(c)}},y={protocol:L,isActive:()=>l,register(e){if(!l)return()=>{};n.set(e,(n.get(e)??0)+1);f();return()=>{const o=n.get(e)??0;if(o<=1)n.delete(e);else n.set(e,o-1)}}},_={shouldCompact(e,o){if(!l||!e)return!1;if(c.has(e))return!0;if(n.size===0)return!1;if(o===!1)return!1;return s.has(e)},recordInput(e,o){if(!l||n.size===0)return;s.add(e);r.set(e,{...r.get(e),input:o});z(r)},recordOutcome(e,o){if(!l||n.size===0)return;s.add(e);const p=r.get(e);if(!p)return;r.set(e,{...p,...o})}};d=_;const h=()=>{if(l)t.events.emit(I,y)},b=t.events.on(E,(e)=>{if(S(e))h()});t.on("tool_execution_start",(e)=>{if(e.toolName==="apply_patch"&&l&&n.size>0)s.add(e.toolCallId)});t.on("tool_result",(e)=>{if(!l||n.size===0)return;for(const o of w(e,r))if(!i.has(o.toolCallId))a.set(o.toolCallId,o);return});t.on("turn_end",()=>{for(const[e,o]of a){let p=!1;for(const m of n.keys()){t.appendEntry(m,o);p=!0}if(p){i.add(e);x(i);c.add(e)}r.delete(e)}a.clear();s.clear()});t.on("session_start",(e,o)=>{u=()=>o.sessionManager.getBranch();c.clear();f()});t.on("session_tree",(e,o)=>{u=()=>o.sessionManager.getBranch();c.clear();f()});t.on("session_before_switch",()=>{u=void 0;r.clear();a.clear();i.clear();s.clear();c.clear()});t.on("session_shutdown",()=>{l=!1;b();u=void 0;n.clear();r.clear();a.clear();i.clear();s.clear();c.clear();if(d===_)d=void 0});h()}function w(t,n){if(t.toolName==="apply_patch"){const r=C(t.input);if(r===void 0)return[];const a=D(t.content),i=t.isError||P(t.details);return[{toolCallId:t.toolCallId,input:r,...A(t.details)?{details:t.details}:{},...a,...i&&a.content?{error:a.content}:{},isError:i,source:"direct"}]}if(t.toolName!=="exec"&&t.toolName!=="wait")return[];return j(t.details).flatMap((r)=>{if(r.name!=="apply_patch"||r.status==="running"||typeof r.id!=="string")return[];const a=n.get(r.id),i=a?.input??C(r.input);if(i===void 0)return[];const s=r.result,c=s&&typeof s==="object"&&"details"in s?s.details:void 0,l=s&&typeof s==="object"&&"content"in s?D(s.content).content:void 0,u=A(c)?c:a?.details,f=l??a?.content,y=a?.error??(typeof r.error==="string"?r.error:void 0);return[{toolCallId:r.id,input:i,...u?{details:u}:{},...f?{content:f}:{},...y?{error:y}:{},isError:r.status==="error"||a?.isError===!0||P(u),source:"nested"}]})}function P(t){return A(t)&&t.status==="partial_failure"}function j(t){if(!t||typeof t!=="object"||!("traces"in t))return[];const n=t.traces;return Array.isArray(n)?n.filter((r)=>Boolean(r&&typeof r==="object")):[]}function C(t){if(typeof t==="string")return t;if(!t||typeof t!=="object")return;for(const n of["input","patchText","patch"]){const r=t[n];if(typeof r==="string")return r}return}function D(t){if(!Array.isArray(t))return{};const n=t.filter((r)=>Boolean(r&&typeof r==="object"&&r.type==="text"&&typeof r.text==="string")).map((r)=>r.text).join(`
+-`);return n?{content:n}:{}}function z(t){if(t.size<=g)return;const n=t.keys().next().value;if(typeof n==="string")t.delete(n)}function x(t){if(t.size<=g)return;const n=t.values().next().value;if(typeof n==="string")t.delete(n)}
+\ No newline at end of file
++import { APPLY_PATCH_DISPLAY_AVAILABLE_CHANNEL, APPLY_PATCH_DISPLAY_PROTOCOL, APPLY_PATCH_DISPLAY_REQUEST_CHANNEL, isApplyPatchDisplayRequest, } from "./display-protocol.js";
++import { isApplyPatchToolDetails, } from "./render-state.js";
++const MAX_DISPLAY_IDS = 256;
++let activeDisplay;
++export function shouldCompactApplyPatchDisplay(toolCallId, executionStarted) {
++    return activeDisplay?.shouldCompact(toolCallId, executionStarted) ?? false;
++}
++export function recordApplyPatchDisplayInput(toolCallId, input) {
++    activeDisplay?.recordInput(toolCallId, input);
++}
++export function recordApplyPatchDisplayOutcome(toolCallId, outcome) {
++    activeDisplay?.recordOutcome(toolCallId, outcome);
++}
++export function registerApplyPatchDisplayBroker(pi) {
++    const registrations = new Map();
++    const captured = new Map();
++    const pending = new Map();
++    const emitted = new Set();
++    const activeCalls = new Set();
++    const displayedCalls = new Set();
++    let active = true;
++    let currentEntries;
++    const scanDisplayedCalls = () => {
++        if (!currentEntries || registrations.size === 0)
++            return;
++        for (const entry of currentEntries()) {
++            if (entry.type !== "custom" ||
++                typeof entry.customType !== "string" ||
++                !registrations.has(entry.customType) ||
++                !entry.data ||
++                typeof entry.data !== "object" ||
++                typeof entry.data.toolCallId !== "string")
++                continue;
++            displayedCalls.add(entry.data.toolCallId);
++            boundSet(displayedCalls);
++        }
++    };
++    const broker = {
++        protocol: APPLY_PATCH_DISPLAY_PROTOCOL,
++        isActive: () => active,
++        register(customType) {
++            if (!active)
++                return () => { };
++            registrations.set(customType, (registrations.get(customType) ?? 0) + 1);
++            scanDisplayedCalls();
++            return () => {
++                const count = registrations.get(customType) ?? 0;
++                if (count <= 1)
++                    registrations.delete(customType);
++                else
++                    registrations.set(customType, count - 1);
++            };
++        },
++    };
++    const controller = {
++        shouldCompact(toolCallId, executionStarted) {
++            if (!active || !toolCallId)
++                return false;
++            if (displayedCalls.has(toolCallId))
++                return true;
++            if (registrations.size === 0)
++                return false;
++            if (executionStarted === false)
++                return false;
++            return activeCalls.has(toolCallId);
++        },
++        recordInput(toolCallId, input) {
++            if (!active || registrations.size === 0)
++                return;
++            activeCalls.add(toolCallId);
++            captured.set(toolCallId, { ...captured.get(toolCallId), input });
++            boundMap(captured);
++        },
++        recordOutcome(toolCallId, outcome) {
++            if (!active || registrations.size === 0)
++                return;
++            activeCalls.add(toolCallId);
++            const call = captured.get(toolCallId);
++            if (!call)
++                return;
++            captured.set(toolCallId, { ...call, ...outcome });
++        },
++    };
++    activeDisplay = controller;
++    const announce = () => {
++        if (active)
++            pi.events.emit(APPLY_PATCH_DISPLAY_AVAILABLE_CHANNEL, broker);
++    };
++    const unsubscribeDisplayRequest = pi.events.on(APPLY_PATCH_DISPLAY_REQUEST_CHANNEL, (value) => {
++        if (isApplyPatchDisplayRequest(value))
++            announce();
++    });
++    pi.on("tool_execution_start", (event) => {
++        if (event.toolName === "apply_patch" && active && registrations.size > 0)
++            activeCalls.add(event.toolCallId);
++    });
++    pi.on("tool_result", (event) => {
++        if (!active || registrations.size === 0)
++            return undefined;
++        for (const data of collectApplyPatchDisplayData(event, captured)) {
++            if (!emitted.has(data.toolCallId) && pending.get(data.toolCallId)?.source !== "direct")
++                pending.set(data.toolCallId, data);
++        }
++        return undefined;
++    });
++    pi.on("turn_end", () => {
++        for (const [toolCallId, data] of pending) {
++            let appended = false;
++            for (const customType of registrations.keys()) {
++                pi.appendEntry(customType, data);
++                appended = true;
++            }
++            if (appended) {
++                emitted.add(toolCallId);
++                boundSet(emitted);
++                displayedCalls.add(toolCallId);
++            }
++            captured.delete(toolCallId);
++        }
++        pending.clear();
++        activeCalls.clear();
++    });
++    pi.on("session_start", (_event, ctx) => {
++        currentEntries = () => ctx.sessionManager.getBranch();
++        displayedCalls.clear();
++        scanDisplayedCalls();
++    });
++    pi.on("session_tree", (_event, ctx) => {
++        currentEntries = () => ctx.sessionManager.getBranch();
++        displayedCalls.clear();
++        scanDisplayedCalls();
++    });
++    pi.on("session_before_switch", () => {
++        currentEntries = undefined;
++        captured.clear();
++        pending.clear();
++        emitted.clear();
++        activeCalls.clear();
++        displayedCalls.clear();
++    });
++    pi.on("session_shutdown", () => {
++        active = false;
++        unsubscribeDisplayRequest();
++        currentEntries = undefined;
++        registrations.clear();
++        captured.clear();
++        pending.clear();
++        emitted.clear();
++        activeCalls.clear();
++        displayedCalls.clear();
++        if (activeDisplay === controller)
++            activeDisplay = undefined;
++    });
++    announce();
++}
++function collectApplyPatchDisplayData(event, captured) {
++    if (event.toolName === "apply_patch") {
++        const input = patchInput(event.input);
++        if (input === undefined)
++            return [];
++        const text = textContent(event.content);
++        const isError = event.isError || isPartialFailure(event.details);
++        return [
++            {
++                toolCallId: event.toolCallId,
++                input,
++                ...(captured.get(event.toolCallId)?.files ? { files: captured.get(event.toolCallId).files } : {}),
++                ...(isApplyPatchToolDetails(event.details)
++                    ? { details: event.details }
++                    : {}),
++                ...text,
++                ...(isError && text.content ? { error: text.content } : {}),
++                isError,
++                source: "direct",
++            },
++        ];
++    }
++    if (event.toolName !== "exec" && event.toolName !== "wait")
++        return [];
++    return nestedTraces(event.details).flatMap((trace) => {
++        if (trace.name !== "apply_patch" ||
++            trace.status === "running" ||
++            typeof trace.id !== "string")
++            return [];
++        // Pi emits the native result and its enclosing notebook trace. Use the
++        // same ID as trace-rendering for snapshot lookup and deduplication.
++        const nativeId = Array.isArray(trace.nativeCallIds) ? trace.nativeCallIds.at(-1) : undefined;
++        const toolCallId = typeof nativeId === "string" && nativeId ? nativeId : trace.id;
++        const call = captured.get(toolCallId);
++        const input = call?.input ?? patchInput(trace.input);
++        if (input === undefined)
++            return [];
++        const result = trace.result;
++        const traceDetails = result && typeof result === "object" && "details" in result
++            ? result.details
++            : undefined;
++        const traceContent = result && typeof result === "object" && "content" in result
++            ? textContent(result.content).content
++            : undefined;
++        const details = isApplyPatchToolDetails(traceDetails)
++            ? traceDetails
++            : call?.details;
++        const content = traceContent ?? call?.content;
++        const error = call?.error ??
++            (typeof trace.error === "string" ? trace.error : undefined);
++        return [
++            {
++                toolCallId,
++                input,
++                ...(call?.files ? { files: call.files } : {}),
++                ...(details ? { details } : {}),
++                ...(content ? { content } : {}),
++                ...(error ? { error } : {}),
++                isError: trace.status === "error" ||
++                    call?.isError === true ||
++                    isPartialFailure(details),
++                source: "nested",
++            },
++        ];
++    });
++}
++function isPartialFailure(value) {
++    return isApplyPatchToolDetails(value) && value.status === "partial_failure";
++}
++function nestedTraces(details) {
++    if (!details || typeof details !== "object" || !("traces" in details))
++        return [];
++    const traces = details.traces;
++    return Array.isArray(traces)
++        ? traces.filter((trace) => Boolean(trace && typeof trace === "object"))
++        : [];
++}
++function patchInput(input) {
++    if (typeof input === "string")
++        return input;
++    if (!input || typeof input !== "object")
++        return undefined;
++    for (const key of ["input", "patchText", "patch"]) {
++        const value = input[key];
++        if (typeof value === "string")
++            return value;
++    }
++    return undefined;
++}
++function textContent(content) {
++    if (!Array.isArray(content))
++        return {};
++    const text = content
++        .filter((item) => Boolean(item &&
++        typeof item === "object" &&
++        item.type === "text" &&
++        typeof item.text === "string"))
++        .map((item) => item.text)
++        .join("\n");
++    return text ? { content: text } : {};
++}
++function boundMap(map) {
++    if (map.size <= MAX_DISPLAY_IDS)
++        return;
++    const oldest = map.keys().next().value;
++    if (typeof oldest === "string")
++        map.delete(oldest);
++}
++function boundSet(set) {
++    if (set.size <= MAX_DISPLAY_IDS)
++        return;
++    const oldest = set.values().next().value;
++    if (typeof oldest === "string")
++        set.delete(oldest);
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-snapshots.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-snapshots.js
+new file mode 100644
+index 0000000..9c202a1
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/display-snapshots.js
+@@ -0,0 +1,49 @@
++import { open } from "node:fs/promises";
++import { constants } from "node:fs";
++
++// Display-only, bounded reads. Never let a preview change execution or failure semantics.
++const MAX_FILE_BYTES = 80_000;
++const MAX_TOTAL_BYTES = 1_000_000;
++export async function captureDisplayFiles(paths) {
++    const files = [];
++    let remaining = MAX_TOTAL_BYTES;
++    for (const path of paths) {
++        let handle;
++        try {
++            handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
++            const stat = await handle.stat();
++            if (!stat.isFile() || stat.size > Math.min(MAX_FILE_BYTES, remaining)) {
++                files.push({ path, unavailable: "Diff omitted: non-regular file or snapshot size limit" });
++                continue;
++            }
++            const buffer = Buffer.alloc(Math.min(MAX_FILE_BYTES, remaining) + 1);
++            let bytesRead = 0;
++            while (bytesRead < buffer.length) {
++                const chunk = await handle.read(buffer, bytesRead, buffer.length - bytesRead, bytesRead);
++                if (!chunk.bytesRead) break;
++                bytesRead += chunk.bytesRead;
++            }
++            remaining -= bytesRead;
++            const content = buffer.subarray(0, bytesRead).toString("utf8");
++            if (bytesRead > MAX_FILE_BYTES || remaining < 0 || content.includes("\0")) {
++                files.push({ path, unavailable: "Diff omitted: binary file or snapshot size limit" });
++            } else {
++                files.push({ path, content });
++            }
++        } catch (error) {
++            files.push(error?.code === "ENOENT" ? { path, content: null } : { path, unavailable: "Diff omitted: snapshot unreadable" });
++        } finally {
++            await handle?.close().catch(() => {});
++        }
++    }
++    return files;
++}
++
++export function pairDisplayFiles(before, after) {
++    return before.map((file, index) => ({
++        path: file.path,
++        ...(file.unavailable || after[index]?.unavailable
++            ? { unavailable: file.unavailable || after[index].unavailable }
++            : { before: file.content, after: after[index].content }),
++    }));
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
+index 83c4b8c..af2500a 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
+@@ -1 +1,220 @@
+-import{obj as v,str as C}from"@earendil-works/pi-schema";import{withFileMutationQueue as D}from"@earendil-works/pi-coding-agent";import{Container as E,Text as c}from"@earendil-works/pi-tui";import{parsePatchActions as j}from"../../patch/parser.js";import{resolvePatchPath as k}from"../../patch/paths.js";import{ExecutePatchError as U}from"../../patch/types.js";import{getExperimentalToolSampling as q}from"../tool-sampling.js";import{recordApplyPatchDisplayInput as O,recordApplyPatchDisplayOutcome as d,shouldCompactApplyPatchDisplay as z}from"./display-broker.js";import{formatPatchTarget as B}from"./rendering.js";import{executePatchWithRust as W}from"./executor.js";import{addContextRecovery as H,buildPartialFailureMessage as N,diagnosePatchCause as Q}from"./failure-diagnostics.js";import{isApplyPatchToolDetails as S,markApplyPatchFailure as R,markApplyPatchPartialFailure as K,renderApplyPatchCallFromState as L,setApplyPatchRenderState as Y}from"./render-state.js";const G=v({input:C({description:"*** Begin Patch / *** End Patch; Add (+ on every line)/Update/Delete File sections. *** Move to: path immediately follows its Update File header; requires a nonempty @@ hunk (one unchanged context line for pure moves). Hunks MUST follow file order and MUST NOT overlap, including context; merge overlapping hunks. Indentation is literal"})},{open:!0});function J(t){if(!t||typeof t!=="object"||!("input"in t)||typeof t.input!=="string")throw Error("apply_patch requires a string 'input' parameter");return{patchText:t.input}}function V(t){if(t&&typeof t==="object"){if("input"in t&&typeof t.input==="string")return{input:t.input};if("patchText"in t&&typeof t.patchText==="string")return{input:t.patchText};if("patch"in t&&typeof t.patch==="string")return{input:t.patch}}return t}function X(t){return[`changed ${t.changedFiles.length} file${t.changedFiles.length===1?"":"s"}`,`created ${t.createdFiles.length}`,`deleted ${t.deletedFiles.length}`,`moved ${t.movedFiles.length}`].join(", ")}function Z(t){return Array.from(new Set(t.filter((r)=>typeof r==="string"&&r.length>0)))}function I(t,r){try{const n=j({text:r}).flatMap((a)=>[a.path,a.movePath]);return[...new Set(n.filter((a)=>!!a).map((a)=>k({cwd:t,patchPath:a})))].sort()}catch{return[]}}async function tt(t,r,n){const a=I(t,r),f=(e)=>e>=a.length?n():D(a[e],()=>f(e+1));return f(0)}function et(t,r){return Z(t.failures.map(({action:n})=>B(n.path,n.type==="update"?n.movePath:void 0,r)))}export{clearApplyPatchRenderState,isApplyPatchToolDetails}from"./render-state.js";const rt=(t,r,n,a={})=>new c(L(t&&typeof t==="object"&&"input"in t?{input:t.input}:{},r,{...n,showCollapsedDiff:a.showDiffWhenCollapsed}),0,0);function _(t){return new c(`${t.fg("dim","•")} ${t.bold("Patching")}`,0,0)}export function createApplyPatchTool(t={}){const r=q("apply_patch"),n=(e)=>z(e?.toolCallId,e?.executionStarted),a=(e,o,i)=>n(i)?_(o):rt(e,o,i,t),f=(e,{isPartial:o},i,m)=>{if(n(m)){if(o)return _(i);if(S(e.details)){if(e.details.status==="partial_failure")return new c(i.fg("error","• Patch partially failed"),0,0);return new c(i.fg("dim",`• Applied patch (${X(e.details.result)})`),0,0)}if(m.isError)return new c(i.fg("error","• Patch failed"),0,0);return new E}if(o)return new c(`${i.fg("dim","•")} ${i.bold("Patching")}`,0,0);return new E};return{name:"apply_patch",label:"apply_patch",description:"Patch files",...t.promptSnippet===!1?{}:{promptSnippet:"Edit files with patch"},parameters:G,...r?{constrainedSampling:r}:{},executionMode:"sequential",prepareArguments:V,async execute(e,o,i,m,s){if(i?.aborted)throw Error("apply_patch aborted");const l=J(o);O(e,l.patchText);Y(e,l.patchText,s.cwd);let y;try{y=await tt(s.cwd,l.patchText,()=>W({cwd:s.cwd,patchText:l.patchText,signal:i,customRustBinariesDir:t.customRustBinariesDir}))}catch(p){if(p instanceof U){const F=p.hasPartialSuccess(),u=et(p,s.cwd),P=u.join(", "),{cause:g,hasActualSnippet:b}=await Q({cwd:s.cwd,patchText:l.patchText,cause:p.message,failedPaths:p.failures.map(({action:h})=>h.path)});if(F){const h=N(p.result,P,g);K(e,u);const x={status:"partial_failure",result:p.result,failedTargets:u};d(e,{content:h,details:x,error:h,isError:!0});return{isError:!0,content:[{type:"text",text:h}],details:x}}const M=P?`apply_patch failed while patching ${P}: ${g}`:`apply_patch failed: ${g}`,T=H(M,p.message,u,b);R(e,"failed",u);d(e,{error:T,isError:!0});throw Error(T)}R(e,"failed");d(e,{error:p instanceof Error?p.message:String(p),isError:!0});throw p}const w=y.fuzz>0?"Applied patch. Change details may be incomplete. Inspect the affected paths":"OK",A={status:"success",result:y};d(e,{content:w,details:A,isError:!1});return{content:[{type:"text",text:w}],details:A}},renderCall:t.renderCall??a,renderResult:t.renderResult??f}}export function registerApplyPatchResultEvent(t){t.on("tool_result",(r)=>{if(r.toolName==="apply_patch"&&S(r.details)&&r.details.status==="partial_failure")return{isError:!0};return})}
+\ No newline at end of file
++import { obj, str } from "@earendil-works/pi-schema";
++import { captureDisplayFiles, pairDisplayFiles } from "./display-snapshots.js";
++import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
++import { Container, Text } from "@earendil-works/pi-tui";
++import { parsePatchActions } from "../../patch/parser.js";
++import { resolvePatchPath } from "../../patch/paths.js";
++import { ExecutePatchError, } from "../../patch/types.js";
++import { getExperimentalToolSampling } from "../tool-sampling.js";
++import { recordApplyPatchDisplayInput, recordApplyPatchDisplayOutcome, shouldCompactApplyPatchDisplay, } from "./display-broker.js";
++import { formatPatchTarget } from "./rendering.js";
++import { executePatchWithRust } from "./executor.js";
++import { addContextRecovery, buildPartialFailureMessage, diagnosePatchCause, } from "./failure-diagnostics.js";
++import { isApplyPatchToolDetails, markApplyPatchFailure, markApplyPatchPartialFailure, renderApplyPatchCallFromState, setApplyPatchRenderState, } from "./render-state.js";
++const APPLY_PATCH_PARAMETERS = obj({
++    input: str({
++        description: "*** Begin Patch / *** End Patch; Add (+ on every line)/Update/Delete File sections. *** Move to: path immediately follows its Update File header; requires a nonempty @@ hunk (one unchanged context line for pure moves). Hunks MUST follow file order and MUST NOT overlap, including context; merge overlapping hunks. Indentation is literal",
++    }),
++}, { open: true });
++function parseApplyPatchParams(params) {
++    if (!params ||
++        typeof params !== "object" ||
++        !("input" in params) ||
++        typeof params.input !== "string") {
++        throw new Error("apply_patch requires a string 'input' parameter");
++    }
++    return { patchText: params.input };
++}
++function prepareApplyPatchArguments(args) {
++    if (args && typeof args === "object") {
++        if ("input" in args && typeof args.input === "string")
++            return { input: args.input };
++        if ("patchText" in args && typeof args.patchText === "string")
++            return { input: args.patchText };
++        if ("patch" in args && typeof args.patch === "string")
++            return { input: args.patch };
++    }
++    return args;
++}
++function summarizePatchCounts(result) {
++    return [
++        `changed ${result.changedFiles.length} file${result.changedFiles.length === 1 ? "" : "s"}`,
++        `created ${result.createdFiles.length}`,
++        `deleted ${result.deletedFiles.length}`,
++        `moved ${result.movedFiles.length}`,
++    ].join(", ");
++}
++function uniqueStrings(values) {
++    return Array.from(new Set(values.filter((value) => typeof value === "string" && value.length > 0)));
++}
++function touchedPatchPaths(cwd, patchText) {
++    try {
++        const paths = parsePatchActions({ text: patchText }).flatMap((action) => [
++            action.path,
++            action.movePath,
++        ]);
++        return [
++            ...new Set(paths
++                .filter((path) => !!path)
++                .map((patchPath) => resolvePatchPath({ cwd, patchPath }))),
++        ].sort();
++    }
++    catch {
++        // The Rust helper remains authoritative for malformed patch errors.
++        return [];
++    }
++}
++async function withTouchedFileMutationQueues(cwd, patchText, fn) {
++    const paths = touchedPatchPaths(cwd, patchText);
++    const run = (index) => index >= paths.length
++        ? fn()
++        : withFileMutationQueue(paths[index], () => run(index + 1));
++    return run(0);
++}
++function describeFailedActions(error, cwd) {
++    return uniqueStrings(error.failures.map(({ action }) => formatPatchTarget(action.path, action.type === "update" ? action.movePath : undefined, cwd)));
++}
++export { clearApplyPatchRenderState, isApplyPatchToolDetails, } from "./render-state.js";
++const renderApplyPatchCallWithOptionalContext = (args, theme, context, options = {}) => new Text(renderApplyPatchCallFromState(args && typeof args === "object" && "input" in args
++    ? { input: args.input }
++    : {}, theme, { ...context, showCollapsedDiff: options.showDiffWhenCollapsed }), 0, 0);
++function renderCompactApplyPatchCall(theme) {
++    return new Text(`${theme.fg("dim", "•")} ${theme.bold("Patching")}`, 0, 0);
++}
++export function createApplyPatchTool(options = {}) {
++    const constrainedSampling = getExperimentalToolSampling("apply_patch");
++    const compactRendering = (context) => shouldCompactApplyPatchDisplay(context?.toolCallId, context?.executionStarted);
++    const defaultRenderCall = (args, theme, context) => compactRendering(context)
++        ? renderCompactApplyPatchCall(theme)
++        : renderApplyPatchCallWithOptionalContext(args, theme, context, options);
++    const defaultRenderResult = (result, { isPartial }, theme, context) => {
++        if (compactRendering(context)) {
++            if (isPartial)
++                return renderCompactApplyPatchCall(theme);
++            if (isApplyPatchToolDetails(result.details)) {
++                if (result.details.status === "partial_failure")
++                    return new Text(theme.fg("error", "• Patch partially failed"), 0, 0);
++                return new Text(theme.fg("dim", `• Applied patch (${summarizePatchCounts(result.details.result)})`), 0, 0);
++            }
++            if (context.isError)
++                return new Text(theme.fg("error", "• Patch failed"), 0, 0);
++            return new Container();
++        }
++        if (isPartial)
++            return new Text(`${theme.fg("dim", "•")} ${theme.bold("Patching")}`, 0, 0);
++        return new Container();
++    };
++    return {
++        name: "apply_patch",
++        label: "apply_patch",
++        description: "Patch files",
++        ...(options.promptSnippet === false
++            ? {}
++            : { promptSnippet: "Edit files with patch" }),
++        parameters: APPLY_PATCH_PARAMETERS,
++        ...(constrainedSampling ? { constrainedSampling } : {}),
++        executionMode: "sequential",
++        prepareArguments: prepareApplyPatchArguments,
++        async execute(toolCallId, params, signal, _onUpdate, ctx) {
++            if (signal?.aborted)
++                throw new Error("apply_patch aborted");
++            const typedParams = parseApplyPatchParams(params);
++            recordApplyPatchDisplayInput(toolCallId, typedParams.patchText);
++            setApplyPatchRenderState(toolCallId, typedParams.patchText, ctx.cwd);
++            let result;
++            try {
++                result = await withTouchedFileMutationQueues(ctx.cwd, typedParams.patchText, async () => {
++                    // Capture inside the existing mutation queue, before another nested
++                    // patch can overwrite this call's result. Tool results stay unchanged.
++                    const paths = shouldCompactApplyPatchDisplay(toolCallId, true)
++                        ? touchedPatchPaths(ctx.cwd, typedParams.patchText) : [];
++                    let before;
++                    try { before = await captureDisplayFiles(paths); } catch { /* display only */ }
++                    try {
++                        return await executePatchWithRust({ cwd: ctx.cwd, patchText: typedParams.patchText, signal, customRustBinariesDir: options.customRustBinariesDir });
++                    } finally {
++                        try {
++                            if (before?.length) recordApplyPatchDisplayOutcome(toolCallId, {
++                                files: pairDisplayFiles(before, await captureDisplayFiles(paths)),
++                            });
++                        } catch { /* display only: preserve original return value or error */ }
++                    }
++                });
++            }
++            catch (error) {
++                if (error instanceof ExecutePatchError) {
++                    const partial = error.hasPartialSuccess();
++                    const failedTargets = describeFailedActions(error, ctx.cwd);
++                    const failedTargetSummary = failedTargets.join(", ");
++                    const { cause, hasActualSnippet } = await diagnosePatchCause({
++                        cwd: ctx.cwd,
++                        patchText: typedParams.patchText,
++                        cause: error.message,
++                        failedPaths: error.failures.map(({ action }) => action.path),
++                    });
++                    if (partial) {
++                        const recoveryMessage = buildPartialFailureMessage(error.result, failedTargetSummary, cause);
++                        markApplyPatchPartialFailure(toolCallId, failedTargets);
++                        const details = {
++                            status: "partial_failure",
++                            result: error.result,
++                            failedTargets,
++                        };
++                        recordApplyPatchDisplayOutcome(toolCallId, {
++                            content: recoveryMessage,
++                            details,
++                            error: recoveryMessage,
++                            isError: true,
++                        });
++                        return {
++                            isError: true,
++                            content: [{ type: "text", text: recoveryMessage }],
++                            details,
++                        };
++                    }
++                    const rawMessage = failedTargetSummary
++                        ? `apply_patch failed while patching ${failedTargetSummary}: ${cause}`
++                        : `apply_patch failed: ${cause}`;
++                    const message = addContextRecovery(rawMessage, error.message, failedTargets, hasActualSnippet);
++                    markApplyPatchFailure(toolCallId, "failed", failedTargets);
++                    recordApplyPatchDisplayOutcome(toolCallId, {
++                        error: message,
++                        isError: true,
++                    });
++                    throw new Error(message);
++                }
++                markApplyPatchFailure(toolCallId, "failed");
++                recordApplyPatchDisplayOutcome(toolCallId, {
++                    error: error instanceof Error ? error.message : String(error),
++                    isError: true,
++                });
++                throw error;
++            }
++            const summary = result.fuzz > 0
++                ? "Applied patch. Change details may be incomplete. Inspect the affected paths"
++                : "OK";
++            const details = {
++                status: "success",
++                result,
++            };
++            recordApplyPatchDisplayOutcome(toolCallId, {
++                content: summary,
++                details,
++                isError: false,
++            });
++            return { content: [{ type: "text", text: summary }], details };
++        },
++        renderCall: options.renderCall ?? defaultRenderCall,
++        renderResult: options.renderResult ?? defaultRenderResult,
++    };
++}
++export function registerApplyPatchResultEvent(pi) {
++    pi.on("tool_result", (event) => {
++        if (event.toolName === "apply_patch" &&
++            isApplyPatchToolDetails(event.details) &&
++            event.details.status === "partial_failure") {
++            return { isError: true };
++        }
++        return undefined;
++    });
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
+index eacaa20..c50759d 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js
+@@ -1 +1,88 @@
+-import{spawn as S}from"node:child_process";import{StringDecoder as h}from"node:string_decoder";const g=51200;export async function runCustomTool(t,o,y,a){if(t.disabledReason)throw Error(`${t.name} is disabled: ${t.disabledReason}`);if(typeof o!=="string")throw Error(`${t.name} expects a string input`);if(a?.aborted)throw Error(`${t.name} aborted`);const L=t.input==="arg"?[...t.args,o]:[...t.args];return new Promise((R,s)=>{const r=S(t.command,L,{cwd:y,shell:!1,detached:process.platform!=="win32",stdio:[t.input==="stdin"?"pipe":"ignore","pipe","pipe"]});let f="",i="",p=0;const m=new h("utf8"),w=new h("utf8");let E=!1;const u=()=>{try{if(process.platform!=="win32"&&r.pid)process.kill(-r.pid,"SIGKILL");else r.kill("SIGKILL")}catch{r.kill()}},d=(e)=>{if(E)return;E=!0;a?.removeEventListener("abort",l);e()},b=(e,n)=>{const c=Buffer.isBuffer(n)?n:Buffer.from(n);p+=c.length;if(p>g){u();d(()=>s(Error(`${t.name} output exceeded ${g} bytes`)));return}if(e==="stdout")f+=m.write(c);else i+=w.write(c)},l=()=>{u();d(()=>s(Error(`${t.name} aborted`)))};r.stdout?.on("data",(e)=>b("stdout",e));r.stderr?.on("data",(e)=>b("stderr",e));r.on("error",(e)=>d(()=>s(e)));r.on("close",(e)=>d(()=>{f+=m.end();i+=w.end();if(e!==0){s(Error(`${t.name} exited with code ${e??"unknown"}${i.trim()?`: ${i.trim()}`:""}`));return}R(f.trimEnd()||i.trimEnd()||"(no output)")}));a?.addEventListener("abort",l,{once:!0});if(t.input==="stdin"){r.stdin?.on("error",(e)=>{const n=e&&typeof e==="object"&&"code"in e?e.code:void 0;if(n==="EPIPE"||n==="ERR_STREAM_DESTROYED")return;u();d(()=>s(e))});r.stdin?.end(o)}})}
+\ No newline at end of file
++import { spawn } from "node:child_process";
++import { StringDecoder } from "node:string_decoder";
++import { withoutPiSessionEnv } from "../exec/session-env.js";
++const MAX_OUTPUT_BYTES = 50 * 1024;
++export async function runCustomTool(tool, input, cwd, signal) {
++    if (tool.disabledReason)
++        throw new Error(`${tool.name} is disabled: ${tool.disabledReason}`);
++    if (typeof input !== "string")
++        throw new Error(`${tool.name} expects a string input`);
++    if (signal?.aborted)
++        throw new Error(`${tool.name} aborted`);
++    const args = tool.input === "arg" ? [...tool.args, input] : [...tool.args];
++    return new Promise((resolve, reject) => {
++        const child = spawn(tool.command, args, {
++            cwd,
++            env: withoutPiSessionEnv(process.env),
++            shell: false,
++            detached: process.platform !== "win32",
++            stdio: [tool.input === "stdin" ? "pipe" : "ignore", "pipe", "pipe"],
++        });
++        let stdout = "";
++        let stderr = "";
++        let bytes = 0;
++        const stdoutDecoder = new StringDecoder("utf8");
++        const stderrDecoder = new StringDecoder("utf8");
++        let settled = false;
++        const kill = () => {
++            try {
++                if (process.platform !== "win32" && child.pid)
++                    process.kill(-child.pid, "SIGKILL");
++                else
++                    child.kill("SIGKILL");
++            }
++            catch {
++                child.kill();
++            }
++        };
++        const finish = (callback) => {
++            if (settled)
++                return;
++            settled = true;
++            signal?.removeEventListener("abort", onAbort);
++            callback();
++        };
++        const append = (target, chunk) => {
++            const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
++            bytes += buffer.length;
++            if (bytes > MAX_OUTPUT_BYTES) {
++                kill();
++                finish(() => reject(new Error(`${tool.name} output exceeded ${MAX_OUTPUT_BYTES} bytes`)));
++                return;
++            }
++            if (target === "stdout")
++                stdout += stdoutDecoder.write(buffer);
++            else
++                stderr += stderrDecoder.write(buffer);
++        };
++        const onAbort = () => {
++            kill();
++            finish(() => reject(new Error(`${tool.name} aborted`)));
++        };
++        child.stdout?.on("data", (chunk) => append("stdout", chunk));
++        child.stderr?.on("data", (chunk) => append("stderr", chunk));
++        child.on("error", (error) => finish(() => reject(error)));
++        child.on("close", (code) => finish(() => {
++            stdout += stdoutDecoder.end();
++            stderr += stderrDecoder.end();
++            if (code !== 0) {
++                reject(new Error(`${tool.name} exited with code ${code ?? "unknown"}${stderr.trim() ? `: ${stderr.trim()}` : ""}`));
++                return;
++            }
++            resolve(stdout.trimEnd() || stderr.trimEnd() || "(no output)");
++        }));
++        signal?.addEventListener("abort", onAbort, { once: true });
++        if (tool.input === "stdin") {
++            child.stdin?.on("error", (error) => {
++                const code = error && typeof error === "object" && "code" in error
++                    ? error.code
++                    : undefined;
++                if (code === "EPIPE" || code === "ERR_STREAM_DESTROYED")
++                    return;
++                kill();
++                finish(() => reject(error));
++            });
++            child.stdin?.end(input);
++        }
++    });
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
+index 6c370bf..768fdd3 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
+@@ -1 +1,227 @@
+-import{bool as I,int as M,obj as R,opt as E,str as A}from"@earendil-works/pi-schema";import{hasToolAudioHost as x}from"@howaboua/pi-codex-wire/audio";import{getExperimentalToolSampling as O}from"../tool-sampling.js";import{DEFAULT_EXEC_OUTPUT_TOKENS as k,execDescription as b,MAX_EXEC_OUTPUT_TOKENS as D,WAIT_DESCRIPTION as P}from"./exec-contract.js";import{createCodeModeRenderTracker as W}from"./render-tracker.js";import{renderExecCall as L,renderWaitCall as N}from"./call-rendering.js";import{renderTrackedCodeModeResult as U}from"./result-rendering.js";import{toCodeModeToolResult as h}from"./tool-result.js";import{CODE_MODE_EXEC_CONSTRAINED_SAMPLING as X}from"./exec-contract.js";import{registerCodeModePreflightBroker as G}from"./nested-tool-preflight.js";import{continueExecSessionFromMistakenWait as K}from"./wait-session-recovery.js";import{registerNotebookTool as z}from"../ts-mode/notebook-tool.js";import{PiToolCallScope as q}from"./pi-tool-call-scope.js";const y=1e4,V=5000,F=1800000,J=R({code:A()},{open:!0}),j=R({cell_id:A(),yield_time_ms:E(M({minimum:0,default:y})),max_tokens:E(M({minimum:1,maximum:D,default:k})),terminate:E(I())},{open:!0});export function registerPublicCodeModeTools(t,e){const i=W(),u=new Map,d=Y(e,i),l=G(t),f={preflight:l.run,completion:l.complete},c=B(t,e,i,d,f),o=H(t,e,i,d,u,f);t.registerTool(c);t.registerTool(o);z(t,e);let n=c;return{prepare:(m,a)=>{const r=e.executionKind(m),p=r==="ts",T=p?"TypeScript":"JavaScript",s=b(r,x(t,m)),_=p?"parallel":"sequential",w=`Run ${T} cells`;if(n.description!==s||n.executionMode!==_){if(n.executionMode!==_)t.registerTool({...o,executionMode:_});n={...c,description:s,executionMode:_,promptSnippet:w};t.registerTool(n)}a.exec=w},clearWaitAttempts:()=>{u.clear()}}}function B(t,e,i,u,d){return{name:"exec",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Exec",description:b("code",!1),promptSnippet:"Run JavaScript cells",parameters:J,constrainedSampling:X,prepareLoadout:(l)=>e.prepareLoadout(l),reachesTools:({code:l})=>{if(typeof l!=="string")return[];return/\bALL_TOOLS\b/.test(l)?"all":l.match(/\w+/g)??[]},async execute(l,f,c,o,n){i.start(l);const m=new q(n,c);try{if(e.executionKind(n)==="code")m.observeSteering(t);const a=e.collectTools(n),r=a.some((s)=>("invoke"in s)&&s.opaqueResult)?await e.opaqueContextGuard(n):void 0,p=await(await e.getClient(n)).execute(f.code,{cwd:n.cwd,toolCallId:l,originalExecCallId:l,extensionContext:n,piToolScope:m,...d,onUpdate:o,opaqueScope:r?.scope,opaqueContextGeneration:r?.generation,opaqueContextValid:r?.valid,resolveOpaqueScope:r?.lazy?r.resolveScope:void 0},c,a);if(r?.lazy&&p.opaqueOutputs?.length)await r.resolveScope();if(r&&!await r.valid())throw Error("Remote context changed after execution; check completed results before retrying");const T=e.deliverOpaqueResponse(p,l,r);await m.close();i.finish(l,T.kind==="yielded"?"yielded":"done");return h(T,x(t,n))}catch(a){i.finish(l);throw a}finally{await m.close()}},renderCall:(l,f,c)=>L(l,f,c,i,e.toolDetails()),renderResult:u}}function H(t,e,i,u,d,l){const f=O("wait");return{name:"wait",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Wait",description:P,promptSnippet:"Resume or terminate an exec cell",parameters:j,...f?{constrainedSampling:f}:{},async execute(c,o,n,m,a){i.start(c);const r=new q(a,n);try{if(!o.terminate&&e.executionKind(a)==="code")r.observeSteering(t);n?.throwIfAborted();const p=await e.completedCell(o.cell_id,a);if(p){d.delete(o.cell_id);i.finish(c,"done");return h(p,x(t,a),o.max_tokens)}const T=await e.getClient(a),s=e.collectTools(a).some((v)=>("invoke"in v)&&v.opaqueResult)?await e.opaqueContextGuard(a):void 0,_={cwd:a.cwd,toolCallId:c,extensionContext:a,piToolScope:r,...l,onUpdate:m,opaqueScope:s?.scope,opaqueContextGeneration:s?.generation,opaqueContextValid:s?.valid,resolveOpaqueScope:s?.lazy?s.resolveScope:void 0},w=d.get(o.cell_id)??0,C=o.terminate?await T.terminate(o.cell_id,_,n):await T.wait(o.cell_id,Q(o.yield_time_ms??y,w),_,n);if(s?.lazy&&C.opaqueOutputs?.length)await s.resolveScope();if(s&&!await s.valid())throw Error("Remote context changed after execution; check completed results before retrying");if(C.missingCell&&s)throw Error("Remote cell unavailable. Operations may have executed. Check completed results before retrying."+(/^\d+$/.test(o.cell_id)?" An exec_command process ID is not a cell ID; its exit is reported automatically.":""));const S=e.deliverOpaqueResponse(C,c,s),g=!o.terminate&&S.missingCell===!0?await K(o.cell_id,o.yield_time_ms??y,o.max_tokens,e,_,n):void 0;if(g){d.delete(o.cell_id);await r.close();i.finish(c,g.running?"yielded":"done");return g.result}if(S.kind==="yielded")d.set(o.cell_id,w+1);else d.delete(o.cell_id);await r.close();i.finish(c,S.kind==="yielded"?"yielded":"done");return h(S,x(t,a),o.max_tokens)}catch(p){d.delete(o.cell_id);i.finish(c);throw p}finally{await r.close()}},renderCall:(c,o,n)=>N(c,o,n,i,e.toolDetails()),renderResult:u}}function Q(t,e){const i=2**e,u=t*i*2,d=Math.min(F,Math.max(V*i,u));return Math.max(t,d)}function Y(t,e){return(i,u,d,l)=>U(i,u,d,l,e,t.renderStore,t.collectRenderTools(),t.toolDetails())}
+\ No newline at end of file
++import { bool, int, obj, opt, str, } from "@earendil-works/pi-schema";
++import { hasToolAudioHost } from "@howaboua/pi-codex-wire/audio";
++import { getExperimentalToolSampling } from "../tool-sampling.js";
++import { DEFAULT_EXEC_OUTPUT_TOKENS, execDescription, MAX_EXEC_OUTPUT_TOKENS, WAIT_DESCRIPTION, } from "./exec-contract.js";
++import { createCodeModeRenderTracker } from "./render-tracker.js";
++import { renderExecCall, renderWaitCall } from "./call-rendering.js";
++import { renderTrackedCodeModeResult } from "./result-rendering.js";
++import { toCodeModeToolResult } from "./tool-result.js";
++import { CODE_MODE_EXEC_CONSTRAINED_SAMPLING } from "./exec-contract.js";
++import { registerCodeModePreflightBroker } from "./nested-tool-preflight.js";
++import { continueExecSessionFromMistakenWait } from "./wait-session-recovery.js";
++import { registerNotebookTool } from "../ts-mode/notebook-tool.js";
++import { PiToolCallScope } from "./pi-tool-call-scope.js";
++const DEFAULT_WAIT_MS = 10_000;
++const MIN_ADAPTIVE_WAIT_MS = 5_000;
++const MAX_ADAPTIVE_WAIT_MS = 1_800_000;
++const EXEC_PARAMETERS = obj({
++    code: str(),
++}, { open: true });
++const WAIT_PARAMETERS = obj({
++    cell_id: str(),
++    yield_time_ms: opt(int({
++        minimum: 0,
++        default: DEFAULT_WAIT_MS,
++    })),
++    max_tokens: opt(int({
++        minimum: 1,
++        maximum: MAX_EXEC_OUTPUT_TOKENS,
++        default: DEFAULT_EXEC_OUTPUT_TOKENS,
++    })),
++    terminate: opt(bool()),
++}, { open: true });
++export function registerPublicCodeModeTools(pi, runtime) {
++    const tracker = createCodeModeRenderTracker();
++    const waitAttempts = new Map();
++    const renderResult = createResultRenderer(runtime, tracker);
++    const broker = registerCodeModePreflightBroker(pi);
++    const hooks = { preflight: broker.run, completion: broker.complete };
++    const exec = createExecTool(pi, runtime, tracker, renderResult, hooks);
++    const wait = createWaitTool(pi, runtime, tracker, renderResult, waitAttempts, hooks);
++    pi.registerTool(exec);
++    pi.registerTool(wait);
++    registerNotebookTool(pi, runtime);
++    let currentExec = exec;
++    return {
++        prepare: (context, toolSnippets) => {
++            const kind = runtime.executionKind(context);
++            const notebook = kind === "ts";
++            const language = notebook ? "TypeScript" : "JavaScript";
++            const description = execDescription(kind, hasToolAudioHost(pi, context));
++            const executionMode = notebook ? "parallel" : "sequential";
++            const promptSnippet = `Run ${language} cells`;
++            if (currentExec.description !== description ||
++                currentExec.executionMode !== executionMode) {
++                if (currentExec.executionMode !== executionMode)
++                    pi.registerTool({ ...wait, executionMode });
++                currentExec = {
++                    ...exec,
++                    description,
++                    executionMode,
++                    promptSnippet,
++                };
++                pi.registerTool(currentExec);
++            }
++            // Pi has already cloned prompt options for this kickoff.
++            toolSnippets["exec"] = promptSnippet;
++        },
++        clearWaitAttempts: () => {
++            waitAttempts.clear();
++        },
++    };
++}
++function createExecTool(pi, runtime, tracker, renderResult, hooks) {
++    return {
++        name: "exec",
++        defaultActive: false,
++        exposure: "model-only",
++        executionMode: "sequential",
++        label: "Exec",
++        description: execDescription("code", false),
++        promptSnippet: "Run JavaScript cells",
++        parameters: EXEC_PARAMETERS,
++        constrainedSampling: CODE_MODE_EXEC_CONSTRAINED_SAMPLING,
++        prepareLoadout: (loadout) => runtime.prepareLoadout(loadout),
++        // Computed tool names and discovery can reach any admitted MCP server.
++        reachesTools: () => "all",
++        async execute(id, params, signal, onUpdate, ctx) {
++            tracker.start(id);
++            const piToolScope = new PiToolCallScope(ctx, signal);
++            try {
++                if (runtime.executionKind(ctx) === "code")
++                    piToolScope.observeSteering(pi);
++                const tools = runtime.collectTools(ctx);
++                const guard = tools.some((tool) => "invoke" in tool && tool.opaqueResult)
++                    ? await runtime.opaqueContextGuard(ctx)
++                    : undefined;
++                const response = await (await runtime.getClient(ctx)).execute(params.code, {
++                    cwd: ctx.cwd,
++                    toolCallId: id,
++                    originalExecCallId: id,
++                    extensionContext: ctx,
++                    piToolScope,
++                    ...hooks,
++                    onUpdate,
++                    opaqueScope: guard?.scope,
++                    opaqueContextGeneration: guard?.generation,
++                    opaqueContextValid: guard?.valid,
++                    resolveOpaqueScope: guard?.lazy ? guard.resolveScope : undefined,
++                }, signal, tools);
++                if (guard?.lazy && response.opaqueOutputs?.length)
++                    await guard.resolveScope();
++                if (guard && !(await guard.valid()))
++                    throw new Error("Remote context changed after execution; check completed results before retrying");
++                const visible = runtime.deliverOpaqueResponse(response, id, guard);
++                await piToolScope.close();
++                tracker.finish(id, visible.kind === "yielded" ? "yielded" : "done");
++                return toCodeModeToolResult(visible, hasToolAudioHost(pi, ctx));
++            }
++            catch (error) {
++                tracker.finish(id);
++                throw error;
++            }
++            finally {
++                await piToolScope.close();
++            }
++        },
++        renderCall: ((args, theme, context) => renderExecCall(args, theme, context, tracker, runtime.toolDetails())),
++        renderResult: renderResult,
++    };
++}
++function createWaitTool(pi, runtime, tracker, renderResult, waitAttempts, hooks) {
++    const constrainedSampling = getExperimentalToolSampling("wait");
++    return {
++        name: "wait",
++        reachesTools: () => "all",
++        defaultActive: false,
++        exposure: "model-only",
++        executionMode: "sequential",
++        label: "Wait",
++        description: WAIT_DESCRIPTION,
++        promptSnippet: "Resume or terminate an exec cell",
++        parameters: WAIT_PARAMETERS,
++        ...(constrainedSampling ? { constrainedSampling } : {}),
++        async execute(id, params, signal, onUpdate, ctx) {
++            tracker.start(id);
++            const piToolScope = new PiToolCallScope(ctx, signal);
++            try {
++                if (!params.terminate && runtime.executionKind(ctx) === "code")
++                    piToolScope.observeSteering(pi);
++                signal?.throwIfAborted();
++                const completed = await runtime.completedCell(params.cell_id, ctx);
++                if (completed) {
++                    waitAttempts.delete(params.cell_id);
++                    tracker.finish(id, "done");
++                    return toCodeModeToolResult(completed, hasToolAudioHost(pi, ctx), params.max_tokens);
++                }
++                const client = await runtime.getClient(ctx);
++                const guard = runtime
++                    .collectTools(ctx)
++                    .some((tool) => "invoke" in tool && tool.opaqueResult)
++                    ? await runtime.opaqueContextGuard(ctx)
++                    : undefined;
++                const context = {
++                    cwd: ctx.cwd,
++                    toolCallId: id,
++                    extensionContext: ctx,
++                    piToolScope,
++                    ...hooks,
++                    onUpdate,
++                    opaqueScope: guard?.scope,
++                    opaqueContextGeneration: guard?.generation,
++                    opaqueContextValid: guard?.valid,
++                    resolveOpaqueScope: guard?.lazy ? guard.resolveScope : undefined,
++                };
++                const attempt = waitAttempts.get(params.cell_id) ?? 0;
++                const resumed = params.terminate
++                    ? await client.terminate(params.cell_id, context, signal)
++                    : await client.wait(params.cell_id, adaptiveWaitMs(params.yield_time_ms ?? DEFAULT_WAIT_MS, attempt), context, signal);
++                if (guard?.lazy && resumed.opaqueOutputs?.length)
++                    await guard.resolveScope();
++                if (guard && !(await guard.valid()))
++                    throw new Error("Remote context changed after execution; check completed results before retrying");
++                if (resumed.missingCell && guard)
++                    throw new Error("Remote cell unavailable. Operations may have executed. Check completed results before retrying." +
++                        (/^\d+$/.test(params.cell_id)
++                            ? " An exec_command process ID is not a cell ID; its exit is reported automatically."
++                            : ""));
++                const response = runtime.deliverOpaqueResponse(resumed, id, guard);
++                const recovered = !params.terminate && response.missingCell === true
++                    ? await continueExecSessionFromMistakenWait(params.cell_id, params.yield_time_ms ?? DEFAULT_WAIT_MS, params.max_tokens, runtime, context, signal)
++                    : undefined;
++                if (recovered) {
++                    waitAttempts.delete(params.cell_id);
++                    await piToolScope.close();
++                    tracker.finish(id, recovered.running ? "yielded" : "done");
++                    return recovered.result;
++                }
++                if (response.kind === "yielded")
++                    waitAttempts.set(params.cell_id, attempt + 1);
++                else
++                    waitAttempts.delete(params.cell_id);
++                await piToolScope.close();
++                tracker.finish(id, response.kind === "yielded" ? "yielded" : "done");
++                return toCodeModeToolResult(response, hasToolAudioHost(pi, ctx), params.max_tokens);
++            }
++            catch (error) {
++                waitAttempts.delete(params.cell_id);
++                tracker.finish(id);
++                throw error;
++            }
++            finally {
++                await piToolScope.close();
++            }
++        },
++        renderCall: ((args, theme, context) => renderWaitCall(args, theme, context, tracker, runtime.toolDetails())),
++        renderResult: renderResult,
++    };
++}
++function adaptiveWaitMs(requestedMs, previousIncompleteWaits) {
++    const multiplier = 2 ** previousIncompleteWaits;
++    const grown = requestedMs * multiplier * 2;
++    const adaptive = Math.min(MAX_ADAPTIVE_WAIT_MS, Math.max(MIN_ADAPTIVE_WAIT_MS * multiplier, grown));
++    return Math.max(requestedMs, adaptive);
++}
++function createResultRenderer(runtime, tracker) {
++    return (result, options, theme, context) => renderTrackedCodeModeResult(result, options, theme, context, tracker, runtime.renderStore, runtime.collectRenderTools(), runtime.toolDetails());
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
+index 8ec55e1..59e5907 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
+@@ -1,7 +1,215 @@
+-import{truncateToVisualLines as A}from"@earendil-works/pi-coding-agent";import{Container as y,Text as g,truncateToWidth as R}from"@earendil-works/pi-tui";import{bool as C,num as E,obj as b,opt as p,str as w}from"@earendil-works/pi-schema";import{getPiConfiguredShellPath as O}from"../../adapter/prompt/runtime-shell.js";import{renderExecCommandCall as I,renderExecOutcome as L,renderGroupedExecCommandCall as P}from"../../ui/tool-rendering/exec-rendering.js";import{getExperimentalToolSampling as M}from"../tool-sampling.js";import{getExecOutcome as S}from"./command-state.js";import{formatUnifiedExecResult as U}from"./format.js";import{renderTerminalOutput as T}from"./output.js";import{MAX_EXEC_YIELD_TIME_MS as j}from"./shell.js";const X=b({cmd:w({description:"Shell command; do not quote the entire command"}),workdir:p(w({description:"Cwd"})),shell:p(w()),tty:p(C({description:"Keep stdin open for input or interruption"})),yield_time_ms:p(E({description:"Wait ms"})),max_output_tokens:p(E({description:"Truncate"})),login:p(C())},{open:!0});function v(e){if(!e||typeof e!=="object")return e;const n={...e};if(!("cmd"in n)&&"command"in n)n.cmd=n.command;if(!("workdir"in n)){if("cwd"in n)n.workdir=n.cwd;else if("working_directory"in n)n.workdir=n.working_directory}return n}function D(e){if(!e||typeof e!=="object")throw Error("exec_command requires an object parameter");const n="cmd"in e?e.cmd:void 0;if(typeof n!=="string")throw Error("exec_command requires a string 'cmd' parameter");return{cmd:n,workdir:"workdir"in e&&typeof e.workdir==="string"?e.workdir:void 0,shell:"shell"in e&&typeof e.shell==="string"?e.shell:void 0,tty:"tty"in e&&typeof e.tty==="boolean"?e.tty:void 0,yield_time_ms:"yield_time_ms"in e&&typeof e.yield_time_ms==="number"?e.yield_time_ms:void 0,max_output_tokens:"max_output_tokens"in e&&typeof e.max_output_tokens==="number"?e.max_output_tokens:void 0,login:"login"in e&&typeof e.login==="boolean"?e.login:void 0}}function W(e){return typeof e==="object"&&e!==null&&typeof e.output==="string"}const q=5,h=16000,k=160;function N(e,n){let t=T(e.output).trimEnd(),o=!1;if(t.length>h){t=t.slice(-h);const d=t.indexOf(`
+-`);if(d!==-1)t=t.slice(d+1);o=!0}const s=t.split(`
+-`);if(s.length>k){t=s.slice(-k).join(`
+-`);o=!0}const i=[t];if(e.session_id!==void 0)i.push(n.fg("accent",`Session ${e.session_id} still running`));if(typeof e.wall_time_seconds==="number"&&i.some(Boolean))i.push(n.fg("muted",`Took ${e.wall_time_seconds.toFixed(1)}s`));return{text:i.filter(Boolean).join(`
+-`),truncated:o}}function B(e,n,t){let o;return{render(s){if(!o||o.width!==s){const d=N(e,n),r=d.text?A(n.fg("dim",d.text),q,s,4):{visualLines:[],skippedCount:0};o={width:s,lines:r.visualLines,skipped:r.skippedCount,rawTruncated:d.truncated}}if(!o.rawTruncated&&o.skipped<=0)return o.lines;const i=o.rawTruncated?"... (earlier output hidden,":`... (${o.skipped} earlier lines,`;return[R(`    ${n.fg("muted",i)} ${t?.keyHint?.("app.tools.expand","to expand")??"expand tool details"}${n.fg("muted",")")}`,s,"..."),...o.lines]},invalidate(){o=void 0}}}function H(e,n,t,o){const s=typeof e.cmd==="string"?e.cmd:"";o.registerRenderContext(t?.toolCallId,t?.invalidate??(()=>{}));const i=o.getRenderInfo(t?.toolCallId,s);if(i.hidden)return new g("",0,0);const d=t?.expanded===!0,r=i.exploration?P(i.exploration,i.status,n,d):I(s,i.status,n,d,i.outcome);return new g(r,0,0)}function V(e,n,t,o,s,i){const d=typeof o?.args?.cmd==="string"?o.args.cmd:"",r=s.getRenderInfo(o?.toolCallId,d);if(r.hidden)return new y;const u=W(e.details)?e.details:void 0,m=e.content.find((l)=>l.type==="text")?.text??"";if(!n.expanded){const l=new y,_=!r.outcome&&!n.isPartial&&u?S(d,u):void 0;if(_)l.addChild(new g(L(_,t),4,0));const f=u??(m?{output:m}:void 0);if(i.showOutputWhenCollapsed&&f)l.addChild(B(f,t,o));return l}let c=t.fg("dim",T(u?.output??m)||"(no output)");if(u?.session_id!==void 0)c+=`
+-${t.fg("accent",`Session ${u.session_id} still running`)}`;if(u?.exit_code!==void 0)c+=`
+-${t.fg("muted",`Exit code: ${u.exit_code}`)}`;return new g(c,4,0)}export function createExecCommandTool(e,n,t={}){const o=M("exec_command");return{name:"exec_command",label:"exec_command",description:"Run shell commands",...t.promptSnippet===!1?{}:{promptSnippet:"Run command"},parameters:X,...o?{constrainedSampling:o}:{},prepareArguments:v,async execute(i,d,r,u,a){if(r?.aborted)throw Error("exec_command aborted");const m=D(d),c={...m,ownerSessionId:a.sessionManager.getSessionId(),...m.shell===void 0?{defaultShell:O(a)}:{}},l=(x)=>({content:[{type:"text",text:U(x)}],details:x}),_=c.tty?c:{...c,max_yield_time_ms:j},f=await n.exec(_,a.cwd,r,u?(x)=>u(l(x)):void 0);if(f.session_id!==void 0)e.recordPersistentSession(i,f.session_id);else e.recordOutcome(i,S(c.cmd,f));return l(f)},...t.customRendering===!1?{}:{renderCall:(i,d,r)=>H(i,d,r,e),renderResult:(i,d,r,u)=>V(i,d,r,u,e,t)}}}
+\ No newline at end of file
++import { truncateToVisualLines } from "@earendil-works/pi-coding-agent";
++import { Container, Text, truncateToWidth } from "@earendil-works/pi-tui";
++import { bool, num, obj, opt, str } from "@earendil-works/pi-schema";
++import { getPiConfiguredShellPath } from "../../adapter/prompt/runtime-shell.js";
++import { renderExecCommandCall, renderExecOutcome, renderGroupedExecCommandCall, } from "../../ui/tool-rendering/exec-rendering.js";
++import { getExperimentalToolSampling } from "../tool-sampling.js";
++import { getExecOutcome } from "./command-state.js";
++import { formatUnifiedExecResult } from "./format.js";
++import { renderTerminalOutput } from "./output.js";
++import { getPiSessionEnv } from "./session-env.js";
++import { MAX_EXEC_YIELD_TIME_MS } from "./shell.js";
++const EXEC_COMMAND_PARAMETERS = obj({
++    cmd: str({ description: "Shell command; do not quote the entire command" }),
++    workdir: opt(str({ description: "Cwd" })),
++    shell: opt(str()),
++    tty: opt(bool({ description: "Keep stdin open for input or interruption" })),
++    yield_time_ms: opt(num({ description: "Wait ms" })),
++    max_output_tokens: opt(num({ description: "Truncate" })),
++    login: opt(bool()),
++}, { open: true });
++function prepareExecCommandArguments(args) {
++    if (!args || typeof args !== "object")
++        return args;
++    const prepared = { ...args };
++    if (!("cmd" in prepared) && "command" in prepared)
++        prepared["cmd"] = prepared["command"];
++    if (!("workdir" in prepared)) {
++        if ("cwd" in prepared)
++            prepared["workdir"] = prepared["cwd"];
++        else if ("working_directory" in prepared)
++            prepared["workdir"] = prepared["working_directory"];
++    }
++    return prepared;
++}
++function parseExecCommandParams(params) {
++    if (!params || typeof params !== "object")
++        throw new Error("exec_command requires an object parameter");
++    const cmd = "cmd" in params ? params.cmd : undefined;
++    if (typeof cmd !== "string")
++        throw new Error("exec_command requires a string 'cmd' parameter");
++    return {
++        cmd,
++        workdir: "workdir" in params && typeof params.workdir === "string"
++            ? params.workdir
++            : undefined,
++        shell: "shell" in params && typeof params.shell === "string"
++            ? params.shell
++            : undefined,
++        tty: "tty" in params && typeof params.tty === "boolean"
++            ? params.tty
++            : undefined,
++        yield_time_ms: "yield_time_ms" in params && typeof params.yield_time_ms === "number"
++            ? params.yield_time_ms
++            : undefined,
++        max_output_tokens: "max_output_tokens" in params &&
++            typeof params.max_output_tokens === "number"
++            ? params.max_output_tokens
++            : undefined,
++        login: "login" in params && typeof params.login === "boolean"
++            ? params.login
++            : undefined,
++    };
++}
++function isUnifiedExecResult(details) {
++    return (typeof details === "object" &&
++        details !== null &&
++        typeof details.output === "string");
++}
++const COLLAPSED_OUTPUT_MAX_VISUAL_LINES = 5;
++const COLLAPSED_OUTPUT_MAX_RAW_CHARS = 16_000;
++const COLLAPSED_OUTPUT_MAX_RAW_LINES = 160;
++function collapsedOutput(result, theme) {
++    let output = renderTerminalOutput(result.output).trimEnd();
++    let truncated = false;
++    if (output.length > COLLAPSED_OUTPUT_MAX_RAW_CHARS) {
++        output = output.slice(-COLLAPSED_OUTPUT_MAX_RAW_CHARS);
++        const newline = output.indexOf("\n");
++        if (newline !== -1)
++            output = output.slice(newline + 1);
++        truncated = true;
++    }
++    const lines = output.split("\n");
++    if (lines.length > COLLAPSED_OUTPUT_MAX_RAW_LINES) {
++        output = lines.slice(-COLLAPSED_OUTPUT_MAX_RAW_LINES).join("\n");
++        truncated = true;
++    }
++    const parts = [output];
++    if (result.session_id !== undefined)
++        parts.push(theme.fg("accent", `Session ${result.session_id} still running`));
++    if (typeof result.wall_time_seconds === "number" && parts.some(Boolean))
++        parts.push(theme.fg("muted", `Took ${result.wall_time_seconds.toFixed(1)}s`));
++    return { text: parts.filter(Boolean).join("\n"), truncated };
++}
++function renderCollapsedOutput(result, theme, context) {
++    let cached;
++    return {
++        render(width) {
++            if (!cached || cached.width !== width) {
++                const output = collapsedOutput(result, theme);
++                const preview = output.text
++                    ? truncateToVisualLines(theme.fg("dim", output.text), COLLAPSED_OUTPUT_MAX_VISUAL_LINES, width, 4)
++                    : { visualLines: [], skippedCount: 0 };
++                cached = {
++                    width,
++                    lines: preview.visualLines,
++                    skipped: preview.skippedCount,
++                    rawTruncated: output.truncated,
++                };
++            }
++            if (!cached.rawTruncated && cached.skipped <= 0)
++                return cached.lines;
++            const hint = cached.rawTruncated
++                ? "... (earlier output hidden,"
++                : `... (${cached.skipped} earlier lines,`;
++            return [
++                truncateToWidth(`    ${theme.fg("muted", hint)} ${context?.keyHint?.("app.tools.expand", "to expand") ?? "expand tool details"}${theme.fg("muted", ")")}`, width, "..."),
++                ...cached.lines,
++            ];
++        },
++        invalidate() {
++            cached = undefined;
++        },
++    };
++}
++function renderCall(args, theme, context, tracker) {
++    const command = typeof args.cmd === "string" ? args.cmd : "";
++    tracker.registerRenderContext(context?.toolCallId, context?.invalidate ?? (() => { }));
++    const info = tracker.getRenderInfo(context?.toolCallId, command);
++    if (info.hidden)
++        return new Text("", 0, 0);
++    const expanded = context?.expanded === true;
++    const text = info.exploration
++        ? renderGroupedExecCommandCall(info.exploration, info.status, theme, expanded)
++        : renderExecCommandCall(command, info.status, theme, expanded, info.outcome);
++    return new Text(text, 0, 0);
++}
++function renderResult(result, renderOptions, theme, context, tracker, options) {
++    const command = typeof context?.args?.cmd === "string" ? context.args.cmd : "";
++    const info = tracker.getRenderInfo(context?.toolCallId, command);
++    if (info.hidden)
++        return new Container();
++    const details = isUnifiedExecResult(result.details)
++        ? result.details
++        : undefined;
++    const textContent = result.content.find((item) => item.type === "text");
++    const plainText = textContent?.text ?? "";
++    if (!renderOptions.expanded) {
++        const container = new Container();
++        // Restored rows have result details but no live tracker entry.
++        const outcome = !info.outcome && !renderOptions.isPartial && details
++            ? getExecOutcome(command, details)
++            : undefined;
++        if (outcome)
++            container.addChild(new Text(renderExecOutcome(outcome, theme), 4, 0));
++        const collapsed = details ?? (plainText ? { output: plainText } : undefined);
++        if (options.showOutputWhenCollapsed && collapsed)
++            container.addChild(renderCollapsedOutput(collapsed, theme, context));
++        return container;
++    }
++    let text = theme.fg("dim", renderTerminalOutput(details?.output ?? plainText) || "(no output)");
++    if (details?.session_id !== undefined)
++        text += `\n${theme.fg("accent", `Session ${details.session_id} still running`)}`;
++    if (details?.exit_code !== undefined)
++        text += `\n${theme.fg("muted", `Exit code: ${details.exit_code}`)}`;
++    return new Text(text, 4, 0);
++}
++export function createExecCommandTool(tracker, sessions, options = {}) {
++    const constrainedSampling = getExperimentalToolSampling("exec_command");
++    const tool = {
++        name: "exec_command",
++        label: "exec_command",
++        description: "Run shell commands",
++        ...(options.promptSnippet === false
++            ? {}
++            : { promptSnippet: "Run command" }),
++        parameters: EXEC_COMMAND_PARAMETERS,
++        ...(constrainedSampling ? { constrainedSampling } : {}),
++        prepareArguments: prepareExecCommandArguments,
++        async execute(toolCallId, params, signal, onUpdate, ctx) {
++            if (signal?.aborted)
++                throw new Error("exec_command aborted");
++            const parsedInput = parseExecCommandParams(params);
++            const input = {
++                ...parsedInput,
++                ownerSessionId: ctx.sessionManager.getSessionId(),
++                piSessionEnv: getPiSessionEnv(ctx),
++                ...(parsedInput.shell === undefined
++                    ? { defaultShell: getPiConfiguredShellPath(ctx) }
++                    : {}),
++            };
++            const toToolResult = (partial) => ({
++                content: [
++                    { type: "text", text: formatUnifiedExecResult(partial) },
++                ],
++                details: partial,
++            });
++            const execInput = input.tty
++                ? input
++                : { ...input, max_yield_time_ms: MAX_EXEC_YIELD_TIME_MS };
++            const result = await sessions.exec(execInput, ctx.cwd, signal, onUpdate ? (partial) => onUpdate(toToolResult(partial)) : undefined);
++            if (result.session_id !== undefined)
++                tracker.recordPersistentSession(toolCallId, result.session_id);
++            else
++                tracker.recordOutcome(toolCallId, getExecOutcome(input.cmd, result));
++            return toToolResult(result);
++        },
++        ...(options.customRendering === false
++            ? {}
++            : {
++                renderCall: ((args, theme, context) => renderCall(args, theme, context, tracker)),
++                renderResult: ((result, renderOptions, theme, context) => renderResult(result, renderOptions, theme, context, tracker, options)),
++            }),
++    };
++    return tool;
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts
+new file mode 100644
+index 0000000..2136b0e
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.d.ts
+@@ -0,0 +1,11 @@
++export type PiSessionEnv = {
++    PI_SESSION_ID?: string;
++    PI_SESSION_FILE?: string;
++};
++export declare function withoutPiSessionEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
++export declare function getPiSessionEnv(ctx: {
++    sessionManager?: {
++        getSessionId?(): string | undefined;
++        getSessionFile?(): string | undefined;
++    };
++} | undefined): PiSessionEnv;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js
+new file mode 100644
+index 0000000..80e9738
+--- /dev/null
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-env.js
+@@ -0,0 +1,21 @@
++// Mirrors Pi's bash tool: shells see the current Pi session, never an inherited one.
++const PI_SESSION_ENV_KEYS = ["PI_SESSION_ID", "PI_SESSION_FILE"];
++export function withoutPiSessionEnv(env) {
++    const next = { ...env };
++    for (const key of PI_SESSION_ENV_KEYS)
++        delete next[key];
++    return next;
++}
++export function getPiSessionEnv(ctx) {
++    const sessionManager = ctx?.sessionManager;
++    if (!sessionManager)
++        return {};
++    const env = {};
++    const sessionId = sessionManager.getSessionId?.();
++    if (sessionId)
++        env.PI_SESSION_ID = sessionId;
++    const sessionFile = sessionManager.getSessionFile?.();
++    if (sessionFile)
++        env.PI_SESSION_FILE = sessionFile;
++    return env;
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
+index 572638b..fd0b6b7 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.d.ts
+@@ -1,3 +1,4 @@
++import type { PiSessionEnv } from "./session-env.js";
+ export interface UnifiedExecResult {
+     chunk_id: string;
+     wall_time_seconds: number;
+@@ -26,6 +27,7 @@ export interface ExecCommandInput {
+     shell?: string | undefined;
+     defaultShell?: string | undefined;
+     env?: NodeJS.ProcessEnv | undefined;
++    piSessionEnv?: PiSessionEnv | undefined;
+     tty?: boolean | undefined;
+     yield_time_ms?: number | undefined;
+     max_yield_time_ms?: number | undefined;
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
+index 438ca89..3581232 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
+@@ -1,2 +1,409 @@
+-import{normalizePipeOutput as Z,truncateOutput as ee,truncateToTail as b}from"./output.js";import{createBridgeSessionRuntime as te}from"./bridge-session.js";import{DEFAULT_EXEC_YIELD_TIME_MS as ne,DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS as ie,DEFAULT_WRITE_YIELD_TIME_MS as oe,clampExecYieldTime as re,clampWriteYieldTime as de,normalizeMinEmptyWriteYieldTime as ae,normalizeMinNonInteractiveExecYieldTime as le,resolveExecution as ce,resolveShell as ue,resolveWorkdir as se}from"./shell.js";import{registerAbortHandler as fe,waitForExitOrInactivity as O}from"./wait.js";import{makeExecResult as me,makeSnapshotResult as E,makeSnapshotSince as A,snapshotSession as P}from"./results.js";const xe=256,R=32,N=65536,_e=N/4,we=1048576,he=268435456,Ee=2000;export function createExecSessionManager(a={}){let S=1;const r=new Map,m=new Map,f=new Map,p=new Set,M=new Set,l=te(a.bridgeBinaryPath);let x=!1,F,v={...a.env??process.env};const L=a.defaultExecYieldTimeMs??ne,B=a.defaultWriteYieldTimeMs??oe,W=le(a.minNonInteractiveExecYieldTimeMs),I=ae(a.minEmptyWriteYieldTimeMs),y=Math.max(I,a.maxEmptyWriteYieldTimeMs??ie),z=a.maxSessionBufferChars===void 0?void 0:Math.max(1024,a.maxSessionBufferChars);function U(e,t){m.set(e,t);if(m.size<=xe)return;const i=m.keys().next().value;if(i!==void 0)m.delete(i)}function H(e,t){const i=b(t.output,N);f.set(e.id,{ownerSessionId:e.ownerSessionId,result:{...t,output:i.removed>0?`[Earlier completed output omitted]
+-${i.output}`:i.output,...i.removed>0?{truncated:!0}:{}}});if(f.size<=R)return;const n=f.keys().next().value;if(n!==void 0)f.delete(n)}function X(e,t){const i=!e.truncated||e.original_token_count===void 0?e.output.length:e.original_token_count*4;return{...e,...ee(e.output,t,i)}}function h(e,t,i){const c=e.exitCode!==void 0&&e.exitCode!==null?E(e,t,_e,!0):void 0,u=me(e,t,i,V,(s)=>r.delete(s));if(!c||r.has(e.id))return u;H(e,{...c,chunk_id:u.chunk_id,wall_time_seconds:u.wall_time_seconds});return u}function _(e,t="output"){e.updatedAt=Date.now();for(const i of e.listeners)i();if(e.exposed)C(t)}function C(e){for(const t of p)t(e)}function q(e,t="exit"){if(e.finalized)return;e.finalized=!0;for(const i of M)i(e.id,e.command);_(e,t);if(e.termination?.delivery==="silent")r.delete(e.id)}function K(){const e=[];for(const t of r.values())if(t.finalized&&t.completionNotified)e.push(t);while(e.length>R){const t=e.shift();if(!t)break;h(t,0,2000)}}function V(e){if(e.exposed||e.exitCode!==void 0&&e.exitCode!==null)return;e.exposed=!0;C("start")}function j(e,t){if(t.length===0)return;const i=e.tty?t:Z(t);e.buffer+=i;e.outputVersion+=1;const n=z??(e.tty?we:he);if(e.buffer.length>n){const c=b(e.buffer,n);e.buffer=c.output;e.bufferStartOffset+=c.removed}_(e)}function G(e){v={...e}}function Y(e,t){if(e.termination){if(t==="report")e.termination.delivery=t;return e.termination.request}e.terminating=!0;const i=(e.started?Promise.resolve():e.startup).then(()=>{if(e.exitCode!=null)return!1;return l.terminate(e)}).then((n)=>{if(!n){e.terminating=!1;e.termination=void 0;_(e,"terminate");return"already-exited"}setTimeout(()=>{if(!x&&e.exitCode==null)l.terminate(e).catch(()=>{})},Ee).unref?.();return"requested"},(n)=>{e.terminating=!1;e.termination=void 0;_(e,"terminate");throw n});e.termination={delivery:t,request:i};_(e,"terminate");return i}const T={isOwned:(e)=>!x&&r.get(e.id)===e,onOutput:(e,t)=>j(e,t),onExit:(e)=>q(e)};return{setBaseEnv:G,exec:async(e,t,i,n)=>{if(x)throw Error("exec manager is shut down");const c=e.shell??e.defaultShell,u=ue(c),s=se(t,e.workdir),w=ce(c,e.cmd,e.env,v),o=l.create({id:S++,input:{command:e.cmd,executionCommand:w.command,executionEnv:w.env,...e.tty===void 0?{}:{tty:e.tty},...e.login===void 0?{}:{login:e.login}},workdir:s,shell:u,...i?{signal:i}:{},hooks:T});o.ownerSessionId=e.ownerSessionId;r.set(o.id,o);U(o.id,o.command);const g=fe(i,()=>{if(o.exitCode===void 0||o.exitCode===null){o.terminating=!0;l.terminate(o).catch(()=>{})}});try{n?.(E(o,0,e.max_output_tokens,!0));const d=re(e.yield_time_ms,L,o.interactive,W,e.max_yield_time_ms),J=Math.max(d,e.max_yield_time_ms??d),k=await O(o,d,J,i,n?(Q)=>n(E(o,Q,e.max_output_tokens)):void 0);if(i?.aborted)throw i.reason instanceof Error?i.reason:Error("exec aborted");await l.waitForStartup(o,i);if(o.started)await l.poll(o,T,0);if(o.exitCode===void 0||o.exitCode===null)o.nextEmptyPollYieldMs=D(Math.max(d,k),y);return h(o,k,e.max_output_tokens)}catch(d){if(i?.aborted)r.delete(o.id);throw d}finally{g()}},write:async(e,t,i)=>{if(x)throw Error("exec manager is shut down");if(t?.aborted)throw Error("write_stdin aborted");const n=r.get(e.session_id);if(!n){const d=f.get(e.session_id)?.result;if(d){if((e.chars??"").length>0)throw Error(`Process id ${e.session_id} already exited with code ${d.exit_code}; cannot write stdin`);return X(d,e.max_output_tokens)}throw Error(`Unknown process id ${e.session_id}`)}const c=n.bufferStartOffset+n.buffer.length,u=e.chars??"",s=u.length===0;if(!n.started)await l.waitForStartup(n,t);if(!s){if(n.exitCode!==void 0&&n.exitCode!==null)throw Error(`Process id ${e.session_id} already exited with code ${n.exitCode}; cannot write stdin`);if(!n.interactive)throw Error(`Stdin is closed for process session ${n.id}. To stop it, call write_stdin with session_id: ${n.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);await l.write(n,u);n.nextEmptyPollYieldMs=void 0}i?.(A(n,0,c,e.max_output_tokens));const w=de(e.yield_time_ms,B,s,I,y),o=s?Math.max(w,n.nextEmptyPollYieldMs??0):w,g=n.exitCode===void 0?await O(n,o,o,t,i?(d)=>i(A(n,d,c,e.max_output_tokens)):void 0):0;await l.waitForStartup(n,t);if(n.started)await l.poll(n,T,0);if(s&&(n.exitCode===void 0||n.exitCode===null))n.nextEmptyPollYieldMs=D(o,y);return h(n,g,e.max_output_tokens)},getSessionCommand:(e)=>r.get(e)?.command??m.get(e),listSessions:(e)=>{const t=new Map;for(const i of r.values()){if(!i.exposed)continue;if(i.exitCode!==void 0&&i.exitCode!==null)continue;t.set(i.id,P(i,e))}return Array.from(t.values()).sort((i,n)=>i.id-n.id)},backgroundSessions:(e)=>[...r.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e).map((t)=>P(t,0)),runningBackgroundCounts:()=>{const e=new Map;for(const t of r.values()){if(!t.exposed||t.termination?.delivery==="silent"||t.exitCode!=null||!t.ownerSessionId)continue;e.set(t.ownerSessionId,(e.get(t.ownerSessionId)??0)+1)}return e},pendingCompletions:(e)=>[...r.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e&&!t.completionNotified&&t.exitCode!==void 0&&t.exitCode!==null).slice(0,4).map((t)=>({id:t.id,command:t.command,result:E(t,0,2000,!0)})),acknowledgeCompletions:(e)=>{for(const{id:t,result:i}of e){const n=r.get(t);if(!n||n.completionNotified)continue;if(i.truncated){n.completionNotified=!0;K()}else h(n,0,2000)}},terminateSession:(e)=>{const t=r.get(e);if(!t||t.exitCode!=null||t.terminating)return!1;Y(t,"silent").catch(()=>{});return!0},terminateOwnedSession:async(e,t)=>{if(x)throw Error("exec manager is shut down");const i=r.get(e);if(i?.exposed&&i.ownerSessionId===t){if(i.exitCode!=null)return"already-exited";return Y(i,"report")}const n=f.get(e);if(n&&n.ownerSessionId===t)return"already-exited";throw Error(`Unknown process id ${e} in this conversation`)},onSessionChange:(e)=>{p.add(e);return()=>p.delete(e)},onSessionExit:(e)=>{M.add(e);return()=>M.delete(e)},shutdown:()=>F??=(async()=>{x=!0;try{await l.shutdown()}finally{const e=r.size>0;r.clear();m.clear();f.clear();if(e)C("exit")}})()}}function D(a,S){return Math.min(S,a*2)}
+\ No newline at end of file
++import { normalizePipeOutput, truncateOutput, truncateToTail, } from "./output.js";
++import { createBridgeSessionRuntime, } from "./bridge-session.js";
++import { DEFAULT_EXEC_YIELD_TIME_MS, DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS, DEFAULT_WRITE_YIELD_TIME_MS, clampExecYieldTime, clampWriteYieldTime, normalizeMinEmptyWriteYieldTime, normalizeMinNonInteractiveExecYieldTime, resolveExecution, resolveShell, resolveWorkdir, } from "./shell.js";
++import { registerAbortHandler, waitForExitOrInactivity } from "./wait.js";
++import { makeExecResult, makeSnapshotResult, makeSnapshotSince, snapshotSession, } from "./results.js";
++import { withoutPiSessionEnv } from "./session-env.js";
++const MAX_COMMAND_HISTORY = 256;
++const MAX_COMPLETED_SESSION_HISTORY = 32;
++const MAX_COMPLETED_SESSION_OUTPUT_CHARS = 64 * 1024;
++const MAX_COMPLETED_SESSION_OUTPUT_TOKENS = MAX_COMPLETED_SESSION_OUTPUT_CHARS / 4;
++const DEFAULT_MAX_TTY_SESSION_BUFFER_CHARS = 1024 * 1024;
++const DEFAULT_MAX_PIPE_SESSION_BUFFER_CHARS = 256 * 1024 * 1024;
++const TERMINATE_RETRY_MS = 2_000;
++export function createExecSessionManager(options = {}) {
++    let nextSessionId = 1;
++    const sessions = new Map();
++    const commandHistory = new Map();
++    const completedResults = new Map();
++    const changeListeners = new Set();
++    const exitListeners = new Set();
++    const bridgeSessions = createBridgeSessionRuntime(options.bridgeBinaryPath);
++    let shuttingDown = false;
++    let shutdownPromise;
++    let baseEnv = { ...(options.env ?? process.env) };
++    const defaultExecYieldTimeMs = options.defaultExecYieldTimeMs ?? DEFAULT_EXEC_YIELD_TIME_MS;
++    const defaultWriteYieldTimeMs = options.defaultWriteYieldTimeMs ?? DEFAULT_WRITE_YIELD_TIME_MS;
++    const minNonInteractiveExecYieldTimeMs = normalizeMinNonInteractiveExecYieldTime(options.minNonInteractiveExecYieldTimeMs);
++    const minEmptyWriteYieldTimeMs = normalizeMinEmptyWriteYieldTime(options.minEmptyWriteYieldTimeMs);
++    const maxEmptyWriteYieldTimeMs = Math.max(minEmptyWriteYieldTimeMs, options.maxEmptyWriteYieldTimeMs ?? DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS);
++    const configuredMaxSessionBufferChars = options.maxSessionBufferChars === undefined
++        ? undefined
++        : Math.max(1024, options.maxSessionBufferChars);
++    function rememberCommand(sessionId, command) {
++        commandHistory.set(sessionId, command);
++        if (commandHistory.size <= MAX_COMMAND_HISTORY) {
++            return;
++        }
++        const oldest = commandHistory.keys().next().value;
++        if (oldest !== undefined) {
++            commandHistory.delete(oldest);
++        }
++    }
++    function rememberCompletedResult(session, result) {
++        const bounded = truncateToTail(result.output, MAX_COMPLETED_SESSION_OUTPUT_CHARS);
++        completedResults.set(session.id, {
++            ownerSessionId: session.ownerSessionId,
++            result: {
++                ...result,
++                output: bounded.removed > 0
++                    ? `[Earlier completed output omitted]\n${bounded.output}`
++                    : bounded.output,
++                ...(bounded.removed > 0 ? { truncated: true } : {}),
++            },
++        });
++        if (completedResults.size <= MAX_COMPLETED_SESSION_HISTORY)
++            return;
++        const oldest = completedResults.keys().next().value;
++        if (oldest !== undefined)
++            completedResults.delete(oldest);
++    }
++    function replayCompletedResult(result, maxOutputTokens) {
++        const originalCharCount = !result.truncated || result.original_token_count === undefined
++            ? result.output.length
++            : result.original_token_count * 4;
++        return {
++            ...result,
++            ...truncateOutput(result.output, maxOutputTokens, originalCharCount),
++        };
++    }
++    function finishResult(session, waitMs, maxOutputTokens) {
++        const completed = session.exitCode !== undefined && session.exitCode !== null;
++        const replaySnapshot = completed
++            ? makeSnapshotResult(session, waitMs, MAX_COMPLETED_SESSION_OUTPUT_TOKENS, true)
++            : undefined;
++        const result = makeExecResult(session, waitMs, maxOutputTokens, exposeSession, (sessionId) => sessions.delete(sessionId));
++        if (!replaySnapshot || sessions.has(session.id))
++            return result;
++        rememberCompletedResult(session, {
++            ...replaySnapshot,
++            chunk_id: result.chunk_id,
++            wall_time_seconds: result.wall_time_seconds,
++        });
++        return result;
++    }
++    function notify(session, reason = "output") {
++        session.updatedAt = Date.now();
++        for (const listener of session.listeners) {
++            listener();
++        }
++        if (session.exposed)
++            notifyChanged(reason);
++    }
++    function notifyChanged(reason) {
++        for (const listener of changeListeners) {
++            listener(reason);
++        }
++    }
++    function finalizeSession(session, reason = "exit") {
++        if (session.finalized)
++            return;
++        session.finalized = true;
++        for (const listener of exitListeners) {
++            listener(session.id, session.command);
++        }
++        notify(session, reason);
++        if (session.termination?.delivery === "silent") {
++            sessions.delete(session.id);
++        }
++    }
++    function pruneUncollectedFinalizedSessions() {
++        const uncollected = [];
++        for (const session of sessions.values()) {
++            if (session.finalized && session.completionNotified) {
++                uncollected.push(session);
++            }
++        }
++        while (uncollected.length > MAX_COMPLETED_SESSION_HISTORY) {
++            const oldest = uncollected.shift();
++            if (!oldest)
++                break;
++            finishResult(oldest, 0, 2_000);
++        }
++    }
++    function exposeSession(session) {
++        if (session.exposed ||
++            (session.exitCode !== undefined && session.exitCode !== null))
++            return;
++        session.exposed = true;
++        notifyChanged("start");
++    }
++    function appendOutput(session, text) {
++        if (text.length === 0)
++            return;
++        const output = session.tty ? text : normalizePipeOutput(text);
++        session.buffer += output;
++        session.outputVersion += 1;
++        const maxSessionBufferChars = configuredMaxSessionBufferChars ??
++            (session.tty
++                ? DEFAULT_MAX_TTY_SESSION_BUFFER_CHARS
++                : DEFAULT_MAX_PIPE_SESSION_BUFFER_CHARS);
++        if (session.buffer.length > maxSessionBufferChars) {
++            const bounded = truncateToTail(session.buffer, maxSessionBufferChars);
++            session.buffer = bounded.output;
++            session.bufferStartOffset += bounded.removed;
++        }
++        notify(session);
++    }
++    function setBaseEnv(env) {
++        baseEnv = { ...env };
++    }
++    function requestTermination(session, delivery) {
++        if (session.termination) {
++            if (delivery === "report")
++                session.termination.delivery = delivery;
++            return session.termination.request;
++        }
++        // Choose delivery before the bridge reply races with exit observation.
++        session.terminating = true;
++        const request = (session.started ? Promise.resolve() : session.startup)
++            .then(() => {
++            if (session.exitCode != null)
++                return false;
++            return bridgeSessions.terminate(session);
++        })
++            .then((running) => {
++            if (!running) {
++                session.terminating = false;
++                session.termination = undefined;
++                notify(session, "terminate");
++                return "already-exited";
++            }
++            setTimeout(() => {
++                if (!shuttingDown && session.exitCode == null)
++                    void bridgeSessions.terminate(session).catch(() => { });
++            }, TERMINATE_RETRY_MS).unref?.();
++            return "requested";
++        }, (error) => {
++            session.terminating = false;
++            session.termination = undefined;
++            notify(session, "terminate");
++            throw error;
++        });
++        session.termination = { delivery, request };
++        notify(session, "terminate");
++        return request;
++    }
++    const bridgeHooks = {
++        isOwned: (session) => !shuttingDown && sessions.get(session.id) === session,
++        onOutput: (session, text) => appendOutput(session, text),
++        onExit: (session) => finalizeSession(session),
++    };
++    return {
++        setBaseEnv,
++        exec: async (input, cwd, signal, onUpdate) => {
++            if (shuttingDown)
++                throw new Error("exec manager is shut down");
++            const requestedShell = input.shell ?? input.defaultShell;
++            const shell = resolveShell(requestedShell);
++            const workdir = resolveWorkdir(cwd, input.workdir);
++            const execution = resolveExecution(requestedShell, input.cmd, input.env, {
++                ...withoutPiSessionEnv(baseEnv),
++                ...input.piSessionEnv,
++            });
++            const session = bridgeSessions.create({
++                id: nextSessionId++,
++                input: {
++                    command: input.cmd,
++                    executionCommand: execution.command,
++                    executionEnv: execution.env,
++                    ...(input.tty === undefined ? {} : { tty: input.tty }),
++                    ...(input.login === undefined ? {} : { login: input.login }),
++                },
++                workdir,
++                shell,
++                ...(signal ? { signal } : {}),
++                hooks: bridgeHooks,
++            });
++            session.ownerSessionId = input.ownerSessionId;
++            sessions.set(session.id, session);
++            rememberCommand(session.id, session.command);
++            const abortCleanup = registerAbortHandler(signal, () => {
++                if (session.exitCode === undefined || session.exitCode === null) {
++                    session.terminating = true;
++                    void bridgeSessions.terminate(session).catch(() => { });
++                }
++            });
++            try {
++                onUpdate?.(makeSnapshotResult(session, 0, input.max_output_tokens, true));
++                const execYieldMs = clampExecYieldTime(input.yield_time_ms, defaultExecYieldTimeMs, session.interactive, minNonInteractiveExecYieldTimeMs, input.max_yield_time_ms);
++                const maxExecWaitMs = Math.max(execYieldMs, input.max_yield_time_ms ?? execYieldMs);
++                const waitedMs = await waitForExitOrInactivity(session, execYieldMs, maxExecWaitMs, signal, onUpdate
++                    ? (elapsed) => onUpdate(makeSnapshotResult(session, elapsed, input.max_output_tokens))
++                    : undefined);
++                if (signal?.aborted) {
++                    throw signal.reason instanceof Error
++                        ? signal.reason
++                        : new Error("exec aborted");
++                }
++                await bridgeSessions.waitForStartup(session, signal);
++                if (session.started)
++                    await bridgeSessions.poll(session, bridgeHooks, 0);
++                if (session.exitCode === undefined || session.exitCode === null)
++                    session.nextEmptyPollYieldMs = growEmptyPollYield(Math.max(execYieldMs, waitedMs), maxEmptyWriteYieldTimeMs);
++                return finishResult(session, waitedMs, input.max_output_tokens);
++            }
++            catch (error) {
++                if (signal?.aborted)
++                    sessions.delete(session.id);
++                throw error;
++            }
++            finally {
++                abortCleanup();
++            }
++        },
++        write: async (input, signal, onUpdate) => {
++            if (shuttingDown)
++                throw new Error("exec manager is shut down");
++            if (signal?.aborted) {
++                throw new Error("write_stdin aborted");
++            }
++            const session = sessions.get(input.session_id);
++            if (!session) {
++                const completed = completedResults.get(input.session_id)?.result;
++                if (completed) {
++                    if ((input.chars ?? "").length > 0) {
++                        throw new Error(`Process id ${input.session_id} already exited with code ${completed.exit_code}; cannot write stdin`);
++                    }
++                    return replayCompletedResult(completed, input.max_output_tokens);
++                }
++                throw new Error(`Unknown process id ${input.session_id}`);
++            }
++            const updateBaseline = session.bufferStartOffset + session.buffer.length;
++            const chars = input.chars ?? "";
++            const isEmptyPoll = chars.length === 0;
++            if (!session.started) {
++                await bridgeSessions.waitForStartup(session, signal);
++            }
++            if (!isEmptyPoll) {
++                if (session.exitCode !== undefined && session.exitCode !== null) {
++                    throw new Error(`Process id ${input.session_id} already exited with code ${session.exitCode}; cannot write stdin`);
++                }
++                if (!session.interactive) {
++                    throw new Error(`Stdin is closed for process session ${session.id}. To stop it, call write_stdin with session_id: ${session.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);
++                }
++                await bridgeSessions.write(session, chars);
++                session.nextEmptyPollYieldMs = undefined;
++            }
++            onUpdate?.(makeSnapshotSince(session, 0, updateBaseline, input.max_output_tokens));
++            const requestedYieldMs = clampWriteYieldTime(input.yield_time_ms, defaultWriteYieldTimeMs, isEmptyPoll, minEmptyWriteYieldTimeMs, maxEmptyWriteYieldTimeMs);
++            const effectiveYieldMs = isEmptyPoll
++                ? Math.max(requestedYieldMs, session.nextEmptyPollYieldMs ?? 0)
++                : requestedYieldMs;
++            const waitedMs = session.exitCode === undefined
++                ? await waitForExitOrInactivity(session, effectiveYieldMs, effectiveYieldMs, signal, onUpdate
++                    ? (elapsedMs) => onUpdate(makeSnapshotSince(session, elapsedMs, updateBaseline, input.max_output_tokens))
++                    : undefined)
++                : 0;
++            await bridgeSessions.waitForStartup(session, signal);
++            if (session.started)
++                await bridgeSessions.poll(session, bridgeHooks, 0);
++            if (isEmptyPoll &&
++                (session.exitCode === undefined || session.exitCode === null))
++                session.nextEmptyPollYieldMs = growEmptyPollYield(effectiveYieldMs, maxEmptyWriteYieldTimeMs);
++            return finishResult(session, waitedMs, input.max_output_tokens);
++        },
++        getSessionCommand: (sessionId) => sessions.get(sessionId)?.command ?? commandHistory.get(sessionId),
++        listSessions: (maxOutputChars) => {
++            const snapshotsById = new Map();
++            for (const session of sessions.values()) {
++                if (!session.exposed)
++                    continue;
++                if (session.exitCode !== undefined && session.exitCode !== null)
++                    continue;
++                snapshotsById.set(session.id, snapshotSession(session, maxOutputChars));
++            }
++            return Array.from(snapshotsById.values()).sort((a, b) => a.id - b.id);
++        },
++        backgroundSessions: (ownerSessionId) => [...sessions.values()]
++            .filter((session) => session.exposed &&
++            session.termination?.delivery !== "silent" &&
++            session.ownerSessionId === ownerSessionId)
++            .map((session) => snapshotSession(session, 0)),
++        runningBackgroundCounts: () => {
++            const counts = new Map();
++            for (const session of sessions.values()) {
++                if (!session.exposed ||
++                    session.termination?.delivery === "silent" ||
++                    session.exitCode != null ||
++                    !session.ownerSessionId)
++                    continue;
++                counts.set(session.ownerSessionId, (counts.get(session.ownerSessionId) ?? 0) + 1);
++            }
++            return counts;
++        },
++        pendingCompletions: (ownerSessionId) => [...sessions.values()]
++            .filter((session) => session.exposed &&
++            session.termination?.delivery !== "silent" &&
++            session.ownerSessionId === ownerSessionId &&
++            !session.completionNotified &&
++            session.exitCode !== undefined &&
++            session.exitCode !== null)
++            .slice(0, 4)
++            .map((session) => ({
++            id: session.id,
++            command: session.command,
++            result: makeSnapshotResult(session, 0, 2_000, true),
++        })),
++        acknowledgeCompletions: (completions) => {
++            for (const { id, result } of completions) {
++                const session = sessions.get(id);
++                if (!session || session.completionNotified)
++                    continue;
++                // Keep truncated unread output available for explicit collection.
++                if (result.truncated) {
++                    session.completionNotified = true;
++                    pruneUncollectedFinalizedSessions();
++                }
++                else
++                    finishResult(session, 0, 2_000);
++            }
++        },
++        terminateSession: (sessionId) => {
++            const session = sessions.get(sessionId);
++            if (!session || session.exitCode != null || session.terminating)
++                return false;
++            void requestTermination(session, "silent").catch(() => { });
++            return true;
++        },
++        terminateOwnedSession: async (sessionId, ownerSessionId) => {
++            if (shuttingDown)
++                throw new Error("exec manager is shut down");
++            const session = sessions.get(sessionId);
++            if (session?.exposed && session.ownerSessionId === ownerSessionId) {
++                if (session.exitCode != null)
++                    return "already-exited";
++                return requestTermination(session, "report");
++            }
++            const completed = completedResults.get(sessionId);
++            if (completed && completed.ownerSessionId === ownerSessionId)
++                return "already-exited";
++            throw new Error(`Unknown process id ${sessionId} in this conversation`);
++        },
++        onSessionChange: (listener) => {
++            changeListeners.add(listener);
++            return () => changeListeners.delete(listener);
++        },
++        onSessionExit: (listener) => {
++            exitListeners.add(listener);
++            return () => exitListeners.delete(listener);
++        },
++        shutdown: () => (shutdownPromise ??= (async () => {
++            shuttingDown = true;
++            try {
++                await bridgeSessions.shutdown();
++            }
++            finally {
++                const hadSessions = sessions.size > 0;
++                sessions.clear();
++                commandHistory.clear();
++                completedResults.clear();
++                if (hadSessions)
++                    notifyChanged("exit");
++            }
++        })()),
++    };
++}
++function growEmptyPollYield(currentMs, maximumMs) {
++    return Math.min(maximumMs, currentMs * 2);
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
+index 6ccaf76..97210dd 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
+@@ -1,2 +1,226 @@
+-import{execFile as d,fork as p}from"node:child_process";import{fileURLToPath as f}from"node:url";import{assertPortableState as c}from"./state-storage.js";export class TsExecutionWorker{worker;requests=new Set;stopPromise;closed;nextRun=0;active;failure;live=!1;liveReady=!1;constructor(e){this.worker=p(f(import.meta.url.endsWith(".ts")?new URL("./worker.ts",import.meta.url):new URL("./worker.js",import.meta.url)),[],{cwd:e.cwd,detached:process.platform!=="win32",serialization:"advanced",execPath:process.execPath,execArgv:[`--max-old-space-size=${e.heapMiB}`],stdio:["ignore","pipe","pipe","ipc"]});this.closed=new Promise((t)=>this.worker.once("close",()=>t()));const r=(t)=>{this.failure=t;this.active?.reject(t);this.active=void 0};this.worker.on("message",(t)=>{if(!n(t)||typeof t.runId!=="number"){r(Error("TS execution returned an invalid response"));return}const i=this.active;if(!i||t.runId!==i.id)return;const o=t.message;try{h(o);switch(o.kind){case"output":i.callbacks.output(o.items);break;case"notify":i.callbacks.notify(o.text);break;case"request":{const s=this.request(o,i.callbacks);this.requests.add(s);s.finally(()=>this.requests.delete(s));break}case"done":case"live-done":if(o.kind==="live-done")this.liveReady=!o.restoreFailed;this.active=void 0;i.resolve(o);break;case"error":this.active=void 0;i.reject(Error(o.error));break}}catch(s){r(s instanceof Error?s:Error(String(s)))}});this.worker.once("error",r);this.worker.once("exit",(t,i)=>{if(!this.stopPromise&&this.worker.pid&&process.platform!=="win32")try{process.kill(-this.worker.pid,"SIGKILL")}catch{}this.worker.stdout?.destroy();this.worker.stderr?.destroy();r(Error(`Notebook execution stopped unexpectedly (${i??t}). Reduce retained data and restore with notebook restart.`))});for(const t of[this.worker.stdout,this.worker.stderr]){t?.setEncoding("utf8");t?.on("data",(i)=>this.active?.callbacks.output([{type:"input_text",text:this.live?`[Notebook process output; originating cell unavailable]
+-${i}`:i}]))}}execute(e,r){if(this.failure)return Promise.reject(this.failure);if(this.stopPromise)return Promise.reject(Error("TS execution has stopped; restart the notebook"));if(this.active)return Promise.reject(Error("A TS cell is already executing"));this.live||=e.mode==="live";const t=e.mode==="live"&&this.liveReady&&!e.restore?{...e,state:{...e.state,roots:{},nodes:{}}}:e;return new Promise((i,o)=>{const s=++this.nextRun;this.active={id:s,callbacks:r,resolve:i,reject:o};this.worker.send({kind:"start",runId:s,input:t},(a)=>{if(a){this.active=void 0;o(a)}})})}async stop(){this.stopPromise??=this.stopTree();await this.stopPromise}async stopTree(){if(this.worker.pid&&this.worker.exitCode===null&&this.worker.signalCode===null)if(process.platform==="win32")await new Promise((e)=>d("taskkill",["/pid",String(this.worker.pid),"/T","/F"],()=>e()));else try{process.kill(-this.worker.pid,"SIGKILL")}catch(e){if(!(e instanceof Error&&("code"in e)&&e.code==="ESRCH"))throw e}await this.closed;await Promise.allSettled(this.requests)}async request(e,r){let t;try{t={id:e.id,value:await r.request(e.operation,e.id,e.name,e.input)}}catch(i){t={id:e.id,error:i instanceof Error?i.message:String(i)}}if(!this.worker.connected)return;await new Promise((i)=>this.worker.send(t,()=>i()))}}function n(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function h(e){if(!n(e))throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");switch(e.kind){case"error":if(typeof e.error==="string")return;break;case"notify":if(typeof e.text==="string")return;break;case"request":if((e.operation==="tool"||e.operation==="import")&&Number.isSafeInteger(e.id)&&typeof e.name==="string")return;break;case"output":if(Array.isArray(e.items)&&e.items.every((r)=>n(r)&&(r.type==="input_text"&&typeof r.text==="string"||r.type==="input_image"&&typeof r.image_url==="string"||r.type==="input_audio"&&typeof r.audio_url==="string")))return;break;case"done":c(e.state);return;case"live-done":c(e.state);if(e.restoreFailed!==void 0&&(!Array.isArray(e.restoreFailed)||!e.restoreFailed.every((r)=>typeof r==="string")))break;if(typeof e.sourceStarted==="boolean"&&Array.isArray(e.skipped)&&e.skipped.every((r)=>n(r)&&typeof r.name==="string"&&typeof r.reason==="string")&&(e.error===void 0||typeof e.error==="string")&&(e.captureError===void 0||typeof e.captureError==="string"))return;break}throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint")}
+\ No newline at end of file
++import { execFile, fork } from "node:child_process";
++import { fileURLToPath } from "node:url";
++import { assertPortableState } from "./state-storage.js";
++import { withoutPiSessionEnv } from "../exec/session-env.js";
++/** A process owns cwd, its heap, timers and its ordinary subprocess tree. The compiler stays in Pi. */
++export class TsExecutionWorker {
++    worker;
++    requests = new Set();
++    stopPromise;
++    closed;
++    nextRun = 0;
++    active;
++    failure;
++    live = false;
++    liveReady = false;
++    constructor(options) {
++        this.worker = fork(fileURLToPath(import.meta.url.endsWith(".ts")
++            ? new URL("./worker.ts", import.meta.url)
++            : new URL("./worker.js", import.meta.url)), [], {
++            cwd: options.cwd,
++            detached: process.platform !== "win32",
++            serialization: "advanced",
++            execPath: process.execPath,
++            execArgv: [`--max-old-space-size=${options.heapMiB}`],
++            // Notebook code can spawn shells; drop an outer Pi's session rather than impersonate it.
++            env: withoutPiSessionEnv(process.env),
++            stdio: ["ignore", "pipe", "pipe", "ipc"],
++        });
++        this.closed = new Promise((resolve) => this.worker.once("close", () => resolve()));
++        const fail = (error) => {
++            this.failure = error;
++            this.active?.reject(error);
++            this.active = undefined;
++        };
++        this.worker.on("message", (envelope) => {
++            if (!record(envelope) || typeof envelope["runId"] !== "number") {
++                fail(new Error("TS execution returned an invalid response"));
++                return;
++            }
++            const active = this.active;
++            if (!active || envelope["runId"] !== active.id)
++                return;
++            const value = envelope["message"];
++            try {
++                assertMessage(value);
++                switch (value.kind) {
++                    case "output":
++                        active.callbacks.output(value.items);
++                        break;
++                    case "notify":
++                        active.callbacks.notify(value.text);
++                        break;
++                    case "request": {
++                        const request = this.request(value, active.callbacks);
++                        this.requests.add(request);
++                        void request.finally(() => this.requests.delete(request));
++                        break;
++                    }
++                    case "done":
++                    case "live-done":
++                        if (value.kind === "live-done")
++                            this.liveReady = !value.restoreFailed;
++                        this.active = undefined;
++                        active.resolve(value);
++                        break;
++                    case "error":
++                        this.active = undefined;
++                        active.reject(new Error(value.error));
++                        break;
++                }
++            }
++            catch (error) {
++                fail(error instanceof Error ? error : new Error(String(error)));
++            }
++        });
++        this.worker.once("error", fail);
++        this.worker.once("exit", (code, signal) => {
++            if (!this.stopPromise &&
++                this.worker.pid &&
++                process.platform !== "win32") {
++                try {
++                    process.kill(-this.worker.pid, "SIGKILL");
++                }
++                catch {
++                    // Process group already gone.
++                }
++            }
++            this.worker.stdout?.destroy();
++            this.worker.stderr?.destroy();
++            fail(new Error(`Notebook execution stopped unexpectedly (${signal ?? code}). Reduce retained data and restore with notebook restart.`));
++        });
++        for (const stream of [this.worker.stdout, this.worker.stderr]) {
++            stream?.setEncoding("utf8");
++            stream?.on("data", (text) => this.active?.callbacks.output([
++                {
++                    type: "input_text",
++                    text: this.live
++                        ? `[Notebook process output; originating cell unavailable]\n${text}`
++                        : text,
++                },
++            ]));
++        }
++    }
++    execute(input, callbacks) {
++        if (this.failure)
++            return Promise.reject(this.failure);
++        if (this.stopPromise)
++            return Promise.reject(new Error("TS execution has stopped; restart the notebook"));
++        if (this.active)
++            return Promise.reject(new Error("A TS cell is already executing"));
++        this.live ||= input.mode === "live";
++        // Warm live cells already own their graph. Initial restoration, explicit
++        // additions and failed-restore retries still carry the full saved state.
++        const requestInput = input.mode === "live" && this.liveReady && !input.restore
++            ? { ...input, state: { ...input.state, roots: {}, nodes: {} } }
++            : input;
++        return new Promise((resolve, reject) => {
++            const id = ++this.nextRun;
++            this.active = { id, callbacks, resolve, reject };
++            this.worker.send({ kind: "start", runId: id, input: requestInput }, (error) => {
++                if (error) {
++                    this.active = undefined;
++                    reject(error);
++                }
++            });
++        });
++    }
++    async stop() {
++        this.stopPromise ??= this.stopTree();
++        await this.stopPromise;
++    }
++    async stopTree() {
++        if (this.worker.pid &&
++            this.worker.exitCode === null &&
++            this.worker.signalCode === null) {
++            if (process.platform === "win32") {
++                await new Promise((resolve) => execFile("taskkill", ["/pid", String(this.worker.pid), "/T", "/F"], () => resolve()));
++            }
++            else {
++                try {
++                    process.kill(-this.worker.pid, "SIGKILL");
++                }
++                catch (error) {
++                    if (!(error instanceof Error &&
++                        "code" in error &&
++                        error.code === "ESRCH"))
++                        throw error;
++                }
++            }
++        }
++        await this.closed;
++        await Promise.allSettled(this.requests);
++    }
++    async request(message, callbacks) {
++        let reply;
++        try {
++            reply = {
++                id: message.id,
++                value: await callbacks.request(message.operation, message.id, message.name, message.input),
++            };
++        }
++        catch (error) {
++            reply = {
++                id: message.id,
++                error: error instanceof Error ? error.message : String(error),
++            };
++        }
++        if (!this.worker.connected)
++            return;
++        await new Promise((resolve) => this.worker.send(reply, () => resolve()));
++    }
++}
++function record(value) {
++    return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++function assertMessage(value) {
++    if (!record(value))
++        throw new Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");
++    switch (value["kind"]) {
++        case "error":
++            if (typeof value["error"] === "string")
++                return;
++            break;
++        case "notify":
++            if (typeof value["text"] === "string")
++                return;
++            break;
++        case "request":
++            if ((value["operation"] === "tool" || value["operation"] === "import") &&
++                Number.isSafeInteger(value["id"]) &&
++                typeof value["name"] === "string")
++                return;
++            break;
++        case "output":
++            if (Array.isArray(value["items"]) &&
++                value["items"].every((item) => record(item) &&
++                    ((item["type"] === "input_text" &&
++                        typeof item["text"] === "string") ||
++                        (item["type"] === "input_image" &&
++                            typeof item["image_url"] === "string") ||
++                        (item["type"] === "input_audio" &&
++                            typeof item["audio_url"] === "string"))))
++                return;
++            break;
++        case "done":
++            assertPortableState(value["state"]);
++            return;
++        case "live-done":
++            assertPortableState(value["state"]);
++            if (value["restoreFailed"] !== undefined &&
++                (!Array.isArray(value["restoreFailed"]) ||
++                    !value["restoreFailed"].every((name) => typeof name === "string")))
++                break;
++            if (typeof value["sourceStarted"] === "boolean" &&
++                Array.isArray(value["skipped"]) &&
++                value["skipped"].every((item) => record(item) &&
++                    typeof item["name"] === "string" &&
++                    typeof item["reason"] === "string") &&
++                (value["error"] === undefined || typeof value["error"] === "string") &&
++                (value["captureError"] === undefined ||
++                    typeof value["captureError"] === "string"))
++                return;
++            break;
++    }
++    throw new Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");
++}
+diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
+index f739d50..2978785 100644
+--- a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
++++ b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
+@@ -1,2 +1,144 @@
+-import{renderTerminalOutput as g}from"../tools/exec/output.js";export const BACKGROUND_BASH_WIDGET_ID="codex-background-bashes";const S=4000;function f(t,e){return t.length>e?`${t.slice(0,e-1)}…`:t}function m(t){const e=Math.max(0,Math.floor((Date.now()-t)/1000));if(e<60)return`${e}s`;const o=Math.floor(e/60);if(o<60)return`${o}m`;return`${Math.floor(o/60)}h`}function p(t){if(t.terminating)return{text:"terminating",tone:"warning"};if(t.running)return{text:"running",tone:"warning"};if(t.exitCode===0)return{text:"exited 0",tone:"success"};return{text:`failed ${t.exitCode??"?"}`,tone:"error"}}function x(t,e,o){const r=t.ui.theme,i=String(e.id);if(e.id===o)return r.fg("accent",`[${i}]`);if(e.running)return r.fg("warning",i);return r.fg(e.exitCode===0?"success":"error",i)}function v(t,e){const o=t.activeSessionId;if(o!==void 0&&e.some((i)=>i.id===o))return o;const r=e[0].id;t.activeSessionId=r;return r}export function renderBackgroundBashWidget(t,e,o,r){if(t.mode!=="tui")return;const i=o.listSessions(S);if(i.length===0){e.activeSessionId=void 0;e.folded=!0;t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,void 0);return}const l=v(e,i),d=i.find((a)=>a.id===l)??i[0],u=p(d),n=t.ui.theme,c=i.map((a)=>x(t,a,d.id)).join(" "),s=[`${n.fg("accent","╭─ codex shell")} ${n.fg(u.tone,u.text)} ${n.fg("dim",`sessions ${c}`)}`];if(!e.folded){s.push(`${n.fg("muted","│ $")} ${f(d.command,120)}`);const a=g(d.outputTail).trimEnd();if(a)for(const h of a.split(`
+-`).slice(-6))s.push(`${n.fg("muted","│")} ${n.fg("dim",f(h,160))}`);else s.push(`${n.fg("muted","│")} ${n.fg("dim","(no output yet)")}`);s.push(`${n.fg("muted","│")} ${n.fg("dim",`session ${d.id} · updated ${m(d.updatedAt)} ago`)}`)}s.push(`${n.fg("muted","╰─")} ${n.fg("dim",`${r.backgroundShellPrevShortcut}/${r.backgroundShellNextShortcut} select · ${r.backgroundShellToggleShortcut} fold/open · ${r.backgroundShellCloseShortcut} close`)}`);t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,s,{placement:"aboveEditor"})}export function registerBackgroundBashWidgetShortcuts(t,e,o,r,i){function l(d){if(!i())return;e.ctx=d;renderBackgroundBashWidget(d,e,o,r)}t.registerShortcut(r.backgroundShellToggleShortcut,{description:"Fold or open Codex background shell widget",handler:async(d)=>{if(!i())return;e.folded=!e.folded;l(d)}});t.registerShortcut(r.backgroundShellPrevShortcut,{description:"Previous Codex background shell",handler:async(d)=>{if(!i())return;const u=o.listSessions(),n=u.length;if(n>0){const c=Math.max(0,u.findIndex((s)=>s.id===e.activeSessionId));e.activeSessionId=u[(c+n-1)%n].id}l(d)}});t.registerShortcut(r.backgroundShellNextShortcut,{description:"Next Codex background shell",handler:async(d)=>{if(!i())return;const u=o.listSessions(),n=u.length;if(n>0){const c=Math.max(0,u.findIndex((s)=>s.id===e.activeSessionId));e.activeSessionId=u[(c+1)%n].id}l(d)}});t.registerShortcut(r.backgroundShellCloseShortcut,{description:"Close active Codex background shell",handler:async(d)=>{if(!i())return;const u=o.listSessions(),n=u.find((c)=>c.id===e.activeSessionId)??u[0];if(n)o.terminateSession(n.id);l(d)}})}
+\ No newline at end of file
++import { renderTerminalOutput } from "../tools/exec/output.js";
++export const BACKGROUND_BASH_WIDGET_ID = "codex-background-bashes";
++const OUTPUT_TAIL_CHARS = 4_000;
++// Display Mac key names without changing the parser's canonical bindings.
++function shortcutLabel(shortcut) {
++    if (process.platform !== "darwin")
++        return shortcut;
++    return shortcut.split("+").map((part) => part === "alt" ? "⌥" : /^[a-z]$/.test(part) ? part.toUpperCase() : part).join("+").replace(/⌥\+/g, "⌥");
++}
++function truncate(text, maxLength) {
++    return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
++}
++function ageLabel(timestamp) {
++    const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
++    if (seconds < 60)
++        return `${seconds}s`;
++    const minutes = Math.floor(seconds / 60);
++    if (minutes < 60)
++        return `${minutes}m`;
++    return `${Math.floor(minutes / 60)}h`;
++}
++function statusLabel(session) {
++    if (session.terminating)
++        return { text: "terminating", tone: "warning" };
++    if (session.running)
++        return { text: "running", tone: "warning" };
++    if (session.exitCode === 0)
++        return { text: "exited 0", tone: "success" };
++    return { text: `failed ${session.exitCode ?? "?"}`, tone: "error" };
++}
++function sessionLabel(ctx, session, activeSessionId) {
++    const theme = ctx.ui.theme;
++    const label = String(session.id);
++    if (session.id === activeSessionId)
++        return theme.fg("accent", `[${label}]`);
++    if (session.running)
++        return theme.fg("warning", label);
++    return theme.fg(session.exitCode === 0 ? "success" : "error", label);
++}
++function resolveActiveSessionId(state, snapshots) {
++    const requested = state.activeSessionId;
++    if (requested !== undefined &&
++        snapshots.some((session) => session.id === requested))
++        return requested;
++    const fallback = snapshots[0].id;
++    state.activeSessionId = fallback;
++    return fallback;
++}
++export function renderBackgroundBashWidget(ctx, state, sessions, config) {
++    if (ctx.mode !== "tui")
++        return;
++    const snapshots = sessions.listSessions(OUTPUT_TAIL_CHARS);
++    if (snapshots.length === 0) {
++        state.activeSessionId = undefined;
++        state.folded = true;
++        ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, undefined);
++        return;
++    }
++    const activeSessionId = resolveActiveSessionId(state, snapshots);
++    const active = snapshots.find((session) => session.id === activeSessionId) ??
++        snapshots[0];
++    const activeStatus = statusLabel(active);
++    const theme = ctx.ui.theme;
++    const sessionNumbers = snapshots
++        .map((session) => sessionLabel(ctx, session, active.id))
++        .join(" ");
++    const lines = [
++        `${theme.fg("accent", "╭─ codex shell")} ${theme.fg(activeStatus.tone, activeStatus.text)} ${theme.fg("dim", `sessions ${sessionNumbers}`)}`,
++    ];
++    if (!state.folded) {
++        lines.push(`${theme.fg("muted", "│ $")} ${truncate(active.command, 120)}`);
++        const output = renderTerminalOutput(active.outputTail).trimEnd();
++        if (output) {
++            for (const line of output.split("\n").slice(-6)) {
++                lines.push(`${theme.fg("muted", "│")} ${theme.fg("dim", truncate(line, 160))}`);
++            }
++        }
++        else {
++            lines.push(`${theme.fg("muted", "│")} ${theme.fg("dim", "(no output yet)")}`);
++        }
++        lines.push(`${theme.fg("muted", "│")} ${theme.fg("dim", `session ${active.id} · updated ${ageLabel(active.updatedAt)} ago`)}`);
++    }
++    lines.push(`${theme.fg("muted", "╰─")} ${theme.fg("dim", `${shortcutLabel(config.backgroundShellPrevShortcut)}/${shortcutLabel(config.backgroundShellNextShortcut)} select · ${shortcutLabel(config.backgroundShellToggleShortcut)} fold/open · ${shortcutLabel(config.backgroundShellCloseShortcut)} close`)}`);
++    ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, lines, { placement: "aboveEditor" });
++}
++export function registerBackgroundBashWidgetShortcuts(pi, state, sessions, config, isEnabled) {
++    function rerender(ctx) {
++        if (!isEnabled())
++            return;
++        state.ctx = ctx;
++        renderBackgroundBashWidget(ctx, state, sessions, config);
++    }
++    pi.registerShortcut(config.backgroundShellToggleShortcut, {
++        description: "Fold or open Codex background shell widget",
++        handler: async (ctx) => {
++            if (!isEnabled())
++                return;
++            state.folded = !state.folded;
++            rerender(ctx);
++        },
++    });
++    pi.registerShortcut(config.backgroundShellPrevShortcut, {
++        description: "Previous Codex background shell",
++        handler: async (ctx) => {
++            if (!isEnabled())
++                return;
++            const snapshots = sessions.listSessions();
++            const count = snapshots.length;
++            if (count > 0) {
++                const activeIndex = Math.max(0, snapshots.findIndex((session) => session.id === state.activeSessionId));
++                state.activeSessionId =
++                    snapshots[(activeIndex + count - 1) % count].id;
++            }
++            rerender(ctx);
++        },
++    });
++    pi.registerShortcut(config.backgroundShellNextShortcut, {
++        description: "Next Codex background shell",
++        handler: async (ctx) => {
++            if (!isEnabled())
++                return;
++            const snapshots = sessions.listSessions();
++            const count = snapshots.length;
++            if (count > 0) {
++                const activeIndex = Math.max(0, snapshots.findIndex((session) => session.id === state.activeSessionId));
++                state.activeSessionId = snapshots[(activeIndex + 1) % count].id;
++            }
++            rerender(ctx);
++        },
++    });
++    pi.registerShortcut(config.backgroundShellCloseShortcut, {
++        description: "Close active Codex background shell",
++        handler: async (ctx) => {
++            if (!isEnabled())
++                return;
++            const snapshots = sessions.listSessions();
++            const snapshot = snapshots.find((session) => session.id === state.activeSessionId) ??
++                snapshots[0];
++            if (snapshot)
++                sessions.terminateSession(snapshot.id);
++            rerender(ctx);
++        },
++    });
++}

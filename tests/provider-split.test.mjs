@@ -11,7 +11,7 @@ import { prepareExtensionCompaction as providerPrepare } from "@howaboua/pi-code
 import { EventEmitter } from "node:events";
 const { createJiti } = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"))("jiti");
 const jiti = createJiti(import.meta.url, {fsCache: false});
-const { seedLegacyGlobalVoiceConfig } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/config/migration.ts");
+const { seedLegacyGlobalVoiceConfig } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/config/migration.js");
 
 test("split owners preserve legacy settings, trust boundaries, Notes intent and sparse Provider edits", async t => {
   const dir = await mkdtemp(join(tmpdir(), "pi-split-settings-"));

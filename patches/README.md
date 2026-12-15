@@ -1,5 +1,65 @@
 # Bundled integration patches
 
+## Howaboua 5.4.3, Provider 0.1.3, Wire 0.1.1 and Live Voice 0.1.3
+
+Verified npm SHA-512 artifacts and tagged manifests/changelogs. Conversion,
+Provider and Wire tags resolve to `79126405b3dfa39e516df177a705d18c1bae6f96`;
+Live Voice resolves to `15425312b752a775cfcc6c4e7cc917d4b403188a` in
+[howaboua-agent-stuff](https://github.com/IgorWarzocha/howaboua-agent-stuff).
+Pi stays 1.10.0 and other Howaboua pins stay unchanged. Live Voice's upstream
+schema requirement advances to 1.10.0; no unrelated dependency is added.
+
+Conversion 5.4.2 fixes adapter imports outside Pi's loader, permits larger nested
+previews, avoids retaining images only inspected within a cell, and observes
+steering during Code exec/wait without cancelling the cell. Returned images
+remain in history. Provider 0.1.2 adds native audio attachments and prompt
+connection preparation, corrects compaction/history projection and Lite request
+settings, and adds an optional 8k kept-user-message budget (64k remains default).
+Conversion 5.4.3/Provider 0.1.3 update dependencies. Wire 0.1.1 leaves interrupted
+in-flight developer messages with Pi instead of duplicating them on retry;
+durable pending delivery still deduplicates on reload/resume.
+
+These releases minify shipped JavaScript; Live Voice also replaces runtime
+TypeScript with compiled JavaScript. The larger patches reconstruct only modules
+that need existing custom behavior from exact tagged TypeScript, using pinned
+TypeScript 6.0.3 `transpileModule` with ES2022, ESNext and
+`rewriteRelativeImportExtensions: true`. Voice declaration changes use
+`transpileDeclaration` with the same options. Apply custom changes to that
+readable output and generate patch-package diffs against pristine npm artifacts;
+do not patch minifier variable names or reintroduce runtime TS. All other
+modules retain their published bytes. This accounts for the large diff without
+replacing the package entry points or adding a build dependency.
+
+Retained behavior includes current-session exec environment and inherited-variable
+stripping, Fast session/launch/resume/fork rules, quota/footer integration,
+notebook snapshots and native patch matching, Notes whitelist, Pi nested
+selection/validation/guards, isolation, and the narrowed/ambiguous saved-selection
+audio migration safeguard from #56. Updated Provider registration retains native
+audio admission, prompt handshake and request-serialization ownership.
+
+Live Voice Native Audio Dictation and Send on finish remain disabled by default.
+Explicit opt-in attaches recordings to the draft for a capable matching Provider
+host; text dictation remains the fallback. Upstream retains submitted recordings
+for seven days by default. The custom Dictate button now follows this selection
+and observes native start/stop state so its paired controls remain synchronized;
+busy LAN audio, host/TUI eligibility and active-recording gates remain effective.
+Loading the package starts no microphone or LAN service. No user configuration,
+permission default or independent safeguard is changed.
+
+Validation includes strict clean installation of all four patches, the full
+suite (194 passing, zero failures/skips) including Pi's actual extension loader,
+typecheck, complete dependency
+tree validation, VM persistence/reset/admission/isolation and TS typed
+persistence/session smokes. Synthetic regressions cover direct Node adapter
+import/invocation, interrupted delivery/reload deduplication, native audio
+defaults/eligibility/busy gates and control state, plus installed JS contents.
+Existing saved-session, Fast, exec, Notes and patch-display regressions remain.
+
+Unrun: authenticated provider/compaction/audio requests, actual microphone,
+playback, transcription, LAN/CDP/live MCP, Windows/macOS terminals and the
+normal Provider/Conversion Regent/Rex attach/detach handoff. No authenticated
+scratch environment was used. All exercised profiles and session data are synthetic.
+
 ## Howaboua 5.4.1 and Provider 0.1.1 (2026-12-12)
 
 Verified published SHA-512 artifacts, tagged manifests and exact changelogs.

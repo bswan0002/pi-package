@@ -30,7 +30,7 @@ test("real bundled loader registers Provider first; local voice buttons stay laz
     assert.ok(commands.includes('live-voice'));
     assert.ok(!commands.includes('codex-voice'));
     const { createJiti } = createRequire(import.meta.resolve('@earendil-works/pi-coding-agent'))('jiti');
-    const { registerVoiceExtension } = await createJiti(import.meta.url, {fsCache: false}).import('./node_modules/@howaboua/pi-live-voice/src/register.ts');
+    const { registerVoiceExtension } = await createJiti(import.meta.url, {fsCache: false}).import('./node_modules/@howaboua/pi-live-voice/src/register.js');
     const bus = new EventEmitter(), handlers = new Map(), messages = [];
     const pi = {events: {emit: (...a) => bus.emit(...a), on(name, fn) {bus.on(name, fn); return () => bus.off(name, fn);}},
       on(name, fn) {const list = handlers.get(name) ?? []; list.push(fn); handlers.set(name, list);},

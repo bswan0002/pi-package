@@ -7,7 +7,7 @@ import { createAutoReasoning } from "@howaboua/pi-codex-conversion/dist/adapter/
 import { createRequire } from "node:module";
 const { createJiti } = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"))("jiti");
 const jiti = createJiti(import.meta.url, { fsCache: false });
-const { registerGippityVoiceTool, collectVoiceTools } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/tools.ts");
+const { registerGippityVoiceTool, collectVoiceTools } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/tools.js");
 
 const validate = (parameters, args) => validateToolArguments(
   { name: "fixture", description: "Fixture", parameters },
