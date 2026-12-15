@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { validateToolArguments } from "@earendil-works/pi-ai";
 import { runToolCall } from "@earendil-works/pi-agent-core";
 import { toNestedTool } from "@howaboua/pi-codex-conversion/dist/adapter/code-mode/nested-tool-adapter.js";
 import { PiToolCallScope } from "@howaboua/pi-codex-conversion/dist/tools/code-mode/pi-tool-call-scope.js";
@@ -9,7 +10,7 @@ test("owned nested tools use Pi's selection, validation and guard pipeline witho
   const native = { name: "fixture", label: "Fixture", description: "Fixture", parameters: {
     type: "object", properties: { value: { type: "string" } }, required: ["value"],
   }, execute: async (_id, args) => { calls++; return { content: [{ type: "text", text: args.value }], details: {} }; } };
-  const nested = toNestedTool({ ...native, execute: () => assert.fail("must dispatch through Pi") }, "fixture", { pccHooks: true });
+  const nested = toNestedTool({ ...native, execute: () => assert.fail("must dispatch through Pi") }, "fixture", { pccHooks: { validateToolArguments } });
   let admitted = [native];
   let blocked = false;
   const signal = new AbortController().signal;

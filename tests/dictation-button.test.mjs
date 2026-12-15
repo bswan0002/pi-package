@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"));
 const { createJiti } = require("jiti");
 const jiti = createJiti(import.meta.url, { fsCache: false });
-const { CodexVoiceController } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.ts");
+const { CodexVoiceController } = await jiti.import("../node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.js");
 import { visibleWidth, stripTerminalSequences } from "@earendil-works/pi-tui";
 
 const tick = () => new Promise(resolve => setImmediate(resolve));

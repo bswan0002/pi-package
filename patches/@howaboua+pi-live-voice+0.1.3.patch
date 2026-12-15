@@ -1,0 +1,2185 @@
+diff --git a/node_modules/@howaboua/pi-live-voice/src/dictation-button.js b/node_modules/@howaboua/pi-live-voice/src/dictation-button.js
+new file mode 100644
+index 0000000..450fd5d
+--- /dev/null
++++ b/node_modules/@howaboua/pi-live-voice/src/dictation-button.js
+@@ -0,0 +1,83 @@
++import { MouseRegion, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
++
++const KEY = "codex-dictation-button";
++const labels = {
++    idle: "\uf130 Dictate",
++    connecting: "◌ Connecting…",
++    listening: "■ Stop · Listening",
++    transcribing: "◌ Transcribing…",
++    unavailable: "\uf130 Realtime active",
++};
++
++const realtimeLabels = {
++    idle: "\udb85\udc7d Voice chat",
++    connecting: "◌ Connecting chat…",
++    active: "■ Stop chat",
++    unavailable: "\udb85\udc7d Dictation active",
++};
++
++// One persistent widget; both modes share a transition guard and invalidation.
++export function registerDictationButton(pi, voice, toggle, toggleRealtime) {
++    let context;
++    let requestRender = () => {};
++    let pending;
++    const unsubscribe = voice.onDictationStateChange(() => requestRender());
++    const install = (_event, ctx) => {
++        context = ctx;
++        if (!ctx.hasUI) return;
++        ctx.ui.setWidget(KEY, (tui, theme) => {
++            requestRender = () => tui.requestRender();
++            let regions = [];
++            return new MouseRegion({
++                invalidate() {},
++                render(width) {
++                    const controls = [{ mode: "dictation", state: voice.dictationState, labels, action: toggle }];
++                    if (toggleRealtime) controls.push({ mode: "realtime", state: voice.realtimeState, labels: realtimeLabels, action: toggleRealtime });
++                    const buttons = controls.map(control => ({ ...control, text: ` ${pending?.mode === control.mode
++                        ? pending.stopping ? "◌ Stopping…" : control.labels.connecting
++                        : control.labels[control.state]} ` }));
++                    const total = buttons.reduce((size, button) => size + visibleWidth(button.text), buttons.length - 1);
++                    let offset = Math.max(0, width - total);
++                    let line = " ".repeat(offset);
++                    regions = [];
++                    for (const button of buttons) {
++                        const text = truncateToWidth(button.text, Math.max(0, width - offset), "");
++                        const right = offset + visibleWidth(text);
++                        regions.push({ ...button, left: offset, right });
++                        const color = pending ? "muted" : ["listening", "active"].includes(button.state) ? "success" : button.state === "idle" ? "accent" : "muted";
++                        line += theme.bg("toolPendingBg", theme.fg(color, text));
++                        offset = right;
++                        if (offset < width && button !== buttons.at(-1)) { line += " "; offset++; }
++                    }
++                    return [line];
++                },
++            }, (event) => {
++                if (event.type !== "click" || event.button !== "left" || event.y !== 0 ||
++                    event.shift || event.alt || event.ctrl) return;
++                const button = regions.find(region => event.x >= region.left && event.x < region.right);
++                if (!button) return;
++                const state = button.mode === "dictation" ? voice.dictationState : voice.realtimeState;
++                if (!pending && ["idle", "listening", "active"].includes(state)) {
++                    pending = { mode: button.mode, stopping: state !== "idle" };
++                    tui.requestRender();
++                    const current = context;
++                    void Promise.resolve().then(() => button.action(current)).catch((error) => {
++                        current.ui.notify(error instanceof Error ? error.message : String(error), "error");
++                    }).finally(() => {
++                        pending = undefined;
++                        requestRender();
++                    });
++                }
++                return { handled: true, render: true };
++            });
++        }, { placement: "aboveEditor" });
++    };
++    pi.on("session_start", install);
++    pi.on("session_switch", install);
++    pi.on("session_shutdown", () => {
++        unsubscribe();
++        context?.ui.setWidget(KEY, undefined);
++        context = undefined;
++        requestRender = () => {};
++    });
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.d.ts b/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.d.ts
+index fa4fdcf..d5b3dff 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.d.ts
++++ b/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.d.ts
+@@ -8,6 +8,10 @@ export declare class LazyVoiceRuntime {
+     private loadedProvider;
+     private runtime;
+     private switching;
++    private readonly controlListeners;
++    private unsubscribeControls;
++    onControlsChange(listener: () => void): () => void;
++    private notifyControls;
+     private queue;
+     constructor(deps: VoiceProviderRuntimeDeps, nativeAudio: LocalNativeAudio, onConfigUpdated: (config: VoiceConfig) => void);
+     current(): VoiceProviderRuntime | undefined;
+diff --git a/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.js b/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.js
+index 4930faf..02afef6 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.js
++++ b/node_modules/@howaboua/pi-live-voice/src/lazy-runtime.js
+@@ -1 +1,149 @@
+-import{supportsNativeAudio as n}from"./native-audio/submission.js";export class LazyVoiceRuntime{nativeAudio;deps;onConfigUpdated;loadedProvider;runtime;switching=!1;queue=Promise.resolve();constructor(i,t,e){this.deps=i;this.nativeAudio=t;this.onConfigUpdated=e}current(){return this.runtime}isSwitching(){return this.switching}isAnyVoiceActive(){return Boolean(this.nativeAudio.active||this.runtime&&(this.runtime.isActive()||this.runtime.isBusy()))}async dictation(i){if(this.nativeAudio.active)return this.nativeAudio;const t=this.deps.getEffectiveConfig(i);if(i.mode==="tui"&&t.nativeAudio.enabled&&n(this.deps.pi,i)&&!this.isAnyVoiceActive()){if(this.deps.lan.isAudioBusy())throw Error("Stop browser audio before recording locally.");return this.nativeAudio}return this.getRuntime(t.provider)}serialize(i){const t=this.queue.then(i,i);this.queue=t.catch(()=>{});return t}async getRuntime(i){if(this.nativeAudio.active)throw Error("Finish recording audio first.");if(!this.switching&&this.loadedProvider===i&&this.runtime)return this.runtime;return this.serialize(async()=>{if(this.loadedProvider===i&&this.runtime)return this.runtime;this.switching=!0;try{if(this.runtime){const e=this.runtime;this.runtime=void 0;this.loadedProvider=void 0;await e.dispose()}const t=await this.loadProvider(i);this.runtime=t;this.loadedProvider=i;return t}finally{this.switching=!1}})}async switchProvider(i){if(this.nativeAudio.active)throw Error("Finish recording audio first.");return this.serialize(async()=>{this.switching=!0;try{if(this.runtime&&this.loadedProvider!==i){const r=this.runtime;this.runtime=void 0;this.loadedProvider=void 0;await r.dispose()}const e={...this.deps.getGlobalConfig(),provider:i},s=this.deps.writeGlobalConfig(e);if(!s.ok)throw Error(`Could not save voice settings: ${s.error}`);this.onConfigUpdated(e);return e}finally{this.switching=!1}})}async dispose(){await this.nativeAudio.cancel();return this.serialize(async()=>{this.switching=!0;try{const i=this.runtime;this.runtime=void 0;this.loadedProvider=void 0;if(i)await i.dispose()}finally{this.switching=!1}})}async loadProvider(i){if(i==="gemini"){const{createGeminiVoiceRuntime:e}=await import("./providers/gemini/runtime.js");return e(this.deps)}if(i==="grok"){const{createGrokVoiceRuntime:e}=await import("./providers/grok/runtime.js");return e(this.deps)}const{createOpenAIVoiceRuntime:t}=await import("./providers/openai/runtime.js");return t(this.deps)}}
+\ No newline at end of file
++import { supportsNativeAudio } from "./native-audio/submission.js";
++export class LazyVoiceRuntime {
++    nativeAudio;
++    deps;
++    onConfigUpdated;
++    loadedProvider;
++    runtime;
++    switching = false;
++    controlListeners = new Set();
++    unsubscribeControls;
++    onControlsChange(listener) {
++        this.controlListeners.add(listener);
++        return () => this.controlListeners.delete(listener);
++    }
++    notifyControls() { for (const listener of this.controlListeners)
++        listener(); }
++    queue = Promise.resolve();
++    constructor(deps, nativeAudio, onConfigUpdated) {
++        this.deps = deps;
++        this.nativeAudio = nativeAudio;
++        nativeAudio.onControlsChange(() => this.notifyControls());
++        this.onConfigUpdated = onConfigUpdated;
++    }
++    current() {
++        return this.runtime;
++    }
++    isSwitching() {
++        return this.switching;
++    }
++    isAnyVoiceActive() {
++        return Boolean(this.nativeAudio.active ||
++            (this.runtime && (this.runtime.isActive() || this.runtime.isBusy())));
++    }
++    async dictation(ctx) {
++        if (this.nativeAudio.active)
++            return this.nativeAudio;
++        const config = this.deps.getEffectiveConfig(ctx);
++        if (ctx.mode === "tui" &&
++            config.nativeAudio.enabled &&
++            supportsNativeAudio(this.deps.pi, ctx) &&
++            !this.isAnyVoiceActive()) {
++            if (this.deps.lan.isAudioBusy())
++                throw new Error("Stop browser audio before recording locally.");
++            return this.nativeAudio;
++        }
++        return this.getRuntime(config.provider);
++    }
++    serialize(action) {
++        const next = this.queue.then(action, action);
++        this.queue = next.catch(() => { });
++        return next;
++    }
++    async getRuntime(providerId) {
++        if (this.nativeAudio.active)
++            throw new Error("Finish recording audio first.");
++        if (!this.switching && this.loadedProvider === providerId && this.runtime) {
++            return this.runtime;
++        }
++        return this.serialize(async () => {
++            if (this.loadedProvider === providerId && this.runtime) {
++                return this.runtime;
++            }
++            this.switching = true;
++            try {
++                if (this.runtime) {
++                    const previous = this.runtime;
++                    this.unsubscribeControls?.();
++                    this.unsubscribeControls = undefined;
++                    this.runtime = undefined;
++                    this.notifyControls();
++                    this.loadedProvider = undefined;
++                    await previous.dispose();
++                }
++                const next = await this.loadProvider(providerId);
++                this.runtime = next;
++                this.unsubscribeControls = next.voiceControls?.onDictationStateChange(() => this.notifyControls());
++                this.notifyControls();
++                this.loadedProvider = providerId;
++                return next;
++            }
++            finally {
++                this.switching = false;
++            }
++        });
++    }
++    async switchProvider(nextProvider) {
++        if (this.nativeAudio.active)
++            throw new Error("Finish recording audio first.");
++        return this.serialize(async () => {
++            this.switching = true;
++            try {
++                if (this.runtime && this.loadedProvider !== nextProvider) {
++                    const previous = this.runtime;
++                    this.unsubscribeControls?.();
++                    this.unsubscribeControls = undefined;
++                    this.runtime = undefined;
++                    this.notifyControls();
++                    this.loadedProvider = undefined;
++                    await previous.dispose();
++                }
++                const current = this.deps.getGlobalConfig();
++                const updated = {
++                    ...current,
++                    provider: nextProvider,
++                };
++                const result = this.deps.writeGlobalConfig(updated);
++                if (!result.ok) {
++                    throw new Error(`Could not save voice settings: ${result.error}`);
++                }
++                this.onConfigUpdated(updated);
++                return updated;
++            }
++            finally {
++                this.switching = false;
++            }
++        });
++    }
++    async dispose() {
++        await this.nativeAudio.cancel();
++        return this.serialize(async () => {
++            this.switching = true;
++            try {
++                const previous = this.runtime;
++                this.unsubscribeControls?.();
++                this.unsubscribeControls = undefined;
++                this.runtime = undefined;
++                this.notifyControls();
++                this.loadedProvider = undefined;
++                if (previous)
++                    await previous.dispose();
++            }
++            finally {
++                this.switching = false;
++            }
++        });
++    }
++    async loadProvider(providerId) {
++        if (providerId === "gemini") {
++            const { createGeminiVoiceRuntime } = await import("./providers/gemini/runtime.js");
++            return createGeminiVoiceRuntime(this.deps);
++        }
++        if (providerId === "grok") {
++            const { createGrokVoiceRuntime } = await import("./providers/grok/runtime.js");
++            return createGrokVoiceRuntime(this.deps);
++        }
++        const { createOpenAIVoiceRuntime } = await import("./providers/openai/runtime.js");
++        return createOpenAIVoiceRuntime(this.deps);
++    }
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/native-audio/local.d.ts b/node_modules/@howaboua/pi-live-voice/src/native-audio/local.d.ts
+index 849e706..4f82900 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/native-audio/local.d.ts
++++ b/node_modules/@howaboua/pi-live-voice/src/native-audio/local.d.ts
+@@ -6,13 +6,18 @@ export declare class LocalNativeAudio {
+     private ctx;
+     private sendModel;
+     private cancelled;
++    private ready;
++    private readonly controls;
++    get dictationState(): "transcribing" | "listening" | "connecting" | "idle";
++    onControlsChange(listener: () => void): () => void;
++    private notifyControls;
+     private readonly config;
+     private readonly send;
+     constructor(config: (ctx: ExtensionContext) => VoiceConfig, send: (token: string, ctx: ExtensionContext) => void);
+-    get active(): boolean;
+-    handleShortcut(action: VoiceShortcutAction, ctx: ExtensionContext): Promise<void>;
+-    handleDictate(ctx: ExtensionContext): Promise<void>;
+-    cancel(): Promise<void>;
++    get active(): any;
++    handleShortcut(action: VoiceShortcutAction, ctx: ExtensionContext): unknown;
++    handleDictate(ctx: ExtensionContext): unknown;
++    cancel(): any;
+     private start;
+     private end;
+     private deliver;
+diff --git a/node_modules/@howaboua/pi-live-voice/src/native-audio/local.js b/node_modules/@howaboua/pi-live-voice/src/native-audio/local.js
+index 357f847..5803150 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/native-audio/local.js
++++ b/node_modules/@howaboua/pi-live-voice/src/native-audio/local.js
+@@ -1 +1,117 @@
+-import{appendDictationToEditor as d}from"../shared/dictation-draft.js";import{removeNativeAudio as a,saveNativeAudio as c}from"./storage.js";const o="voice-native-audio";export class LocalNativeAudio{recording;ending;ctx;sendModel;cancelled=!1;config;send;constructor(i,e){this.config=i;this.send=e}get active(){return Boolean(this.recording)}async handleShortcut(i,e){if(i==="dictate-finish")return this.end();if(i==="dictate-toggle")return this.handleDictate(e);if(i==="dictate-start"&&!this.active)await this.start(e)}async handleDictate(i){if(this.active)return this.end();await this.start(i)}cancel(){this.cancelled=!0;return this.end()}async start(i){const e=this.config(i);this.ctx=i;this.cancelled=!1;this.sendModel=e.nativeAudio.enabled&&e.nativeAudio.sendOnFinish?i.model:void 0;i.ui.setStatus(o,this.sendModel?"● Recording · sends on finish":"● Recording audio");const t=import("./capture.js").then(({startCapture:n})=>n((r)=>{if(this.recording!==t||this.ending)return;i.ui.notify(r.message,"error");this.cancel().catch((s)=>i.ui.notify(String(s),"error"))},e));this.recording=t;try{await t}catch(n){this.clear();throw n}}end(){const i=this.recording,e=this.ctx;if(!i||!e)return Promise.resolve();this.ending??=i.then(async(t)=>{if(this.cancelled)return t.cancel();const n=await t.stop();if(this.cancelled)return;const{id:r,token:s}=await c(n);if(this.cancelled)return a(r);this.deliver(e,s)}).finally(()=>this.clear());return this.ending}deliver(i,e){if(!this.sendModel)return d(i,e);try{const t=this.config(i).nativeAudio,n=i.model;if(t.enabled&&t.sendOnFinish&&n?.provider===this.sendModel.provider&&n.id===this.sendModel.id)return this.send(e,i);i.ui.notify("Model or dictation settings changed. Recording kept in draft.","info")}catch(t){i.ui.notify(`Recording kept in draft. ${t instanceof Error?t.message:String(t)}`,"warning")}d(i,e)}clear(){this.ctx?.ui.setStatus(o,void 0);this.ctx=void 0;this.sendModel=void 0;this.recording=void 0;this.ending=void 0}}
+\ No newline at end of file
++import { appendDictationToEditor } from "../shared/dictation-draft.js";
++import { removeNativeAudio, saveNativeAudio } from "./storage.js";
++const status = "voice-native-audio";
++export class LocalNativeAudio {
++    recording;
++    ending;
++    ctx;
++    sendModel;
++    cancelled = false;
++    ready = false;
++    controls = new Set();
++    get dictationState() { return this.ending ? "transcribing" : this.recording ? (this.ready ? "listening" : "connecting") : "idle"; }
++    onControlsChange(listener) { this.controls.add(listener); return () => { this.controls.delete(listener); }; }
++    notifyControls() { for (const listener of this.controls)
++        listener(); }
++    config;
++    send;
++    constructor(config, send) {
++        this.config = config;
++        this.send = send;
++    }
++    get active() {
++        return Boolean(this.recording);
++    }
++    async handleShortcut(action, ctx) {
++        if (action === "dictate-finish")
++            return this.end();
++        if (action === "dictate-toggle")
++            return this.handleDictate(ctx);
++        if (action === "dictate-start" && !this.active)
++            await this.start(ctx);
++    }
++    async handleDictate(ctx) {
++        if (this.active)
++            return this.end();
++        await this.start(ctx);
++    }
++    cancel() {
++        this.cancelled = true;
++        return this.end();
++    }
++    async start(ctx) {
++        const config = this.config(ctx);
++        this.ctx = ctx;
++        this.cancelled = false;
++        this.sendModel =
++            config.nativeAudio.enabled && config.nativeAudio.sendOnFinish
++                ? ctx.model
++                : undefined;
++        ctx.ui.setStatus(status, this.sendModel ? "● Recording · sends on finish" : "● Recording audio");
++        const recording = import("./capture.js").then(({ startCapture }) => startCapture((error) => {
++            if (this.recording !== recording || this.ending)
++                return;
++            ctx.ui.notify(error.message, "error");
++            void this.cancel().catch((failure) => ctx.ui.notify(String(failure), "error"));
++        }, config));
++        this.recording = recording;
++        this.notifyControls();
++        try {
++            await recording;
++            this.ready = true;
++            this.notifyControls();
++        }
++        catch (error) {
++            this.clear();
++            throw error;
++        }
++    }
++    end() {
++        const recording = this.recording;
++        const ctx = this.ctx;
++        if (!recording || !ctx)
++            return Promise.resolve();
++        this.ending ??= recording
++            .then(async (capture) => {
++            if (this.cancelled)
++                return capture.cancel();
++            const wav = await capture.stop();
++            if (this.cancelled)
++                return;
++            const { id, token } = await saveNativeAudio(wav);
++            if (this.cancelled)
++                return removeNativeAudio(id);
++            this.deliver(ctx, token);
++        })
++            .finally(() => this.clear());
++        this.notifyControls();
++        return this.ending;
++    }
++    deliver(ctx, token) {
++        if (!this.sendModel)
++            return appendDictationToEditor(ctx, token);
++        try {
++            const current = this.config(ctx).nativeAudio;
++            const model = ctx.model;
++            if (current.enabled &&
++                current.sendOnFinish &&
++                model?.provider === this.sendModel.provider &&
++                model.id === this.sendModel.id)
++                return this.send(token, ctx);
++            ctx.ui.notify("Model or dictation settings changed. Recording kept in draft.", "info");
++        }
++        catch (error) {
++            ctx.ui.notify(`Recording kept in draft. ${error instanceof Error ? error.message : String(error)}`, "warning");
++        }
++        appendDictationToEditor(ctx, token);
++    }
++    clear() {
++        this.ctx?.ui.setStatus(status, undefined);
++        this.ctx = undefined;
++        this.sendModel = undefined;
++        this.recording = undefined;
++        this.ending = undefined;
++        this.ready = false;
++        this.notifyControls();
++    }
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.d.ts b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.d.ts
+index a01755e..c91e133 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.d.ts
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.d.ts
+@@ -29,6 +29,11 @@ export declare class CodexVoiceController {
+     get status(): string;
+     get active(): boolean;
+     get activeMode(): CodexVoiceMode | undefined;
++    dictationListeners: any;
++    get realtimeState(): "connecting" | "active" | "unavailable" | "idle";
++    get dictationState(): "connecting" | "unavailable" | "idle" | "transcribing" | "listening";
++    onDictationStateChange(listener: (state: string) => void): () => any;
++    publishDictationState(): void;
+     get inputMuted(): boolean;
+     onInputMuteChange(listener: (muted: boolean) => void): () => void;
+     setInputMuted(muted: boolean): boolean;
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.js
+index 80e9d86..c52d5c1 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.js
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller.js
+@@ -1 +1,255 @@
+-import{ActiveVoiceGuard as m}from"../../active-owner.js";import{ControllerAgent as d}from"./controller/agent.js";import{ControllerConnection as g}from"./controller/connection.js";import{RealtimeContextRefresh as C,replaceRealtimeContext as M}from"./controller/context.js";import{ControllerHandoff as w}from"./controller/handoff.js";import{ControllerLifecycle as v}from"./controller/lifecycle.js";import{ControllerState as S}from"./controller/state.js";import{currentVoiceSession as R,prepareRealtimeVoicePrompt as x}from"./controller/support.js";export class CodexVoiceController{ownership;runtime={state:{type:"idle"},startGeneration:0,voiceStatus:"",inputTooQuiet:!1};messages;agent;contextRefresh;presentation;handoff;lifecycle;connection;constructor(t){this.ownership=new m(t,"PCC",()=>this.active||Boolean(this.handoff.reservation));this.handoff=new w(this.runtime,this.ownership,{active:()=>this.active,status:()=>this.status,inputMuted:()=>this.inputMuted,currentSession:()=>this.currentSession(),setInputMuted:(e)=>this.setInputMuted(e),notifyMute:(e)=>{this.presentation.notifyMute(e)},renderStatus:(e)=>this.presentation.renderStatus(e),renderCurrentStatus:()=>this.presentation.renderCurrentStatus(),stop:(e)=>this.stop(e)});this.presentation=new S(this.runtime,this.handoff);this.agent=new d(t,this.runtime,()=>this.presentation.renderStatus("working"));this.messages=this.agent.messages;this.contextRefresh=new C(t,this.runtime,{inputMuted:()=>this.inputMuted,holdDelegations:()=>this.messages.holdDelegationsForRefresh(),replace:(e,s,r,i,o,a,u)=>M({runtime:this.runtime,ctx:e,config:s,previous:r,plan:i,inputMuted:o,prepared:a,signal:u,callbacks:{prepareRealtimePrompt:(n)=>this.prepareRealtimePrompt(n),renderStatus:(n)=>this.presentation.renderStatus(n),fail:(n,h)=>this.lifecycle.fail(n,h),startReplacement:(n,h,c,p,f,l)=>this.connection.start(n,h,"realtime",c,l,!0,p,f)}})});this.lifecycle=new v(this.runtime,this.ownership,this.messages,this.handoff,{cancelRefresh:()=>this.contextRefresh.cancel(),inputMuted:()=>this.inputMuted,notifyMute:(e)=>{this.presentation.notifyMute(e)}});this.connection=new g(t,this.runtime,this.ownership,this.messages,this.handoff,this.lifecycle,this.presentation,{prepareRealtimePrompt:(e)=>this.prepareRealtimePrompt(e),stop:(e)=>this.stop(e),finishDictation:(e)=>this.finishDictation(e),cancelRefresh:()=>this.contextRefresh.cancel()})}setPrompt(t){this.presentation.setPrompt(t)}announceContextTransition(t){if(this.runtime.state.type==="conversation")this.runtime.state.session.announceContextTransition(t)}compactionStarted(){this.messages.compactionStarted()}compactionFinished(){this.messages.compactionFinished()}get status(){return this.presentation.status}get active(){return this.presentation.active}get activeMode(){return this.presentation.activeMode}get inputMuted(){return this.presentation.inputMuted}onInputMuteChange(t){return this.presentation.onInputMuteChange(t)}setInputMuted(t){return this.presentation.setInputMuted(t)}setInputTooQuiet(t){this.presentation.setInputTooQuiet(t)}resetContextAnnouncements(){this.messages.resetContextAnnouncements()}resetSessionContext(){this.contextRefresh.cancel();this.runtime.voiceCallContext=void 0;this.presentation.resetPrompts();this.messages.resetSessionContext()}resetVoiceBranch(t){if(this.runtime.voiceCallContext?.sessionId!==t.sessionManager.getSessionId())return;this.runtime.voiceCallContext={sessionId:t.sessionManager.getSessionId(),through:t.sessionManager.getLeafId()}}announceDictation(t){this.messages.setContext(t);this.messages.modeStarted("dictation")}async start(t,e,s){if(this.handoff.reservation)throw Error("A voice transfer is preparing; stop it before starting another call");if(this.handoff.forwarded)throw Error("Voice is connected to another session; stop it before starting another call");await this.connection.start(t,e,s)}async startRealtimeWithPeerPlan(t,e,s,r,i,o=!1,a){if(this.handoff.reservation)throw Error("A voice transfer is preparing; stop it before starting another call");if(this.handoff.forwarded&&!i)throw Error("Voice is connected to another session; stop it before starting another call");return this.connection.start(t,e,"realtime",s,r,!1,o,i,a)}reserveHandoffArrival(){return this.handoff.reserveHandoffArrival()}captureHandoffAudio(){return this.handoff.captureHandoffAudio()}async refreshRealtimeContext(t,e,s={}){await this.contextRefresh.run(t,e,s)}prepareRealtimePrompt(t){return x(t)}async stopConversation(t,e){if(this.currentSession()===t)await this.stop(e)}async stopRealtimeWithPeerPlan(t,e){if(this.runtime.realtimePeerPlan===t)await this.stop(e)}setConversationInputActive(t,e){if(this.currentSession()!==t)return;if(e){if(this.runtime.announcedMode==="realtime")return;this.runtime.announcedMode="realtime";this.messages.modeStarted("realtime");return}if(t.microphoneMuted)this.setInputMuted(!1);if(this.runtime.announcedMode!=="realtime")return;this.runtime.announcedMode=void 0;this.messages.conversationInputStopped()}stop(t){return this.lifecycle.stop(t)}finishDictation(t){return this.lifecycle.finishDictation(t)}agentStarted(){this.agent.agentStarted()}lanPlaybackDiagnostics(t){this.messages.lanPlaybackDiagnostics(t)}filterContext(t){return this.agent.filterContext(t)}piInput(t,e){return this.agent.piInput(t,e)}piUserMessage(t){return this.agent.piUserMessage(t)}streamUpdate(t){this.agent.streamUpdate(t)}finishAgentMessage(t,e){this.agent.finishAgentMessage(t,e)}settleTurn(){this.agent.settleTurn()}dispose(){this.ownership.dispose()}currentSession(){return R(this.runtime.state)}}
+\ No newline at end of file
++import { ActiveVoiceGuard } from "../../active-owner.js";
++import { ControllerAgent } from "./controller/agent.js";
++import { ControllerConnection } from "./controller/connection.js";
++import { RealtimeContextRefresh, replaceRealtimeContext, } from "./controller/context.js";
++import { ControllerHandoff } from "./controller/handoff.js";
++import { ControllerLifecycle } from "./controller/lifecycle.js";
++import { ControllerState } from "./controller/state.js";
++import { currentVoiceSession, prepareRealtimeVoicePrompt, } from "./controller/support.js";
++export class CodexVoiceController {
++    ownership;
++    runtime = {
++        state: { type: "idle" },
++        startGeneration: 0,
++        voiceStatus: "",
++        inputTooQuiet: false,
++    };
++    messages;
++    agent;
++    contextRefresh;
++    presentation;
++    handoff;
++    lifecycle;
++    connection;
++    constructor(pi) {
++        this.ownership = new ActiveVoiceGuard(pi, "PCC", () => this.active || Boolean(this.handoff.reservation));
++        this.handoff = new ControllerHandoff(this.runtime, this.ownership, {
++            active: () => this.active,
++            status: () => this.status,
++            inputMuted: () => this.inputMuted,
++            currentSession: () => this.currentSession(),
++            setInputMuted: (muted) => this.setInputMuted(muted),
++            notifyMute: (muted) => {
++                this.presentation.notifyMute(muted);
++            },
++            renderStatus: (status) => this.presentation.renderStatus(status),
++            renderCurrentStatus: () => this.presentation.renderCurrentStatus(),
++            stop: (options) => this.stop(options),
++        });
++        this.presentation = new ControllerState(this.runtime, this.handoff);
++        this.runtime.publishVoiceState = () => this.publishDictationState();
++        this.runtime.getDictationState = () => this.dictationState;
++        this.agent = new ControllerAgent(pi, this.runtime, () => this.presentation.renderStatus("working"));
++        this.messages = this.agent.messages;
++        this.contextRefresh = new RealtimeContextRefresh(pi, this.runtime, {
++            inputMuted: () => this.inputMuted,
++            holdDelegations: () => this.messages.holdDelegationsForRefresh(),
++            replace: (ctx, config, previous, plan, inputMuted, prepared, signal) => replaceRealtimeContext({
++                runtime: this.runtime,
++                ctx,
++                config,
++                previous,
++                plan,
++                inputMuted,
++                prepared,
++                signal,
++                callbacks: {
++                    prepareRealtimePrompt: (ctx) => this.prepareRealtimePrompt(ctx),
++                    renderStatus: (status) => this.presentation.renderStatus(status),
++                    fail: (error, previous) => this.lifecycle.fail(error, previous),
++                    startReplacement: (ctx, config, plan, inputMuted, prepared, signal) => this.connection.start(ctx, config, "realtime", plan, signal, true, inputMuted, prepared),
++                },
++            }),
++        });
++        this.lifecycle = new ControllerLifecycle(this.runtime, this.ownership, this.messages, this.handoff, {
++            cancelRefresh: () => this.contextRefresh.cancel(),
++            inputMuted: () => this.inputMuted,
++            notifyMute: (muted) => {
++                this.presentation.notifyMute(muted);
++            },
++        });
++        this.connection = new ControllerConnection(pi, this.runtime, this.ownership, this.messages, this.handoff, this.lifecycle, this.presentation, {
++            prepareRealtimePrompt: (ctx) => this.prepareRealtimePrompt(ctx),
++            stop: (options) => this.stop(options),
++            finishDictation: (options) => this.finishDictation(options),
++            cancelRefresh: () => this.contextRefresh.cancel(),
++        });
++    }
++    setPrompt(report) {
++        this.presentation.setPrompt(report);
++    }
++    announceContextTransition(reason) {
++        if (this.runtime.state.type === "conversation")
++            this.runtime.state.session.announceContextTransition(reason);
++    }
++    compactionStarted() {
++        this.messages.compactionStarted();
++    }
++    compactionFinished() {
++        this.messages.compactionFinished();
++    }
++    get status() {
++        return this.presentation.status;
++    }
++    get active() {
++        return this.presentation.active;
++    }
++    get activeMode() {
++        return this.presentation.activeMode;
++    }
++    dictationListeners = new Set();
++    get realtimeState() {
++        const state = this.runtime.state;
++        if (this.handoff.reservation || (this.handoff.departing && this.currentSession() === this.handoff.departing))
++            return "connecting";
++        if (state.type === "connecting" && state.mode === "realtime")
++            return "connecting";
++        if (state.type === "reconnecting")
++            return "connecting";
++        if (this.handoff.forwarded)
++            return "active";
++        if (state.type === "conversation")
++            return "active";
++        return this.active ? "unavailable" : "idle";
++    }
++    get dictationState() {
++        const state = this.runtime.state;
++        if (this.handoff.reservation || this.handoff.forwarded || (this.handoff.departing && this.currentSession() === this.handoff.departing))
++            return "unavailable";
++        if (state.type === "connecting" && state.mode === "dictation")
++            return "connecting";
++        if (state.type === "dictation")
++            return this.runtime.voiceStatus.startsWith("transcribing") ? "transcribing" : "listening";
++        return this.active ? "unavailable" : "idle";
++    }
++    onDictationStateChange(listener) {
++        this.dictationListeners.add(listener);
++        return () => this.dictationListeners.delete(listener);
++    }
++    publishDictationState() {
++        // Shared voice-control invalidation: realtime transitions notify too.
++        for (const listener of this.dictationListeners)
++            listener(this.dictationState);
++    }
++    get inputMuted() {
++        return this.presentation.inputMuted;
++    }
++    onInputMuteChange(listener) {
++        return this.presentation.onInputMuteChange(listener);
++    }
++    setInputMuted(muted) {
++        return this.presentation.setInputMuted(muted);
++    }
++    setInputTooQuiet(quiet) {
++        this.presentation.setInputTooQuiet(quiet);
++    }
++    resetContextAnnouncements() {
++        this.messages.resetContextAnnouncements();
++    }
++    resetSessionContext() {
++        this.contextRefresh.cancel();
++        this.runtime.voiceCallContext = undefined;
++        this.presentation.resetPrompts();
++        this.messages.resetSessionContext();
++    }
++    resetVoiceBranch(ctx) {
++        if (this.runtime.voiceCallContext?.sessionId !==
++            ctx.sessionManager.getSessionId())
++            return;
++        this.runtime.voiceCallContext = {
++            sessionId: ctx.sessionManager.getSessionId(),
++            through: ctx.sessionManager.getLeafId(),
++        };
++    }
++    announceDictation(ctx) {
++        this.messages.setContext(ctx);
++        this.messages.modeStarted("dictation");
++    }
++    async start(ctx, config, mode) {
++        if (this.handoff.reservation)
++            throw new Error("A voice transfer is preparing; stop it before starting another call");
++        if (this.handoff.forwarded)
++            throw new Error("Voice is connected to another session; stop it before starting another call");
++        await this.connection.start(ctx, config, mode);
++    }
++    async startRealtimeWithPeerPlan(ctx, config, plan, signal, preparedRealtimeContext, inputMuted = false, alternateVoice) {
++        if (this.handoff.reservation)
++            throw new Error("A voice transfer is preparing; stop it before starting another call");
++        if (this.handoff.forwarded && !preparedRealtimeContext)
++            throw new Error("Voice is connected to another session; stop it before starting another call");
++        return this.connection.start(ctx, config, "realtime", plan, signal, false, inputMuted, preparedRealtimeContext, alternateVoice);
++    }
++    reserveHandoffArrival() {
++        return this.handoff.reserveHandoffArrival();
++    }
++    captureHandoffAudio() {
++        return this.handoff.captureHandoffAudio();
++    }
++    async refreshRealtimeContext(ctx, config, options = {}) {
++        await this.contextRefresh.run(ctx, config, options);
++    }
++    prepareRealtimePrompt(ctx) {
++        return prepareRealtimeVoicePrompt(ctx);
++    }
++    async stopConversation(session, options) {
++        if (this.currentSession() === session)
++            await this.stop(options);
++    }
++    async stopRealtimeWithPeerPlan(plan, options) {
++        if (this.runtime.realtimePeerPlan === plan)
++            await this.stop(options);
++    }
++    setConversationInputActive(session, active) {
++        if (this.currentSession() !== session)
++            return;
++        if (active) {
++            if (this.runtime.announcedMode === "realtime")
++                return;
++            this.runtime.announcedMode = "realtime";
++            this.messages.modeStarted("realtime");
++            return;
++        }
++        if (session.microphoneMuted)
++            this.setInputMuted(false);
++        if (this.runtime.announcedMode !== "realtime")
++            return;
++        this.runtime.announcedMode = undefined;
++        this.messages.conversationInputStopped();
++    }
++    stop(options) {
++        return this.lifecycle.stop(options);
++    }
++    finishDictation(options) {
++        return this.lifecycle.finishDictation(options);
++    }
++    agentStarted() {
++        this.agent.agentStarted();
++    }
++    lanPlaybackDiagnostics(diagnostics) {
++        this.messages.lanPlaybackDiagnostics(diagnostics);
++    }
++    filterContext(messages) {
++        return this.agent.filterContext(messages);
++    }
++    piInput(input, streamingBehavior) {
++        return this.agent.piInput(input, streamingBehavior);
++    }
++    piUserMessage(message) {
++        return this.agent.piUserMessage(message);
++    }
++    streamUpdate(update) {
++        this.agent.streamUpdate(update);
++    }
++    finishAgentMessage(message, forwardReasoningSummaries) {
++        this.agent.finishAgentMessage(message, forwardReasoningSummaries);
++    }
++    settleTurn() {
++        this.agent.settleTurn();
++    }
++    dispose() {
++        this.ownership.dispose();
++    }
++    currentSession() {
++        return currentVoiceSession(this.runtime.state);
++    }
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js
+index 6ede0a0..49cc702 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js
+@@ -1 +1,145 @@
+-import{VOICE_STATUS_KEY as c}from"./support.js";export class ControllerHandoff{handoffReservation;forwardedAudio;departingSession;removeForwardedEvents;runtime;ownership;callbacks;constructor(i,a,t){this.runtime=i;this.ownership=a;this.callbacks=t}get reservation(){return this.handoffReservation}get forwarded(){return this.forwardedAudio}get departing(){return this.departingSession}cancelReservation(){this.handoffReservation?.abort();this.handoffReservation=void 0}detachForwarded(){this.removeForwardedEvents?.();this.removeForwardedEvents=void 0;this.forwardedAudio=void 0}reserveHandoffArrival(){this.ownership.assertAvailable();if(this.callbacks.active()&&this.callbacks.status()!=="transferred"||this.handoffReservation)throw Error("The target already has an active or preparing voice call");const i=new AbortController;this.handoffReservation=i;return{signal:i.signal,release:()=>{if(this.handoffReservation===i)this.handoffReservation=void 0}}}captureHandoffAudio(){const i=this.runtime.state,a=this.runtime.config;if(i.type!=="conversation"||!a)throw Error("Start realtime voice before transferring its microphone");const{session:t}=i,s=this.runtime.realtimePeerPlan,d=this.callbacks.inputMuted();let o=!1,n;const f=(e)=>{n=e;if(this.forwardedAudio!==e){this.removeForwardedEvents?.();this.forwardedAudio=e;this.removeForwardedEvents=e.onSessionEvent((r,h)=>{if(this.runtime.state.type!=="idle"&&this.runtime.state.type!=="failed")return;if(r==="voice_mute"&&typeof h==="boolean"){this.callbacks.notifyMute(h);this.callbacks.renderCurrentStatus()}})}if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")this.callbacks.renderStatus("connected to another session")};return{inputMuted:d,alternateVoice:this.runtime.alternateVoice??!1,sourceActive:()=>this.callbacks.currentSession()===t&&this.runtime.state.type==="conversation",release:async(e,r)=>{if(this.callbacks.currentSession()!==t)throw Error("Source voice changed before transfer");n?.setInputMuted(this.callbacks.inputMuted());this.departingSession=t;t.setInputMuted(!0);await t.waitForPlaybackEnd(e);e.throwIfAborted();await r?.();e.throwIfAborted();if(this.callbacks.currentSession()!==t)throw Error("Source voice changed before transfer");o=!0;await this.callbacks.stop({announce:!0,transferring:!0})},createPeer:async()=>{if(!o)throw Error("Source voice has not released its audio");return s?.createPeer()??new(await import("../conversation/native-peer.js")).NativeRealtimePeer},start:(e)=>e.start(a),bindControls:f,transferred:(e,r)=>{f(r);s?.onTransferred?.(e,r)},finished:(e,r)=>{if(this.departingSession===t){this.departingSession=void 0;if(!o&&this.callbacks.currentSession()===t)this.callbacks.setInputMuted(n?.inputMuted??d)}if(this.forwardedAudio===n&&n){this.removeForwardedEvents?.();this.removeForwardedEvents=void 0;this.forwardedAudio=void 0;if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")this.runtime.context?.ui.setStatus(c,void 0)}if(!o)return;if(e)s?.onTransferEnded?.(e,r);else s?.onInactive?.(t,r,!1);s?.onStopped?.()}}}}
+\ No newline at end of file
++import { VOICE_STATUS_KEY } from "./support.js";
++/** Owns arrival reservations and transferred audio subscriptions, not the live call. */
++export class ControllerHandoff {
++    handoffReservation;
++    forwardedAudio;
++    departingSession;
++    removeForwardedEvents;
++    runtime;
++    ownership;
++    callbacks;
++    constructor(runtime, ownership, callbacks) {
++        this.runtime = runtime;
++        this.ownership = ownership;
++        this.callbacks = callbacks;
++    }
++    get reservation() {
++        return this.handoffReservation;
++    }
++    get forwarded() {
++        return this.forwardedAudio;
++    }
++    get departing() {
++        return this.departingSession;
++    }
++    cancelReservation() {
++        this.handoffReservation?.abort();
++        this.handoffReservation = undefined;
++        this.runtime.publishVoiceState?.();
++    }
++    detachForwarded() {
++        this.removeForwardedEvents?.();
++        this.removeForwardedEvents = undefined;
++        this.forwardedAudio = undefined;
++        this.runtime.publishVoiceState?.();
++    }
++    reserveHandoffArrival() {
++        this.ownership.assertAvailable();
++        if ((this.callbacks.active() && this.callbacks.status() !== "transferred") ||
++            this.handoffReservation)
++            throw new Error("The target already has an active or preparing voice call");
++        const reservation = new AbortController();
++        this.handoffReservation = reservation;
++        this.runtime.publishVoiceState?.();
++        return {
++            signal: reservation.signal,
++            release: () => {
++                if (this.handoffReservation === reservation) {
++                    this.handoffReservation = undefined;
++                    this.runtime.publishVoiceState?.();
++                }
++            },
++        };
++    }
++    captureHandoffAudio() {
++        const state = this.runtime.state;
++        const config = this.runtime.config;
++        if (state.type !== "conversation" || !config)
++            throw new Error("Start realtime voice before transferring its microphone");
++        const { session } = state;
++        const plan = this.runtime.realtimePeerPlan;
++        const inputMuted = this.callbacks.inputMuted();
++        let released = false;
++        let transferredControls;
++        const bindControls = (controls) => {
++            transferredControls = controls;
++            if (this.forwardedAudio !== controls) {
++                this.removeForwardedEvents?.();
++                this.forwardedAudio = controls;
++                this.runtime.publishVoiceState?.();
++                this.removeForwardedEvents = controls.onSessionEvent((event, value) => {
++                    if (this.runtime.state.type !== "idle" &&
++                        this.runtime.state.type !== "failed")
++                        return;
++                    if (event === "voice_mute" && typeof value === "boolean") {
++                        this.callbacks.notifyMute(value);
++                        this.callbacks.renderCurrentStatus();
++                    }
++                });
++            }
++            if (this.runtime.state.type === "idle" ||
++                this.runtime.state.type === "failed")
++                this.callbacks.renderStatus("connected to another session");
++        };
++        return {
++            inputMuted,
++            alternateVoice: this.runtime.alternateVoice ?? false,
++            sourceActive: () => this.callbacks.currentSession() === session &&
++                this.runtime.state.type === "conversation",
++            release: async (signal, beforeStop) => {
++                if (this.callbacks.currentSession() !== session)
++                    throw new Error("Source voice changed before transfer");
++                transferredControls?.setInputMuted(this.callbacks.inputMuted());
++                this.departingSession = session;
++                this.runtime.publishVoiceState?.();
++                session.setInputMuted(true);
++                await session.waitForPlaybackEnd(signal);
++                signal.throwIfAborted();
++                // Takeover disconnects the browser speaker; notify only after playback.
++                await beforeStop?.();
++                signal.throwIfAborted();
++                if (this.callbacks.currentSession() !== session)
++                    throw new Error("Source voice changed before transfer");
++                released = true;
++                await this.callbacks.stop({ announce: true, transferring: true });
++            },
++            createPeer: async () => {
++                if (!released)
++                    throw new Error("Source voice has not released its audio");
++                return (plan?.createPeer() ??
++                    new (await import("../conversation/native-peer.js")).NativeRealtimePeer());
++            },
++            start: (peer) => peer.start(config),
++            bindControls,
++            transferred: (peer, controls) => {
++                bindControls(controls);
++                plan?.onTransferred?.(peer, controls);
++            },
++            finished: (peer, error) => {
++                if (this.departingSession === session) {
++                    this.departingSession = undefined;
++                    this.runtime.publishVoiceState?.();
++                    if (!released && this.callbacks.currentSession() === session)
++                        this.callbacks.setInputMuted(transferredControls?.inputMuted ?? inputMuted);
++                }
++                if (this.forwardedAudio === transferredControls &&
++                    transferredControls) {
++                    this.removeForwardedEvents?.();
++                    this.removeForwardedEvents = undefined;
++                    this.forwardedAudio = undefined;
++                    this.runtime.publishVoiceState?.();
++                    if (this.runtime.state.type === "idle" ||
++                        this.runtime.state.type === "failed")
++                        this.runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
++                }
++                if (!released)
++                    return;
++                if (peer)
++                    plan?.onTransferEnded?.(peer, error);
++                else
++                    plan?.onInactive?.(session, error, false);
++                plan?.onStopped?.();
++            },
++        };
++    }
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/lifecycle.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/lifecycle.js
+index 0b543e2..65446a2 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/lifecycle.js
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/lifecycle.js
+@@ -1 +1,179 @@
+-import{markRealtimePeerInactive as d}from"./reconnect.js";import{currentVoiceSession as s,VOICE_STATUS_KEY as c,voiceModeForState as m}from"./support.js";import{ApiLiveFinalizationError as l}from"../conversation/api-live-close.js";import{formatVoiceAudioError as f}from"../setup.js";export class ControllerLifecycle{runtime;ownership;messages;handoff;callbacks;constructor(t,e,i,n,r){this.runtime=t;this.ownership=e;this.messages=i;this.handoff=n;this.callbacks=r}async endCall(t){this.callbacks.cancelRefresh();try{await t.waitForFinalPlayback();if(s(this.runtime.state)===t)await this.stop({announce:!0,finishAcceptedWork:!0})}catch(e){if(this.runtime.state.type==="idle"){if(e instanceof l)this.runtime.context?.ui.notify(e.message,"warning");return}if(s(this.runtime.state)===t&&t.playbackSealed){this.runtime.context?.ui.notify(`Voice ended before speaker playback could be confirmed: ${e instanceof Error?e.message:String(e)}`,"error");try{await this.stop({announce:!0,finishAcceptedWork:!0})}catch(i){this.runtime.context?.ui.notify(`Voice ended with an error: ${i instanceof Error?i.message:String(i)}`,"warning")}return}if(s(this.runtime.state)===t&&t.isEndingCall)this.runtime.context?.ui.notify(`Could not finish ending the call: ${e instanceof Error?e.message:String(e)}. Use Stop to end it now.`,"error")}}async stop(t){this.handoff.cancelReservation();this.callbacks.cancelRefresh();this.runtime.startAbortController?.abort();this.runtime.startAbortController=void 0;this.runtime.startGeneration+=1;const e=this.runtime.startGeneration,i=this.callbacks.inputMuted(),n=t?.announce?this.runtime.announcedMode:void 0,r=s(this.runtime.state),o=t?.transferring?void 0:this.runtime.realtimePeerPlan;if(!t?.finishAcceptedWork)this.messages.cancelPendingDelegations();const a=t?.transferring?void 0:this.handoff.forwarded;if(a)this.handoff.detachForwarded();const u=this.ownership.hold(async()=>{await r?.close(t?.finishAcceptedWork)});this.runtime.state={type:"idle"};this.runtime.announcedMode=void 0;this.runtime.config=void 0;this.runtime.realtimePeerPlan=void 0;this.runtime.voiceCallContext=void 0;this.runtime.voiceStatus="";this.runtime.inputTooQuiet=!1;this.runtime.context?.ui.setStatus(c,void 0);try{await Promise.all([u,this.ownership.hold(async()=>{await a?.stop()})])}finally{try{o?.onStopped?.();await this.messages.waitForDelegations()}finally{if(i)this.callbacks.notifyMute(!1);if(this.runtime.startGeneration===e)this.messages.voiceStopped(n)}}}async finishDictation(t){this.runtime.startGeneration+=1;const e=this.runtime.state.type==="dictation"?this.runtime.state.session:this.runtime.state.type==="connecting"&&this.runtime.state.mode==="dictation"&&this.runtime.state.phase==="starting"?this.runtime.state.session:void 0;if(!e){await this.stop(t);return}await this.ownership.hold(()=>e.finish());if(s(this.runtime.state)!==e)return;const i=t?.announce?this.runtime.announcedMode:void 0;this.runtime.state={type:"idle"};this.runtime.announcedMode=void 0;this.runtime.config=void 0;this.runtime.realtimePeerPlan=void 0;this.runtime.voiceStatus="";this.runtime.inputTooQuiet=!1;this.runtime.context?.ui.setStatus(c,void 0);this.messages.voiceStopped(i)}fail(t,e){this.callbacks.cancelRefresh();if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")return;this.runtime.startAbortController?.abort();this.runtime.startAbortController=void 0;const i=m(this.runtime.state),n=this.runtime.config?f(t,i,this.runtime.config):t.message,r=++this.runtime.startGeneration,o=this.runtime.announcedMode,a=this.callbacks.inputMuted(),u=s(this.runtime.state);this.messages.cancelPendingDelegations();if(e)d(this.runtime,e,t,!1);const h=this.ownership.hold(async()=>{await u?.close()});this.runtime.state={type:"failed",message:n};this.runtime.announcedMode=void 0;this.runtime.config=void 0;this.runtime.realtimePeerPlan=void 0;this.runtime.voiceCallContext=void 0;this.runtime.voiceStatus="";this.runtime.inputTooQuiet=!1;this.runtime.context?.ui.setStatus(c,void 0);this.runtime.context?.ui.notify(n,"error");if(a)this.callbacks.notifyMute(!1);(async()=>{await Promise.allSettled([h]);await Promise.allSettled([this.messages.waitForDelegations()]);if(this.runtime.startGeneration===r&&this.runtime.state.type==="failed"&&this.runtime.state.message===n)this.messages.voiceStopped(o)})()}}
+\ No newline at end of file
++import { markRealtimePeerInactive } from "./reconnect.js";
++import { currentVoiceSession, VOICE_STATUS_KEY, voiceModeForState, } from "./support.js";
++import { ApiLiveFinalizationError } from "../conversation/api-live-close.js";
++import { formatVoiceAudioError } from "../setup.js";
++/** Serial resource ownership stays in ActiveVoiceGuard; this owner closes each mode and publishes its terminal state. */
++export class ControllerLifecycle {
++    runtime;
++    ownership;
++    messages;
++    handoff;
++    callbacks;
++    constructor(runtime, ownership, messages, handoff, callbacks) {
++        this.runtime = runtime;
++        this.ownership = ownership;
++        this.messages = messages;
++        this.handoff = handoff;
++        this.callbacks = callbacks;
++    }
++    async endCall(session) {
++        this.callbacks.cancelRefresh();
++        try {
++            await session.waitForFinalPlayback();
++            if (currentVoiceSession(this.runtime.state) === session)
++                await this.stop({ announce: true, finishAcceptedWork: true });
++        }
++        catch (error) {
++            if (this.runtime.state.type === "idle") {
++                if (error instanceof ApiLiveFinalizationError)
++                    this.runtime.context?.ui.notify(error.message, "warning");
++                return;
++            }
++            if (currentVoiceSession(this.runtime.state) === session &&
++                session.playbackSealed) {
++                this.runtime.context?.ui.notify(`Voice ended before speaker playback could be confirmed: ${error instanceof Error ? error.message : String(error)}`, "error");
++                try {
++                    await this.stop({ announce: true, finishAcceptedWork: true });
++                }
++                catch (stopError) {
++                    this.runtime.context?.ui.notify(`Voice ended with an error: ${stopError instanceof Error ? stopError.message : String(stopError)}`, "warning");
++                }
++                return;
++            }
++            if (currentVoiceSession(this.runtime.state) === session &&
++                session.isEndingCall)
++                this.runtime.context?.ui.notify(`Could not finish ending the call: ${error instanceof Error ? error.message : String(error)}. Use Stop to end it now.`, "error");
++        }
++    }
++    async stop(options) {
++        this.handoff.cancelReservation();
++        this.callbacks.cancelRefresh();
++        this.runtime.startAbortController?.abort();
++        this.runtime.startAbortController = undefined;
++        this.runtime.startGeneration += 1;
++        const stopGeneration = this.runtime.startGeneration;
++        const wasMuted = this.callbacks.inputMuted();
++        const endedMode = options?.announce
++            ? this.runtime.announcedMode
++            : undefined;
++        const session = currentVoiceSession(this.runtime.state);
++        const stoppedPlan = options?.transferring
++            ? undefined
++            : this.runtime.realtimePeerPlan;
++        if (!options?.finishAcceptedWork)
++            this.messages.cancelPendingDelegations();
++        const forwarded = options?.transferring
++            ? undefined
++            : this.handoff.forwarded;
++        if (forwarded) {
++            this.handoff.detachForwarded();
++        }
++        const closePromise = this.ownership.hold(async () => {
++            await session?.close(options?.finishAcceptedWork);
++        });
++        this.runtime.state = { type: "idle" };
++        this.runtime.announcedMode = undefined;
++        this.runtime.config = undefined;
++        this.runtime.realtimePeerPlan = undefined;
++        this.runtime.voiceCallContext = undefined;
++        this.runtime.voiceStatus = "";
++        this.runtime.inputTooQuiet = false;
++        this.runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
++        this.runtime.publishVoiceState?.();
++        try {
++            await Promise.all([
++                closePromise,
++                this.ownership.hold(async () => {
++                    await forwarded?.stop();
++                }),
++            ]);
++        }
++        finally {
++            try {
++                stoppedPlan?.onStopped?.();
++                await this.messages.waitForDelegations();
++            }
++            finally {
++                if (wasMuted)
++                    this.callbacks.notifyMute(false);
++                if (this.runtime.startGeneration === stopGeneration)
++                    this.messages.voiceStopped(endedMode);
++            }
++        }
++    }
++    async finishDictation(options) {
++        if (this.runtime.getDictationState?.() === "transcribing")
++            return;
++        this.runtime.startGeneration += 1;
++        const session = this.runtime.state.type === "dictation"
++            ? this.runtime.state.session
++            : this.runtime.state.type === "connecting" &&
++                this.runtime.state.mode === "dictation" &&
++                this.runtime.state.phase === "starting"
++                ? this.runtime.state.session
++                : undefined;
++        if (!session) {
++            await this.stop(options);
++            return;
++        }
++        this.runtime.voiceStatus = "transcribing…";
++        this.runtime.publishVoiceState?.();
++        await this.ownership.hold(() => session.finish());
++        if (currentVoiceSession(this.runtime.state) !== session)
++            return;
++        const endedMode = options?.announce
++            ? this.runtime.announcedMode
++            : undefined;
++        this.runtime.state = { type: "idle" };
++        this.runtime.announcedMode = undefined;
++        this.runtime.config = undefined;
++        this.runtime.realtimePeerPlan = undefined;
++        this.runtime.voiceStatus = "";
++        this.runtime.inputTooQuiet = false;
++        this.runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
++        this.runtime.publishVoiceState?.();
++        this.messages.voiceStopped(endedMode);
++    }
++    fail(error, failedSession) {
++        this.callbacks.cancelRefresh();
++        if (this.runtime.state.type === "idle" ||
++            this.runtime.state.type === "failed")
++            return;
++        this.runtime.startAbortController?.abort();
++        this.runtime.startAbortController = undefined;
++        const mode = voiceModeForState(this.runtime.state);
++        const message = this.runtime.config
++            ? formatVoiceAudioError(error, mode, this.runtime.config)
++            : error.message;
++        const failGeneration = ++this.runtime.startGeneration;
++        const endedMode = this.runtime.announcedMode;
++        const wasMuted = this.callbacks.inputMuted();
++        const session = currentVoiceSession(this.runtime.state);
++        this.messages.cancelPendingDelegations();
++        if (failedSession)
++            markRealtimePeerInactive(this.runtime, failedSession, error, false);
++        const closePromise = this.ownership.hold(async () => {
++            await session?.close();
++        });
++        this.runtime.state = { type: "failed", message };
++        this.runtime.announcedMode = undefined;
++        this.runtime.config = undefined;
++        this.runtime.realtimePeerPlan = undefined;
++        this.runtime.voiceCallContext = undefined;
++        this.runtime.voiceStatus = "";
++        this.runtime.inputTooQuiet = false;
++        this.runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
++        this.runtime.publishVoiceState?.();
++        this.runtime.context?.ui.notify(message, "error");
++        if (wasMuted)
++            this.callbacks.notifyMute(false);
++        void (async () => {
++            await Promise.allSettled([closePromise]);
++            await Promise.allSettled([this.messages.waitForDelegations()]);
++            if (this.runtime.startGeneration === failGeneration &&
++                this.runtime.state.type === "failed" &&
++                this.runtime.state.message === message)
++                this.messages.voiceStopped(endedMode);
++        })();
++    }
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts
+index 5589256..d55d2a7 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts
+@@ -18,6 +18,8 @@ export interface RealtimePeerPlan {
+     onStopped?(): void;
+ }
+ export interface VoiceControllerRuntime {
++    publishVoiceState?: () => void;
++    getDictationState?: () => string;
+     state: VoiceState;
+     alternateVoice?: boolean;
+     context?: ExtensionContext | undefined;
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js
+index 0e8498e..5fa1e6b 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js
+@@ -1 +1,294 @@
+-import{resolveRealtimeVoiceAuth as v}from"../realtime-auth.js";import{resolveCodexVoiceAuth as h}from"../auth.js";import{CANCELLED as P,interruptible as A}from"../cancellation.js";import{priorVoiceCallHistory as E}from"../call-context.js";import{buildRealtimeInitialItems as V}from"../context.js";import{startControllerConversation as w,startControllerDictation as I}from"./sessions.js";import{currentVoiceSession as u,VOICE_STATUS_KEY as T}from"./support.js";export async function prepareControllerRealtimeContext(e){let t;return{initialItems:await V({pi:e.pi,ctx:e.ctx,config:e.config,sourceLeafId:e.sourceLeafId,forceSummary:e.forceSummary,priorVoiceHistory:e.priorVoiceHistory,onSummarySelected:(c)=>{t=c},...e.signal?{signal:e.signal}:{},...e.onSummaryStatus?{onSummaryStatus:e.onSummaryStatus}:{}}),...t?{summary:t}:{}}}export async function startControllerMode(e){const{runtime:t,signal:i}=e;if(i?.aborted)return;const c=e.mode==="realtime"?e.prepareRealtimePrompt(e.ctx):void 0;if(e.mode==="realtime"&&c===void 0)return;if(!e.resume)if(t.state.type==="dictation")await e.finishCurrentDictation();else await e.stopCurrent();else if(t.state.type!=="reconnecting")return;if(i?.aborted)return;const a=new AbortController;t.startAbortController=a;const n=i?AbortSignal.any([i,a.signal]):a.signal,l=++t.startGeneration;t.context=e.ctx;t.config=e.config;t.alternateVoice=e.resume?t.alternateVoice??!1:e.alternateVoice??!1;t.realtimePeerPlan=e.mode==="realtime"?e.realtimePeerPlan:void 0;if(!e.resume||!e.preparedRealtimeContext)e.messages.setContext(e.ctx);const m=e.mode==="realtime"?e.preparedRealtimeContext?.refreshCursor??{sessionId:e.ctx.sessionManager.getSessionId(),through:e.ctx.sessionManager.getLeafId()}:void 0,r=e.resume&&!e.preparedRealtimeContext&&t.voiceCallContext?.sessionId===m?.sessionId?t.voiceCallContext:void 0,o=r??m;t.voiceCallContext=o;t.state=e.mode==="realtime"?{type:"connecting",mode:"realtime",phase:"authorizing"}:{type:"connecting",mode:"dictation",phase:"authorizing"};const C=(s)=>{if(l!==t.startGeneration||t.startAbortController!==a||t.state.type!=="connecting")return;e.onStatus(s);e.realtimePeerPlan?.onStatus?.(s)};C("connecting…");try{const s=r?E(r,e.ctx.sessionManager.getSessionId(),e.ctx.sessionManager.getBranch()):void 0,x=await A(Promise.all([e.mode==="realtime"?v(e.ctx,e.config,e.pi):h(e.ctx),e.mode==="realtime"?e.preparedRealtimeContext?Promise.resolve(e.preparedRealtimeContext):prepareControllerRealtimeContext({pi:e.pi,ctx:e.ctx,config:e.config,priorVoiceHistory:s,onSummaryStatus:(S)=>{C(S?"summarizing…":"connecting…")},signal:n}):Promise.resolve(void 0)]),n);if(x===P){g(t,l);return}const[y,d]=x;if(l!==t.startGeneration||t.state.type!=="connecting")return;if((e.preparedRealtimeContext?.refreshCursor||r)&&t.voiceCallContext!==o)throw Error("Conversation changed while reconnecting voice");if(e.mode==="dictation")await M(e,y);else await b(e,y,c,d?.initialItems,n);if(n.aborted){await u(t.state)?.close();g(t,l);return}const f=R(t);if(e.mode==="realtime"){if(f.type!=="conversation")return;if(m&&t.voiceCallContext===o&&d?.summary){t.voiceCallContext={...m,summary:d.summary};e.messages.contextSummary(d.summary)}if(t.announcedMode!==e.mode){t.announcedMode=e.mode;e.messages.modeStarted(e.mode)}return f.session}if(f.type!=="dictation")return;t.announcedMode=e.mode;e.messages.modeStarted(e.mode);return}catch(s){if(n.aborted){await u(t.state)?.close();g(t,l);return}if(l!==t.startGeneration)return;e.onError(s instanceof Error?s:Error(String(s)));return}}async function b(e,t,i,c,a){const{runtime:n}=e,l=n.state;if(l.type!=="connecting"||l.mode!=="realtime"||l.phase!=="authorizing")return;const m=e.realtimePeerPlan?.createPeer();await w({pi:e.pi,ctx:e.ctx,auth:t,config:n.alternateVoice?{...e.config,voice:{...e.config.voice,v3Voice:e.config.voice.v3AlternateVoice,realtimeVoice:e.config.voice.realtimeAlternateVoice}}:e.config,instructions:i,initialItems:c,inputMuted:e.inputMuted,greeting:e.resume?void 0:e.alternateVoice!==void 0?"handoff":c?.length?"contextual":"fresh",peer:m,signal:a,lifecycle:{stillAuthorizing:()=>n.state===l,onCreated:(r)=>{n.state={type:"connecting",mode:"realtime",phase:"starting",session:r}},isCurrent:(r)=>u(n.state)===r,onActive:(r)=>{n.state={type:"conversation",session:r};if(!e.ctx.isIdle())r.agentTurn.agentStarted();if(m)e.realtimePeerPlan?.onActive?.(r,m)},onError:(r,o)=>{if(u(n.state)===r)e.onError(o,r)},onDrop:(r,o)=>{if(u(n.state)===r)e.onDrop(r,o)},onStatus:e.onStatus,onEndCall:e.onEndCall,onTurn:(r,o)=>{e.messages.voiceTurn(o,r)},onEvent:(r)=>e.messages.realtimeEvent(r),onUserTranscript:(r)=>e.messages.userTranscript(r),onAudioDiagnostics:(r)=>e.messages.audioDiagnostics(r),onTranscriptTail:(r)=>e.messages.retainTranscriptTail(r)}})}async function M(e,t){const{runtime:i}=e,c=i.state;if(c.type!=="connecting"||c.mode!=="dictation"||c.phase!=="authorizing")return;await I({pi:e.pi,ctx:e.ctx,auth:t,config:e.config,lifecycle:{stillAuthorizing:()=>i.state===c,onCreated:(a)=>{i.state={type:"connecting",mode:"dictation",phase:"starting",session:a}},isCurrent:(a)=>u(i.state)===a,onActive:(a)=>{i.state={type:"dictation",session:a}},onError:(a,n)=>{if(u(i.state)===a)e.onError(n)},onStatus:e.onStatus,onTranscript:(a)=>i.context?.ui.pasteToEditor(a)}})}function g(e,t){if(t!==e.startGeneration)return;e.state={type:"idle"};e.config=void 0;e.realtimePeerPlan=void 0;e.voiceCallContext=void 0;e.voiceStatus="";e.inputTooQuiet=!1;e.context?.ui.setStatus(T,void 0)}function R(e){return e.state}
+\ No newline at end of file
++import { resolveRealtimeVoiceAuth } from "../realtime-auth.js";
++import { resolveCodexVoiceAuth } from "../auth.js";
++import { CANCELLED, interruptible } from "../cancellation.js";
++import { priorVoiceCallHistory, } from "../call-context.js";
++import { buildRealtimeInitialItems, } from "../context.js";
++import { startControllerConversation, startControllerDictation, } from "./sessions.js";
++import { currentVoiceSession, VOICE_STATUS_KEY, } from "./support.js";
++export async function prepareControllerRealtimeContext(options) {
++    let summary;
++    const initialItems = await buildRealtimeInitialItems({
++        pi: options.pi,
++        ctx: options.ctx,
++        config: options.config,
++        sourceLeafId: options.sourceLeafId,
++        forceSummary: options.forceSummary,
++        priorVoiceHistory: options.priorVoiceHistory,
++        onSummarySelected: (value) => {
++            summary = value;
++        },
++        ...(options.signal ? { signal: options.signal } : {}),
++        ...(options.onSummaryStatus
++            ? { onSummaryStatus: options.onSummaryStatus }
++            : {}),
++    });
++    return {
++        initialItems,
++        ...(summary ? { summary } : {}),
++    };
++}
++export async function startControllerMode(options) {
++    const { runtime, signal } = options;
++    if (signal?.aborted)
++        return;
++    const realtimePrompt = options.mode === "realtime"
++        ? options.prepareRealtimePrompt(options.ctx)
++        : undefined;
++    if (options.mode === "realtime" && realtimePrompt === undefined)
++        return;
++    if (!options.resume) {
++        if (runtime.state.type === "dictation")
++            await options.finishCurrentDictation();
++        else
++            await options.stopCurrent();
++    }
++    else if (runtime.state.type !== "reconnecting")
++        return;
++    if (signal?.aborted)
++        return;
++    const startAbortController = new AbortController();
++    runtime.startAbortController = startAbortController;
++    const startSignal = signal
++        ? AbortSignal.any([signal, startAbortController.signal])
++        : startAbortController.signal;
++    const startGeneration = ++runtime.startGeneration;
++    runtime.context = options.ctx;
++    runtime.config = options.config;
++    runtime.alternateVoice = options.resume
++        ? (runtime.alternateVoice ?? false)
++        : (options.alternateVoice ?? false);
++    runtime.realtimePeerPlan =
++        options.mode === "realtime" ? options.realtimePeerPlan : undefined;
++    // Only a prepared refresh preserves the existing call's queued Pi work.
++    if (!options.resume || !options.preparedRealtimeContext)
++        options.messages.setContext(options.ctx);
++    const voiceCursor = options.mode === "realtime"
++        ? (options.preparedRealtimeContext?.refreshCursor ?? {
++            sessionId: options.ctx.sessionManager.getSessionId(),
++            through: options.ctx.sessionManager.getLeafId(),
++        })
++        : undefined;
++    const droppedCall = options.resume &&
++        !options.preparedRealtimeContext &&
++        runtime.voiceCallContext?.sessionId === voiceCursor?.sessionId
++        ? runtime.voiceCallContext
++        : undefined;
++    const voiceScope = droppedCall ?? voiceCursor;
++    runtime.voiceCallContext = voiceScope;
++    runtime.state =
++        options.mode === "realtime"
++            ? { type: "connecting", mode: "realtime", phase: "authorizing" }
++            : { type: "connecting", mode: "dictation", phase: "authorizing" };
++    const setStartupStatus = (status) => {
++        if (startGeneration !== runtime.startGeneration ||
++            runtime.startAbortController !== startAbortController ||
++            runtime.state.type !== "connecting")
++            return;
++        options.onStatus(status);
++        options.realtimePeerPlan?.onStatus?.(status);
++    };
++    setStartupStatus("connecting…");
++    try {
++        const priorVoiceHistory = droppedCall
++            ? priorVoiceCallHistory(droppedCall, options.ctx.sessionManager.getSessionId(), options.ctx.sessionManager.getBranch())
++            : undefined;
++        const startup = await interruptible(Promise.all([
++            options.mode === "realtime"
++                ? resolveRealtimeVoiceAuth(options.ctx, options.config, options.pi)
++                : resolveCodexVoiceAuth(options.ctx),
++            options.mode === "realtime"
++                ? options.preparedRealtimeContext
++                    ? Promise.resolve(options.preparedRealtimeContext)
++                    : prepareControllerRealtimeContext({
++                        pi: options.pi,
++                        ctx: options.ctx,
++                        config: options.config,
++                        priorVoiceHistory,
++                        onSummaryStatus: (active) => {
++                            setStartupStatus(active ? "summarizing…" : "connecting…");
++                        },
++                        signal: startSignal,
++                    })
++                : Promise.resolve(undefined),
++        ]), startSignal);
++        if (startup === CANCELLED) {
++            cancelStart(runtime, startGeneration);
++            return;
++        }
++        const [auth, realtimeContext] = startup;
++        if (startGeneration !== runtime.startGeneration ||
++            runtime.state.type !== "connecting")
++            return;
++        if ((options.preparedRealtimeContext?.refreshCursor || droppedCall) &&
++            runtime.voiceCallContext !== voiceScope)
++            throw new Error("Conversation changed while reconnecting voice");
++        if (options.mode === "dictation")
++            await startDictation(options, auth);
++        else
++            await startConversation(options, auth, realtimePrompt, realtimeContext?.initialItems, startSignal);
++        if (startSignal.aborted) {
++            await currentVoiceSession(runtime.state)?.close();
++            cancelStart(runtime, startGeneration);
++            return;
++        }
++        const activeState = snapshotState(runtime);
++        if (options.mode === "realtime") {
++            if (activeState.type !== "conversation") {
++                return;
++            }
++            if (voiceCursor &&
++                runtime.voiceCallContext === voiceScope &&
++                realtimeContext?.summary) {
++                runtime.voiceCallContext = {
++                    ...voiceCursor,
++                    summary: realtimeContext.summary,
++                };
++                options.messages.contextSummary(realtimeContext.summary);
++            }
++            if (runtime.announcedMode !== options.mode) {
++                runtime.announcedMode = options.mode;
++                options.messages.modeStarted(options.mode);
++            }
++            return activeState.session;
++        }
++        if (activeState.type !== "dictation")
++            return;
++        runtime.announcedMode = options.mode;
++        options.messages.modeStarted(options.mode);
++        return undefined;
++    }
++    catch (error) {
++        if (startSignal.aborted) {
++            await currentVoiceSession(runtime.state)?.close();
++            cancelStart(runtime, startGeneration);
++            return;
++        }
++        if (startGeneration !== runtime.startGeneration)
++            return;
++        options.onError(error instanceof Error ? error : new Error(String(error)));
++        return undefined;
++    }
++}
++async function startConversation(options, auth, instructions, initialItems, signal) {
++    const { runtime } = options;
++    const connecting = runtime.state;
++    if (connecting.type !== "connecting" ||
++        connecting.mode !== "realtime" ||
++        connecting.phase !== "authorizing")
++        return;
++    const peer = options.realtimePeerPlan?.createPeer();
++    await startControllerConversation({
++        pi: options.pi,
++        ctx: options.ctx,
++        auth,
++        config: runtime.alternateVoice
++            ? {
++                ...options.config,
++                voice: {
++                    ...options.config.voice,
++                    v3Voice: options.config.voice.v3AlternateVoice,
++                    realtimeVoice: options.config.voice.realtimeAlternateVoice,
++                },
++            }
++            : options.config,
++        instructions,
++        initialItems,
++        inputMuted: options.inputMuted,
++        greeting: options.resume
++            ? undefined
++            : options.alternateVoice !== undefined
++                ? "handoff"
++                : initialItems?.length
++                    ? "contextual"
++                    : "fresh",
++        peer,
++        signal,
++        lifecycle: {
++            stillAuthorizing: () => runtime.state === connecting,
++            onCreated: (session) => {
++                runtime.state = {
++                    type: "connecting",
++                    mode: "realtime",
++                    phase: "starting",
++                    session,
++                };
++            },
++            isCurrent: (session) => currentVoiceSession(runtime.state) === session,
++            onActive: (session) => {
++                runtime.state = { type: "conversation", session };
++                // Startup is asynchronous. Sample current work, not the turn that
++                // was active before auth, context preparation, and peer setup.
++                if (!options.ctx.isIdle())
++                    session.agentTurn.agentStarted();
++                if (peer)
++                    options.realtimePeerPlan?.onActive?.(session, peer);
++            },
++            onError: (session, error) => {
++                if (currentVoiceSession(runtime.state) === session)
++                    options.onError(error, session);
++            },
++            onDrop: (session, error) => {
++                if (currentVoiceSession(runtime.state) === session)
++                    options.onDrop(session, error);
++            },
++            onStatus: options.onStatus,
++            onEndCall: options.onEndCall,
++            onTurn: (session, turn) => {
++                void options.messages.voiceTurn(turn, session);
++            },
++            onEvent: (event) => options.messages.realtimeEvent(event),
++            onUserTranscript: (transcript) => options.messages.userTranscript(transcript),
++            onAudioDiagnostics: (diagnostics) => options.messages.audioDiagnostics(diagnostics),
++            onTranscriptTail: (transcript) => options.messages.retainTranscriptTail(transcript),
++        },
++    });
++}
++async function startDictation(options, auth) {
++    const { runtime } = options;
++    const connecting = runtime.state;
++    if (connecting.type !== "connecting" ||
++        connecting.mode !== "dictation" ||
++        connecting.phase !== "authorizing")
++        return;
++    await startControllerDictation({
++        pi: options.pi,
++        ctx: options.ctx,
++        auth,
++        config: options.config,
++        lifecycle: {
++            stillAuthorizing: () => runtime.state === connecting,
++            onCreated: (session) => {
++                runtime.state = {
++                    type: "connecting",
++                    mode: "dictation",
++                    phase: "starting",
++                    session,
++                };
++            },
++            isCurrent: (session) => currentVoiceSession(runtime.state) === session,
++            onActive: (session) => {
++                runtime.state = { type: "dictation", session };
++            },
++            onError: (session, error) => {
++                if (currentVoiceSession(runtime.state) === session)
++                    options.onError(error);
++            },
++            onStatus: options.onStatus,
++            onTranscript: (transcript) => runtime.context?.ui.pasteToEditor(transcript),
++        },
++    });
++}
++function cancelStart(runtime, startGeneration) {
++    if (startGeneration !== runtime.startGeneration)
++        return;
++    runtime.state = { type: "idle" };
++    runtime.config = undefined;
++    runtime.realtimePeerPlan = undefined;
++    runtime.voiceCallContext = undefined;
++    runtime.voiceStatus = "";
++    runtime.inputTooQuiet = false;
++    runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
++}
++function snapshotState(runtime) {
++    return runtime.state;
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js
+index d40749d..9040650 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js
+@@ -1 +1,102 @@
+-import{renderVoiceStatus as n}from"./support.js";export class ControllerState{runtime;handoff;inputMuteListeners=new Set;activePrompts=new Map;constructor(t,e){this.runtime=t;this.handoff=e}notifyMute(t){for(const e of this.inputMuteListeners)e(t)}get activePrompt(){return Array.from(this.activePrompts.values()).at(-1)}resetPrompts(){this.activePrompts.clear()}setPrompt(t){if(!t.active){this.activePrompts.delete(t.id);return}if(this.activePrompts.get(t.id)===t.prompt)return;this.activePrompts.delete(t.id);this.activePrompts.set(t.id,t.prompt);if(this.runtime.state.type==="conversation")this.runtime.state.session.announcePrompt(t.prompt)}get status(){return this.handoff.forwarded&&(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")?"transferred":this.runtime.state.type}get active(){return Boolean(this.handoff.forwarded)||this.runtime.state.type!=="idle"&&this.runtime.state.type!=="failed"}get activeMode(){return this.runtime.announcedMode??(this.handoff.forwarded?"realtime":void 0)}get inputMuted(){return this.runtime.state.type==="conversation"&&this.runtime.state.session!==this.handoff.departing?this.runtime.state.session.microphoneMuted:this.handoff.forwarded?.inputMuted??!1}onInputMuteChange(t){this.inputMuteListeners.add(t);return()=>this.inputMuteListeners.delete(t)}setInputMuted(t){if((this.runtime.state.type!=="conversation"||this.runtime.state.session===this.handoff.departing)&&this.handoff.forwarded){this.handoff.forwarded.setInputMuted(t);return!0}if(this.runtime.state.type!=="conversation"||this.runtime.announcedMode!=="realtime")return!1;const e=this.runtime.state.session.microphoneMuted;this.runtime.state.session.setInputMuted(t);const i=this.runtime.state.session.microphoneMuted;if(e!==i){this.renderCurrentStatus();for(const s of this.inputMuteListeners)s(i)}return!0}setInputTooQuiet(t){const i=(this.runtime.state.type==="conversation"||this.runtime.state.type==="reconnecting"||this.runtime.state.type==="connecting")&&t;if(this.runtime.inputTooQuiet===i)return;this.runtime.inputTooQuiet=i;this.renderCurrentStatus()}renderStatus(t){this.runtime.voiceStatus=t;this.renderCurrentStatus()}renderCurrentStatus(){n(this.runtime.context,this.runtime.voiceStatus,this.inputMuted,this.runtime.inputTooQuiet)}}
+\ No newline at end of file
++import { VOICE_STATUS_KEY, renderVoiceStatus } from "./support.js";
++/** Owns observable controller presentation: mute subscriptions, level hint and active prompts. */
++export class ControllerState {
++    runtime;
++    handoff;
++    inputMuteListeners = new Set();
++    activePrompts = new Map();
++    constructor(runtime, handoff) {
++        this.runtime = runtime;
++        this.handoff = handoff;
++    }
++    notifyMute(muted) {
++        for (const listener of this.inputMuteListeners)
++            listener(muted);
++    }
++    get activePrompt() {
++        return Array.from(this.activePrompts.values()).at(-1);
++    }
++    resetPrompts() {
++        this.activePrompts.clear();
++    }
++    setPrompt(report) {
++        if (!report.active) {
++            this.activePrompts.delete(report.id);
++            return;
++        }
++        if (this.activePrompts.get(report.id) === report.prompt)
++            return;
++        this.activePrompts.delete(report.id);
++        this.activePrompts.set(report.id, report.prompt);
++        if (this.runtime.state.type === "conversation")
++            this.runtime.state.session.announcePrompt(report.prompt);
++    }
++    get status() {
++        return this.handoff.forwarded &&
++            (this.runtime.state.type === "idle" ||
++                this.runtime.state.type === "failed")
++            ? "transferred"
++            : this.runtime.state.type;
++    }
++    get active() {
++        return (Boolean(this.handoff.forwarded) ||
++            (this.runtime.state.type !== "idle" &&
++                this.runtime.state.type !== "failed"));
++    }
++    get activeMode() {
++        return (this.runtime.announcedMode ??
++            (this.handoff.forwarded ? "realtime" : undefined));
++    }
++    get inputMuted() {
++        return this.runtime.state.type === "conversation" &&
++            this.runtime.state.session !== this.handoff.departing
++            ? this.runtime.state.session.microphoneMuted
++            : (this.handoff.forwarded?.inputMuted ?? false);
++    }
++    onInputMuteChange(listener) {
++        this.inputMuteListeners.add(listener);
++        return () => this.inputMuteListeners.delete(listener);
++    }
++    setInputMuted(muted) {
++        if ((this.runtime.state.type !== "conversation" ||
++            this.runtime.state.session === this.handoff.departing) &&
++            this.handoff.forwarded) {
++            this.handoff.forwarded.setInputMuted(muted);
++            return true;
++        }
++        if (this.runtime.state.type !== "conversation" ||
++            this.runtime.announcedMode !== "realtime")
++            return false;
++        const previous = this.runtime.state.session.microphoneMuted;
++        this.runtime.state.session.setInputMuted(muted);
++        const current = this.runtime.state.session.microphoneMuted;
++        if (previous !== current) {
++            this.renderCurrentStatus();
++            for (const listener of this.inputMuteListeners)
++                listener(current);
++        }
++        return true;
++    }
++    setInputTooQuiet(inputTooQuiet) {
++        const receivesInput = this.runtime.state.type === "conversation" ||
++            this.runtime.state.type === "reconnecting" ||
++            this.runtime.state.type === "connecting";
++        const next = receivesInput && inputTooQuiet;
++        if (this.runtime.inputTooQuiet === next)
++            return;
++        this.runtime.inputTooQuiet = next;
++        this.renderCurrentStatus();
++    }
++    renderStatus(status) {
++        this.runtime.voiceStatus = status;
++        this.renderCurrentStatus();
++    }
++    renderCurrentStatus() {
++        this.runtime.publishVoiceState?.();
++        if (["connecting", "listening", "transcribing"].includes(this.runtime.getDictationState?.() ?? "")) {
++            this.runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
++            return;
++        }
++        renderVoiceStatus(this.runtime.context, this.runtime.voiceStatus, this.inputMuted, this.runtime.inputTooQuiet);
++    }
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js
+index 5781d74..ff6dbd9 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js
++++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js
+@@ -1 +1,267 @@
+-import{registerContextWindowPreparation as w}from"../../shared/pcc-bridges.js";import{resolveVoiceHelperBinary as y}from"./binary.js";import{toOpenAIProviderConfig as v}from"./config-adapter.js";import{CodexVoiceController as C}from"./controller.js";import{admitCustomTurn as M}from"./custom-turn-admission.js";import{OpenAIVoiceHandoffController as S}from"./handoff.js";import{createOpenAILanBridge as b}from"./lan-bridge.js";import{buildVoiceSetupInstructions as V}from"./setup.js";import{codexVoiceSetupMessage as A}from"./ui.js";const I=new Set(["session_info_changed","message_start","message_update","message_end","input","agent_start","agent_settled","agent_end","ui_prompt_start","ui_prompt_end","tool_execution_start","tool_execution_update","tool_execution_end","session_compact","turn_start","turn_end"]);function E(o){return o&&typeof o==="object"?o:{}}export function createOpenAIVoiceRuntime(o){const{pi:c}=o,s=(e)=>v(o.getEffectiveConfig(e)),t=new C(c),r=new S({pi:c,voice:t,lanVoice:o.lan,getConfig:()=>s(),getContext:()=>o.getContext()}),h=b({pi:c,voice:t,getConfig:s}),_=w(c,async(e)=>{t.announceContextTransition("rollover");await t.refreshRealtimeContext(e,s(e),{sourceLeafId:e.sessionManager.getLeafId()??void 0})}),p=async(e,n,u,a)=>{const i=s(e);if(!u&&i.voice.audioSetupCompleted)return!1;if(a==="realtime"&&t.prepareRealtimePrompt(e)===void 0)return!0;if(!e.isIdle()){e.ui.notify("Wait for the current turn before setting up OpenAI voice.","info");return!0}const g=M(c,e);if(g)await g;c.sendMessage(A(V({config:i,configPath:o.getConfigPath(),helperPath:y(i.tools.customRustBinariesDir),retryCommand:n})),{triggerTurn:!0});return!0},d=async(e,n)=>{if(t.activeMode===e)return;if(await p(n,e==="dictation"?"/live-voice dictate":"/live-voice local",!1,e))return;await t.start(n,s(n),e)},f=async()=>{if(t.activeMode==="dictation")await t.finishDictation({announce:!0});else await t.stop({announce:!0})},l=async(e,n)=>{if(t.activeMode===e)await f();else await d(e,n)},m=(e)=>{const n=!t.inputMuted;if(!t.setInputMuted(n)){e.ui.notify("Start realtime voice before muting the microphone","info");return}e.ui.notify(`Realtime microphone ${n?"muted":"unmuted"}`,"info")};return{provider:"openai",audioTransport:"webrtc",createLanBridge(){return h},async handleLocal(e){if(e.mode!=="tui"){e.ui.notify("Voice requires interactive TUI mode","error");return}await d("realtime",e)},async handleDictate(e){if(e.mode!=="tui"){e.ui.notify("Voice requires interactive TUI mode","error");return}await l("dictation",e)},async handleCancel(e){if(t.activeMode==="dictation"){await t.stop({announce:!0});e.ui.notify("Dictation cancelled","info");return}e.ui.notify("No dictation is active","info")},handleMute(e){m(e)},async handleStop(e){if(t.active){await f();return}e.ui.notify("Voice is already stopped.","info")},async handleSetup(e){await p(e,"/live-voice local",!0)},async handleShortcut(e,n){switch(e){case"voice":await l("realtime",n);return;case"dictate-toggle":await l("dictation",n);return;case"dictate-start":await d("dictation",n);return;case"dictate-finish":await f();return;case"mute":m(n);return}},handlePromptAnnouncement(e){t.setPrompt(e)},async handlePiEvent(e,n,u){const a=E(n);switch(e){case"session_start":r.reset();t.resetContextAnnouncements();t.resetSessionContext();return;case"session_tree":t.resetVoiceBranch(u);return;case"session_shutdown":r.reset();await t.stop({announce:!0});return;case"session_before_compact":{const i=a.reason;if(i==="threshold"||i==="overflow")t.announceContextTransition(i);return}case"session_compact":t.resetContextAnnouncements();r.publishEvent(e,n);await t.refreshRealtimeContext(u,s(u));return;case"message_start":{const i=a.message;if(i?.role==="user"||i?.role==="custom")t.piUserMessage(i);r.publishEvent(e,n);return}case"message_update":{const i=a.assistantMessageEvent;if(i)t.streamUpdate(i);r.publishEvent(e,n);return}case"message_end":{const i=a.message;if(i?.role==="assistant")t.finishAgentMessage(i,s(u).voice.forwardReasoningSummaries);r.publishEvent(e,n);return}case"input":{if(a.source!=="extension")t.piInput(a.text,a.streamingBehavior);r.publishEvent(e,n);return}case"agent_start":t.agentStarted();r.publishEvent(e,n);return;case"agent_settled":t.settleTurn();r.notifyAgentSettled();r.publishEvent(e,n);return;default:if(I.has(e))r.publishEvent(e,n);return}},handoffStatus(){return r.status()},handoffDepart(e){return r.depart(e)},handoffArrive(e,n){return r.arrive(e,n)},isBusy(){return t.active||r.status().busy},isActive(){return t.active},formatStatus(e){const n=o.lan.status();return`Voice (OpenAI): model ${e.openai.model}, voice ${e.openai.v3Voice}, dictation ${e.shortcuts.dictationMode}, server ${n.running?n.urls.join(", "):"off"}`},async dispose(){_();r.reset();try{await t.stop({announce:!0})}finally{t.dispose()}}}}
+\ No newline at end of file
++import { registerContextWindowPreparation } from "../../shared/pcc-bridges.js";
++import { resolveVoiceHelperBinary } from "./binary.js";
++import { toOpenAIProviderConfig } from "./config-adapter.js";
++import { CodexVoiceController } from "./controller.js";
++import { admitCustomTurn } from "./custom-turn-admission.js";
++import { OpenAIVoiceHandoffController } from "./handoff.js";
++import { createOpenAILanBridge } from "./lan-bridge.js";
++import { buildVoiceSetupInstructions } from "./setup.js";
++import { codexVoiceSetupMessage } from "./ui.js";
++const HANDOFF_EVENTS = new Set([
++    "session_info_changed",
++    "message_start",
++    "message_update",
++    "message_end",
++    "input",
++    "agent_start",
++    "agent_settled",
++    "agent_end",
++    "ui_prompt_start",
++    "ui_prompt_end",
++    "tool_execution_start",
++    "tool_execution_update",
++    "tool_execution_end",
++    "session_compact",
++    "turn_start",
++    "turn_end",
++]);
++function asRecord(value) {
++    return value && typeof value === "object"
++        ? value
++        : {};
++}
++export function createOpenAIVoiceRuntime(deps) {
++    const { pi } = deps;
++    const getProviderConfig = (ctx) => toOpenAIProviderConfig(deps.getEffectiveConfig(ctx));
++    const voice = new CodexVoiceController(pi);
++    const handoff = new OpenAIVoiceHandoffController({
++        pi,
++        voice,
++        lanVoice: deps.lan,
++        getConfig: () => getProviderConfig(),
++        getContext: () => deps.getContext(),
++    });
++    const lanBridge = createOpenAILanBridge({
++        pi,
++        voice,
++        getConfig: getProviderConfig,
++    });
++    const unregisterWindowPrep = registerContextWindowPreparation(pi, async (ctx) => {
++        voice.announceContextTransition("rollover");
++        await voice.refreshRealtimeContext(ctx, getProviderConfig(ctx), {
++            sourceLeafId: ctx.sessionManager.getLeafId() ?? undefined,
++        });
++    });
++    const requestSetup = async (ctx, retryCommand, force, mode) => {
++        const config = getProviderConfig(ctx);
++        if (!force && config.voice.audioSetupCompleted)
++            return false;
++        if (mode === "realtime" && voice.prepareRealtimePrompt(ctx) === undefined)
++            return true;
++        if (!ctx.isIdle()) {
++            ctx.ui.notify("Wait for the current turn before setting up OpenAI voice.", "info");
++            return true;
++        }
++        const admission = admitCustomTurn(pi, ctx);
++        if (admission)
++            await admission;
++        pi.sendMessage(codexVoiceSetupMessage(buildVoiceSetupInstructions({
++            config,
++            configPath: deps.getConfigPath(),
++            helperPath: resolveVoiceHelperBinary(config.tools.customRustBinariesDir),
++            retryCommand,
++        })), { triggerTurn: true });
++        return true;
++    };
++    const startMode = async (mode, ctx) => {
++        if (voice.activeMode === mode)
++            return;
++        const retryCommand = mode === "dictation" ? "/live-voice dictate" : "/live-voice local";
++        if (await requestSetup(ctx, retryCommand, false, mode))
++            return;
++        await voice.start(ctx, getProviderConfig(ctx), mode);
++    };
++    const stopVoice = async () => {
++        if (voice.activeMode === "dictation")
++            await voice.finishDictation({ announce: true });
++        else
++            await voice.stop({ announce: true });
++    };
++    const toggleMode = async (mode, ctx) => {
++        if (voice.activeMode === mode)
++            await stopVoice();
++        else
++            await startMode(mode, ctx);
++    };
++    const toggleMute = (ctx) => {
++        const muted = !voice.inputMuted;
++        if (!voice.setInputMuted(muted)) {
++            ctx.ui.notify("Start realtime voice before muting the microphone", "info");
++            return;
++        }
++        ctx.ui.notify(`Realtime microphone ${muted ? "muted" : "unmuted"}`, "info");
++    };
++    return {
++        provider: "openai",
++        voiceControls: voice,
++        audioTransport: "webrtc",
++        createLanBridge() {
++            return lanBridge;
++        },
++        async handleLocal(ctx) {
++            if (ctx.mode !== "tui") {
++                ctx.ui.notify("Voice requires interactive TUI mode", "error");
++                return;
++            }
++            await startMode("realtime", ctx);
++        },
++        async handleDictate(ctx) {
++            if (ctx.mode !== "tui") {
++                ctx.ui.notify("Voice requires interactive TUI mode", "error");
++                return;
++            }
++            await toggleMode("dictation", ctx);
++        },
++        async handleCancel(ctx) {
++            if (voice.activeMode === "dictation") {
++                await voice.stop({ announce: true });
++                ctx.ui.notify("Dictation cancelled", "info");
++                return;
++            }
++            ctx.ui.notify("No dictation is active", "info");
++        },
++        handleMute(ctx) {
++            toggleMute(ctx);
++        },
++        async handleStop(ctx) {
++            if (voice.active) {
++                await stopVoice();
++                return;
++            }
++            ctx.ui.notify("Voice is already stopped.", "info");
++        },
++        async handleSetup(ctx) {
++            await requestSetup(ctx, "/live-voice local", true);
++        },
++        async handleShortcut(action, ctx) {
++            switch (action) {
++                case "voice":
++                    await toggleMode("realtime", ctx);
++                    return;
++                case "dictate-toggle":
++                    await toggleMode("dictation", ctx);
++                    return;
++                case "dictate-start":
++                    await startMode("dictation", ctx);
++                    return;
++                case "dictate-finish":
++                    await stopVoice();
++                    return;
++                case "mute":
++                    toggleMute(ctx);
++                    return;
++            }
++        },
++        handlePromptAnnouncement(report) {
++            voice.setPrompt(report);
++        },
++        async handlePiEvent(eventName, event, ctx) {
++            const record = asRecord(event);
++            switch (eventName) {
++                case "session_start":
++                    handoff.reset();
++                    voice.resetContextAnnouncements();
++                    voice.resetSessionContext();
++                    return;
++                case "session_tree":
++                    voice.resetVoiceBranch(ctx);
++                    return;
++                case "session_shutdown":
++                    handoff.reset();
++                    await voice.stop({ announce: true });
++                    return;
++                case "session_before_compact": {
++                    const reason = record["reason"];
++                    if (reason === "threshold" || reason === "overflow")
++                        voice.announceContextTransition(reason);
++                    return;
++                }
++                case "session_compact":
++                    voice.resetContextAnnouncements();
++                    handoff.publishEvent(eventName, event);
++                    await voice.refreshRealtimeContext(ctx, getProviderConfig(ctx));
++                    return;
++                case "message_start": {
++                    const message = record["message"];
++                    if (message?.role === "user" || message?.role === "custom")
++                        voice.piUserMessage(message);
++                    handoff.publishEvent(eventName, event);
++                    return;
++                }
++                case "message_update": {
++                    const update = record["assistantMessageEvent"];
++                    if (update)
++                        voice.streamUpdate(update);
++                    handoff.publishEvent(eventName, event);
++                    return;
++                }
++                case "message_end": {
++                    const message = record["message"];
++                    if (message?.role === "assistant") {
++                        voice.finishAgentMessage(message, getProviderConfig(ctx).voice.forwardReasoningSummaries);
++                    }
++                    handoff.publishEvent(eventName, event);
++                    return;
++                }
++                case "input": {
++                    if (record["source"] !== "extension")
++                        voice.piInput(record["text"], record["streamingBehavior"]);
++                    handoff.publishEvent(eventName, event);
++                    return;
++                }
++                case "agent_start":
++                    voice.agentStarted();
++                    handoff.publishEvent(eventName, event);
++                    return;
++                case "agent_settled":
++                    voice.settleTurn();
++                    handoff.notifyAgentSettled();
++                    handoff.publishEvent(eventName, event);
++                    return;
++                default:
++                    if (HANDOFF_EVENTS.has(eventName))
++                        handoff.publishEvent(eventName, event);
++                    return;
++            }
++        },
++        handoffStatus() {
++            return handoff.status();
++        },
++        handoffDepart(channel) {
++            return handoff.depart(channel);
++        },
++        handoffArrive(channel, continuity) {
++            return handoff.arrive(channel, continuity);
++        },
++        isBusy() {
++            return voice.active || handoff.status().busy;
++        },
++        isActive() {
++            return voice.active;
++        },
++        formatStatus(config) {
++            const server = deps.lan.status();
++            return `Voice (OpenAI): model ${config.openai.model}, voice ${config.openai.v3Voice}, dictation ${config.shortcuts.dictationMode}, server ${server.running ? server.urls.join(", ") : "off"}`;
++        },
++        async dispose() {
++            unregisterWindowPrep();
++            handoff.reset();
++            try {
++                await voice.stop({ announce: true });
++            }
++            finally {
++                voice.dispose();
++            }
++        },
++    };
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/register.js b/node_modules/@howaboua/pi-live-voice/src/register.js
+index d50987c..53195fa 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/register.js
++++ b/node_modules/@howaboua/pi-live-voice/src/register.js
+@@ -1,2 +1,269 @@
+-import{CONFIG_DIR_NAME as E,getAgentDir as A}from"@earendil-works/pi-coding-agent";import{registerVoiceCommands as b}from"./commands.js";import{getVoiceConfigPath as L,readEffectiveVoiceConfig as R,readVoiceConfig as v,writeVoiceConfig as G}from"./config/store.js";import{filterVoiceContextMessages as D}from"./context-filter.js";import{registerVoiceHandoff as I}from"./handoff-registration.js";import{createLazyVoiceLanController as M}from"./lan/lazy-controller.js";import{registerVoiceLanService as S}from"./lan-service.js";import{LazyVoiceRuntime as T}from"./lazy-runtime.js";import{LocalNativeAudio as B}from"./native-audio/local.js";import{registerNativeAudio as N}from"./native-audio/submission.js";import{parseRealtimeVoicePrompt as j,REALTIME_VOICE_PROMPT_CHANNEL as k}from"./realtime-voice.js";import{VoiceRemoteApps as z}from"./remote-app.js";import{registerVoiceRenderers as H}from"./renderers.js";import{registerVoiceShortcuts as O}from"./shortcuts.js";export function registerVoiceExtension(o){H(o);const l=()=>L(A());let i=v(l()),c;const f=N(o,()=>i.nativeAudio.retentionDays),_=()=>{i=v(l());return i},g=(e=c)=>{const t=l();i=v(t);if(!e)return i;return R({globalConfigPath:t,cwd:e.cwd,projectTrusted:e.isProjectTrusted(),projectDirName:E})},h=(e)=>{const t=G(e,l());if(t.ok){const r=e.nativeAudio.retentionDays!==i.nativeAudio.retentionDays;i=e;if(r&&c)f.cleanup(c)}return t},p=new z(o),w=(e,t)=>{f.assertSubmission(e,t);o.sendUserMessage(e,t.isIdle()?void 0:{deliverAs:"steer"})},d=M(()=>({pi:o,agentDir:A(),configPath:l(),remoteApps:p,getGlobalConfig:_,getEffectiveConfig:g,writeGlobalConfig:h,onConfigChanged:(e)=>{i=e},isAnyVoiceActive:()=>s.isAnyVoiceActive(),getActiveVoiceProvider:()=>{if(s.nativeAudio.active)return i.provider;const e=s.current();return e&&(e.isActive()||e.isBusy())?e.provider:void 0},getProviderBridge:async(e)=>{return(await s.getRuntime(e)).createLanBridge()},getProviderBridgeIfLoaded:(e)=>{const t=s.current();return t?.provider===e?t.createLanBridge():void 0},sendUserMessage:w}),()=>g().provider),s=new T({pi:o,getGlobalConfig:_,getEffectiveConfig:g,writeGlobalConfig:h,getConfigPath:l,getContext:()=>c,remoteApps:p,lan:d},new B(g,w),(e)=>{i=e;if(!d.isAudioBusy())d.setTargetProvider(e.provider)});S(o,async(e)=>{c=e;const t=await d.setEnabled(!0,e);return{running:t.running,urls:t.urls}});const P=o.events.on(k,(e)=>{const t=j(e);if(!t)return;s.current()?.handlePromptAnnouncement(t)}),C=(e)=>{c=e},y=()=>i,V=I(o,s,()=>g().provider),m=O(o,{getCachedConfig:y,getEffectiveConfig:g,setContext:C,lazyRuntime:s,lanProxy:d});b(o,{getCachedConfig:y,refreshGlobalConfig:_,getEffectiveConfig:g,saveGlobalConfig:h,setContext:C,lazyRuntime:s,lanProxy:d});o.on("context",async(e)=>({messages:D(e.messages)}));o.on("session_start",async(e,t)=>{c=t;_();m.attach(t);await d.stop(t);await f.cleanup(t);const r=s.current();if(!r)return;await r.handlePiEvent("session_start",e,t)});o.on("session_shutdown",async(e,t)=>{c=t;P();f.unregister();V();p.dispose();const r=[];try{await m.dispose()}catch(a){r.push(a)}try{await d.dispose()}catch(a){r.push(a)}const u=s.current();try{if(u)await u.handlePiEvent("session_shutdown",e,t)}catch(a){r.push(a)}try{await s.dispose()}catch(a){r.push(a)}finally{c=void 0}if(r.length===1)throw r[0];if(r.length>1)throw AggregateError(r,"Voice shutdown failed")});const n=async(e,t,r)=>{c=r;d.forwardPiEvent(e,t,r);const u=s.current();if(!u)return;await u.handlePiEvent(e,t,r)};o.on("session_tree",(e,t)=>n("session_tree",e,t));o.on("session_info_changed",(e,t)=>n("session_info_changed",e,t));o.on("session_before_compact",(e,t)=>n("session_before_compact",e,t));o.on("session_compact",(e,t)=>n("session_compact",e,t));o.on("input",async(e,t)=>{try{f.assertSubmission(e.text,t)}catch(r){const u=e.source==="interactive"&&t.hasUI;if(u){const a=t.ui.getEditorText();if(a!==e.text)t.ui.setEditorText(a?`${e.text}
+-${a}`:e.text)}t.ui.notify((r instanceof Error?r.message:String(r))+(u&&m.clipsShortcut?` Manage clips with ${m.clipsShortcut}.`:""),"error");return{action:"handled"}}await n("input",e,t)});o.on("agent_start",(e,t)=>n("agent_start",e,t));o.on("agent_end",(e,t)=>n("agent_end",e,t));o.on("agent_settled",(e,t)=>n("agent_settled",e,t));o.on("turn_start",(e,t)=>n("turn_start",e,t));o.on("turn_end",(e,t)=>n("turn_end",e,t));o.on("message_start",(e,t)=>n("message_start",e,t));o.on("message_update",(e,t)=>n("message_update",e,t));o.on("message_end",(e,t)=>n("message_end",e,t));o.on("tool_call",(e,t)=>n("tool_call",e,t));o.on("tool_result",(e,t)=>n("tool_result",e,t));o.on("tool_execution_start",(e,t)=>n("tool_execution_start",e,t));o.on("tool_execution_update",(e,t)=>n("tool_execution_update",e,t));o.on("tool_execution_end",(e,t)=>n("tool_execution_end",e,t));o.on("model_select",(e,t)=>n("model_select",e,t));o.on("thinking_level_select",(e,t)=>n("thinking_level_select",e,t));o.on("ui_prompt_start",(e,t)=>n("ui_prompt_start",e,t));o.on("ui_prompt_end",(e,t)=>n("ui_prompt_end",e,t))}
+\ No newline at end of file
++import { registerDictationButton } from "./dictation-button.js";
++import { CONFIG_DIR_NAME, getAgentDir, } from "@earendil-works/pi-coding-agent";
++import { registerVoiceCommands } from "./commands.js";
++import { getVoiceConfigPath, readEffectiveVoiceConfig, readVoiceConfig, writeVoiceConfig, } from "./config/store.js";
++import { filterVoiceContextMessages } from "./context-filter.js";
++import { registerVoiceHandoff } from "./handoff-registration.js";
++import { createLazyVoiceLanController } from "./lan/lazy-controller.js";
++import { registerVoiceLanService } from "./lan-service.js";
++import { LazyVoiceRuntime } from "./lazy-runtime.js";
++import { LocalNativeAudio } from "./native-audio/local.js";
++import { registerNativeAudio } from "./native-audio/submission.js";
++import { parseRealtimeVoicePrompt, REALTIME_VOICE_PROMPT_CHANNEL, } from "./realtime-voice.js";
++import { VoiceRemoteApps } from "./remote-app.js";
++import { registerVoiceRenderers } from "./renderers.js";
++import { registerVoiceShortcuts } from "./shortcuts.js";
++export function registerVoiceExtension(pi) {
++    registerVoiceRenderers(pi);
++    const getConfigPath = () => getVoiceConfigPath(getAgentDir());
++    let cachedGlobalConfig = readVoiceConfig(getConfigPath());
++    let currentContext;
++    const audio = registerNativeAudio(pi, () => cachedGlobalConfig.nativeAudio.retentionDays);
++    const refreshGlobalConfig = () => {
++        cachedGlobalConfig = readVoiceConfig(getConfigPath());
++        return cachedGlobalConfig;
++    };
++    const getEffectiveConfig = (ctx = currentContext) => {
++        const configPath = getConfigPath();
++        cachedGlobalConfig = readVoiceConfig(configPath);
++        if (!ctx)
++            return cachedGlobalConfig;
++        return readEffectiveVoiceConfig({
++            globalConfigPath: configPath,
++            cwd: ctx.cwd,
++            projectTrusted: ctx.isProjectTrusted(),
++            projectDirName: CONFIG_DIR_NAME,
++        });
++    };
++    const saveGlobalConfig = (next) => {
++        const result = writeVoiceConfig(next, getConfigPath());
++        if (result.ok) {
++            const changed = next.nativeAudio.retentionDays !==
++                cachedGlobalConfig.nativeAudio.retentionDays;
++            cachedGlobalConfig = next;
++            if (changed && currentContext)
++                void audio.cleanup(currentContext);
++        }
++        return result;
++    };
++    const remoteApps = new VoiceRemoteApps(pi);
++    const sendUserMessage = (text, ctx) => {
++        audio.assertSubmission(text, ctx);
++        pi.sendUserMessage(text, ctx.isIdle() ? undefined : { deliverAs: "steer" });
++    };
++    const lanProxy = createLazyVoiceLanController(() => ({
++        pi,
++        agentDir: getAgentDir(),
++        configPath: getConfigPath(),
++        remoteApps,
++        getGlobalConfig: refreshGlobalConfig,
++        getEffectiveConfig,
++        writeGlobalConfig: saveGlobalConfig,
++        onConfigChanged: (updated) => {
++            cachedGlobalConfig = updated;
++        },
++        isAnyVoiceActive: () => lazyRuntime.isAnyVoiceActive(),
++        getActiveVoiceProvider: () => {
++            if (lazyRuntime.nativeAudio.active)
++                return cachedGlobalConfig.provider;
++            const loaded = lazyRuntime.current();
++            return loaded && (loaded.isActive() || loaded.isBusy())
++                ? loaded.provider
++                : undefined;
++        },
++        getProviderBridge: async (provider) => {
++            const runtime = await lazyRuntime.getRuntime(provider);
++            return runtime.createLanBridge();
++        },
++        getProviderBridgeIfLoaded: (provider) => {
++            const loaded = lazyRuntime.current();
++            return loaded?.provider === provider
++                ? loaded.createLanBridge()
++                : undefined;
++        },
++        sendUserMessage,
++    }), () => getEffectiveConfig().provider);
++    const lazyRuntime = new LazyVoiceRuntime({
++        pi,
++        getGlobalConfig: refreshGlobalConfig,
++        getEffectiveConfig,
++        writeGlobalConfig: saveGlobalConfig,
++        getConfigPath,
++        getContext: () => currentContext,
++        remoteApps,
++        lan: lanProxy,
++    }, new LocalNativeAudio(getEffectiveConfig, sendUserMessage), (updated) => {
++        cachedGlobalConfig = updated;
++        if (!lanProxy.isAudioBusy()) {
++            lanProxy.setTargetProvider(updated.provider);
++        }
++    });
++    // The existing OpenAI buttons remain lazy and use the runtime's normal admission.
++    const controls = {
++        get dictationState() {
++            if (getEffectiveConfig().provider !== "openai" || lazyRuntime.isSwitching())
++                return "unavailable";
++            if (lazyRuntime.nativeAudio.active)
++                return lazyRuntime.nativeAudio.dictationState;
++            return lazyRuntime.current()?.voiceControls?.dictationState ?? "idle";
++        },
++        get realtimeState() {
++            if (getEffectiveConfig().provider !== "openai" || lazyRuntime.isSwitching())
++                return "unavailable";
++            return lazyRuntime.current()?.voiceControls?.realtimeState ?? "idle";
++        },
++        onDictationStateChange: (listener) => lazyRuntime.onControlsChange(listener),
++    };
++    const toggleLocal = async (ctx, mode) => {
++        currentContext = ctx;
++        if (getEffectiveConfig(ctx).provider !== "openai")
++            return;
++        if (mode === "dictation")
++            await (await lazyRuntime.dictation(ctx)).handleDictate(ctx);
++        else
++            await (await lazyRuntime.getRuntime("openai")).handleShortcut("voice", ctx);
++    };
++    registerDictationButton(pi, controls, (ctx) => toggleLocal(ctx, "dictation"), (ctx) => toggleLocal(ctx, "realtime"));
++    // LAN service broker (e.g. pi-pet) — starts unified LAN directly without loading or clobbering any voice runtime!
++    registerVoiceLanService(pi, async (ctx) => {
++        currentContext = ctx;
++        const status = await lanProxy.setEnabled(true, ctx);
++        return { running: status.running, urls: status.urls };
++    });
++    // Realtime voice prompt announcements (pi-ask, pi-shepherdr) — no-op when unloaded.
++    const unregisterPrompt = pi.events.on(REALTIME_VOICE_PROMPT_CHANNEL, (value) => {
++        const report = parseRealtimeVoicePrompt(value);
++        if (!report)
++            return;
++        lazyRuntime.current()?.handlePromptAnnouncement(report);
++    });
++    const setContext = (ctx) => {
++        currentContext = ctx;
++    };
++    const getCachedConfig = () => cachedGlobalConfig;
++    const unregisterHandoff = registerVoiceHandoff(pi, lazyRuntime, () => getEffectiveConfig().provider);
++    const shortcuts = registerVoiceShortcuts(pi, {
++        getCachedConfig,
++        getEffectiveConfig,
++        setContext,
++        lazyRuntime,
++        lanProxy,
++    });
++    registerVoiceCommands(pi, {
++        getCachedConfig,
++        refreshGlobalConfig,
++        getEffectiveConfig,
++        saveGlobalConfig,
++        setContext,
++        lazyRuntime,
++        lanProxy,
++    });
++    // Lightweight context filter (always active for historical & live sessions)
++    pi.on("context", async (event) => ({
++        messages: filterVoiceContextMessages(event.messages),
++    }));
++    // Session lifecycle
++    pi.on("session_start", async (event, ctx) => {
++        currentContext = ctx;
++        refreshGlobalConfig();
++        shortcuts.attach(ctx);
++        await lanProxy.stop(ctx);
++        await audio.cleanup(ctx);
++        const loaded = lazyRuntime.current();
++        if (!loaded)
++            return;
++        await loaded.handlePiEvent("session_start", event, ctx);
++    });
++    pi.on("session_shutdown", async (event, ctx) => {
++        currentContext = ctx;
++        unregisterPrompt();
++        audio.unregister();
++        unregisterHandoff();
++        remoteApps.dispose();
++        const failures = [];
++        try {
++            await shortcuts.dispose();
++        }
++        catch (error) {
++            failures.push(error);
++        }
++        try {
++            await lanProxy.dispose();
++        }
++        catch (error) {
++            failures.push(error);
++        }
++        const loaded = lazyRuntime.current();
++        try {
++            if (loaded) {
++                await loaded.handlePiEvent("session_shutdown", event, ctx);
++            }
++        }
++        catch (error) {
++            failures.push(error);
++        }
++        try {
++            await lazyRuntime.dispose();
++        }
++        catch (error) {
++            failures.push(error);
++        }
++        finally {
++            currentContext = undefined;
++        }
++        if (failures.length === 1)
++            throw failures[0];
++        if (failures.length > 1) {
++            throw new AggregateError(failures, "Voice shutdown failed");
++        }
++    });
++    // Thin event forwarding hooks — immediate no-op when neither provider nor LAN is loaded.
++    const forward = async (eventName, event, ctx) => {
++        currentContext = ctx;
++        lanProxy.forwardPiEvent(eventName, event, ctx);
++        const loaded = lazyRuntime.current();
++        if (!loaded)
++            return;
++        await loaded.handlePiEvent(eventName, event, ctx);
++    };
++    pi.on("session_tree", (event, ctx) => forward("session_tree", event, ctx));
++    pi.on("session_info_changed", (event, ctx) => forward("session_info_changed", event, ctx));
++    pi.on("session_before_compact", (event, ctx) => forward("session_before_compact", event, ctx));
++    pi.on("session_compact", (event, ctx) => forward("session_compact", event, ctx));
++    pi.on("input", async (event, ctx) => {
++        try {
++            audio.assertSubmission(event.text, ctx);
++        }
++        catch (error) {
++            const local = event.source === "interactive" && ctx.hasUI;
++            if (local) {
++                const existing = ctx.ui.getEditorText();
++                if (existing !== event.text)
++                    ctx.ui.setEditorText(existing ? `${event.text}\n${existing}` : event.text);
++            }
++            ctx.ui.notify((error instanceof Error ? error.message : String(error)) +
++                (local && shortcuts.clipsShortcut
++                    ? ` Manage clips with ${shortcuts.clipsShortcut}.`
++                    : ""), "error");
++            return { action: "handled" };
++        }
++        await forward("input", event, ctx);
++    });
++    pi.on("agent_start", (event, ctx) => forward("agent_start", event, ctx));
++    pi.on("agent_end", (event, ctx) => forward("agent_end", event, ctx));
++    pi.on("agent_settled", (event, ctx) => forward("agent_settled", event, ctx));
++    pi.on("turn_start", (event, ctx) => forward("turn_start", event, ctx));
++    pi.on("turn_end", (event, ctx) => forward("turn_end", event, ctx));
++    pi.on("message_start", (event, ctx) => forward("message_start", event, ctx));
++    pi.on("message_update", (event, ctx) => forward("message_update", event, ctx));
++    pi.on("message_end", (event, ctx) => forward("message_end", event, ctx));
++    pi.on("tool_call", (event, ctx) => forward("tool_call", event, ctx));
++    pi.on("tool_result", (event, ctx) => forward("tool_result", event, ctx));
++    pi.on("tool_execution_start", (event, ctx) => forward("tool_execution_start", event, ctx));
++    pi.on("tool_execution_update", (event, ctx) => forward("tool_execution_update", event, ctx));
++    pi.on("tool_execution_end", (event, ctx) => forward("tool_execution_end", event, ctx));
++    pi.on("model_select", (event, ctx) => forward("model_select", event, ctx));
++    pi.on("thinking_level_select", (event, ctx) => forward("thinking_level_select", event, ctx));
++    pi.on("ui_prompt_start", (event, ctx) => forward("ui_prompt_start", event, ctx));
++    pi.on("ui_prompt_end", (event, ctx) => forward("ui_prompt_end", event, ctx));
++}
+diff --git a/node_modules/@howaboua/pi-live-voice/src/types.d.ts b/node_modules/@howaboua/pi-live-voice/src/types.d.ts
+index 0a56e29..416ddc3 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/types.d.ts
++++ b/node_modules/@howaboua/pi-live-voice/src/types.d.ts
+@@ -3,11 +3,7 @@ import type { SettingItem } from "@earendil-works/pi-tui";
+ import type { LanVoiceProviderBridge, UnifiedLanControllerHandle, UnifiedLanStatus } from "./lan/bridge.ts";
+ export declare const VOICE_PROVIDERS: readonly ["openai", "grok", "gemini"];
+ export type VoiceProviderId = (typeof VOICE_PROVIDERS)[number];
+-export declare const VOICE_PROVIDER_LABELS: {
+-    openai: string;
+-    grok: string;
+-    gemini: string;
+-};
++export declare const VOICE_PROVIDER_LABELS: Record<"openai" | "grok" | "gemini", string>;
+ export type VoiceAudioTransport = "webrtc" | "pcm24";
+ type DictationShortcutMode = "push" | "toggle";
+ export interface VoiceShortcutsConfig {
+@@ -25,24 +21,10 @@ export interface VoiceLanSection {
+ }
+ export declare const OPENAI_VOICE_MODELS: readonly ["codex-live-1.1", "api-live-1.1", "realtime-2.1", "realtime-2.1-mini"];
+ export type OpenAIVoiceModel = (typeof OPENAI_VOICE_MODELS)[number];
+-export declare const OPENAI_VOICE_MODEL_OPTIONS: {
+-    readonly "codex-live-1.1": {
+-        readonly label: "Codex Live (OAuth)";
+-        readonly kind: "codex";
+-    };
+-    readonly "api-live-1.1": {
+-        readonly label: "GPT Live 1.1 (API)";
+-        readonly kind: "live";
+-    };
+-    readonly "realtime-2.1": {
+-        readonly label: "GPT-Realtime-2.1 (API)";
+-        readonly kind: "realtime";
+-    };
+-    readonly "realtime-2.1-mini": {
+-        readonly label: "GPT-Realtime-2.1 Mini (API)";
+-        readonly kind: "realtime";
+-    };
+-};
++export declare const OPENAI_VOICE_MODEL_OPTIONS: Record<"codex-live-1.1" | "api-live-1.1" | "realtime-2.1" | "realtime-2.1-mini", {
++    label: string;
++    kind: "codex" | "live" | "realtime";
++}>;
+ export declare const OPENAI_REALTIME_VOICES: readonly ["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"];
+ export type OpenAIRealtimeVoice = (typeof OPENAI_REALTIME_VOICES)[number];
+ export declare const OPENAI_V3_VOICES: readonly ["juniper", "maple", "spruce", "ember", "vale", "breeze", "arbor", "sol", "cove"];
+@@ -221,6 +203,11 @@ export interface VoiceProviderRuntimeDeps {
+     lan: UnifiedLanControllerHandle;
+ }
+ export interface VoiceProviderRuntime {
++    voiceControls?: {
++        readonly dictationState: string;
++        readonly realtimeState: string;
++        onDictationStateChange(listener: (state: string) => void): () => void;
++    };
+     readonly provider: VoiceProviderId;
+     readonly audioTransport: VoiceAudioTransport;
+     createLanBridge(): LanVoiceProviderBridge;
+diff --git a/node_modules/@howaboua/pi-live-voice/src/types.js b/node_modules/@howaboua/pi-live-voice/src/types.js
+index 3e1d65a..7cae939 100644
+--- a/node_modules/@howaboua/pi-live-voice/src/types.js
++++ b/node_modules/@howaboua/pi-live-voice/src/types.js
+@@ -1 +1,119 @@
+-export const VOICE_PROVIDERS=["openai","grok","gemini"],VOICE_PROVIDER_LABELS={openai:"OpenAI",grok:"Grok",gemini:"Gemini"},OPENAI_VOICE_MODELS=["codex-live-1.1","api-live-1.1","realtime-2.1","realtime-2.1-mini"],OPENAI_VOICE_MODEL_OPTIONS={"codex-live-1.1":{label:"Codex Live (OAuth)",kind:"codex"},"api-live-1.1":{label:"GPT Live 1.1 (API)",kind:"live"},"realtime-2.1":{label:"GPT-Realtime-2.1 (API)",kind:"realtime"},"realtime-2.1-mini":{label:"GPT-Realtime-2.1 Mini (API)",kind:"realtime"}},OPENAI_REALTIME_VOICES=["alloy","ash","ballad","coral","echo","sage","shimmer","verse","marin","cedar"],OPENAI_V3_VOICES=["juniper","maple","spruce","ember","vale","breeze","arbor","sol","cove"],VOICE_CONTEXT_REASONING_LEVELS=["off","minimal","low","medium","high","xhigh","max"],GROK_VOICES=["altair","ara","atlas","aurora","carina","castor","celeste","cosmo","eve","helios","helix","iris","kepler","leo","liora","lumen","luna","lux","naksh","orion","perseus","rex","rigel","sal","sirius","ursa","zagan","zenith"],GROK_MODELS=["grok-voice-latest","grok-voice-think-fast-2.0"],GROK_SPEEDS=[0.5,0.75,1,1.25,1.5,2],GEMINI_LIVE_MODEL="gemini-4-live",GEMINI_TRANSCRIBE_MODEL="gemini-3.5-transcribe-live",GEMINI_THINKING_LEVELS=["","MINIMAL","LOW","MEDIUM","HIGH"],GEMINI_ACTIVITY_DETECTION=["automatic","manual"],GEMINI_SPEECH_START_SENSITIVITIES=["","START_SENSITIVITY_HIGH","START_SENSITIVITY_LOW"],GEMINI_SPEECH_END_SENSITIVITIES=["","END_SENSITIVITY_HIGH","END_SENSITIVITY_LOW"],GEMINI_ACTIVITY_HANDLING=["","START_OF_ACTIVITY_INTERRUPTS","NO_INTERRUPTION"],GEMINI_TURN_COVERAGE=["","TURN_INCLUDES_ONLY_ACTIVITY","TURN_INCLUDES_ALL_INPUT","TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO"];
+\ No newline at end of file
++export const VOICE_PROVIDERS = ["openai", "grok", "gemini"];
++export const VOICE_PROVIDER_LABELS = {
++    openai: "OpenAI",
++    grok: "Grok",
++    gemini: "Gemini",
++};
++export const OPENAI_VOICE_MODELS = [
++    "codex-live-1.1",
++    "api-live-1.1",
++    "realtime-2.1",
++    "realtime-2.1-mini",
++];
++export const OPENAI_VOICE_MODEL_OPTIONS = {
++    "codex-live-1.1": { label: "Codex Live (OAuth)", kind: "codex" },
++    "api-live-1.1": { label: "GPT Live 1.1 (API)", kind: "live" },
++    "realtime-2.1": { label: "GPT-Realtime-2.1 (API)", kind: "realtime" },
++    "realtime-2.1-mini": {
++        label: "GPT-Realtime-2.1 Mini (API)",
++        kind: "realtime",
++    },
++};
++export const OPENAI_REALTIME_VOICES = [
++    "alloy",
++    "ash",
++    "ballad",
++    "coral",
++    "echo",
++    "sage",
++    "shimmer",
++    "verse",
++    "marin",
++    "cedar",
++];
++export const OPENAI_V3_VOICES = [
++    "juniper",
++    "maple",
++    "spruce",
++    "ember",
++    "vale",
++    "breeze",
++    "arbor",
++    "sol",
++    "cove",
++];
++export const VOICE_CONTEXT_REASONING_LEVELS = [
++    "off",
++    "minimal",
++    "low",
++    "medium",
++    "high",
++    "xhigh",
++    "max",
++];
++export const GROK_VOICES = [
++    "altair",
++    "ara",
++    "atlas",
++    "aurora",
++    "carina",
++    "castor",
++    "celeste",
++    "cosmo",
++    "eve",
++    "helios",
++    "helix",
++    "iris",
++    "kepler",
++    "leo",
++    "liora",
++    "lumen",
++    "luna",
++    "lux",
++    "naksh",
++    "orion",
++    "perseus",
++    "rex",
++    "rigel",
++    "sal",
++    "sirius",
++    "ursa",
++    "zagan",
++    "zenith",
++];
++export const GROK_MODELS = [
++    "grok-voice-latest",
++    "grok-voice-think-fast-2.0",
++];
++export const GROK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
++export const GEMINI_LIVE_MODEL = "gemini-4-live";
++export const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe-live";
++export const GEMINI_THINKING_LEVELS = [
++    "",
++    "MINIMAL",
++    "LOW",
++    "MEDIUM",
++    "HIGH",
++];
++export const GEMINI_ACTIVITY_DETECTION = ["automatic", "manual"];
++export const GEMINI_SPEECH_START_SENSITIVITIES = [
++    "",
++    "START_SENSITIVITY_HIGH",
++    "START_SENSITIVITY_LOW",
++];
++export const GEMINI_SPEECH_END_SENSITIVITIES = [
++    "",
++    "END_SENSITIVITY_HIGH",
++    "END_SENSITIVITY_LOW",
++];
++export const GEMINI_ACTIVITY_HANDLING = [
++    "",
++    "START_OF_ACTIVITY_INTERRUPTS",
++    "NO_INTERRUPTION",
++];
++export const GEMINI_TURN_COVERAGE = [
++    "",
++    "TURN_INCLUDES_ONLY_ACTIVITY",
++    "TURN_INCLUDES_ALL_INPUT",
++    "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO",
++];
