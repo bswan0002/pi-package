@@ -28,7 +28,7 @@ const { createJiti } = require("jiti");
 const jiti = createJiti(import.meta.url, { fsCache: false });
 for (const companion of ["pi-codex-imagegen", "pi-codex-web-run"]) {
   test(`${companion} redacts backend details while preserving failure guidance`, async () => {
-    const { codexProviderFailure } = await jiti.import(`../node_modules/@howaboua/${companion}/src/codex-runtime/auth-diagnostics.ts`);
+    const { codexProviderFailure } = await jiti.import(`../node_modules/@howaboua/${companion}/src/codex-runtime/auth-diagnostics.js`);
     for (const [failure, expected] of [
       ["timeout", /timed out/],
       ["429 quota", /quota or rate limit/],

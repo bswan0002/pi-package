@@ -15,7 +15,7 @@ import { recordNativeNestedSelection } from '@howaboua/pi-codex-conversion/dist/
 const oldDefault = NESTED_ADAPTER_TOOL_NAMES.filter(name => name !== 'read_audio');
 const model = getBuiltinModels('openai-codex').find(model => model.id === 'gpt-6.3-astra');
 
-for (const mode of ['vm', 'code', 'ts']) {
+for (const mode of ['vm', 'code', 'ts', 'psychoscript', 'psychoscript-notebook']) {
   for (const [label, nested, marker, expected] of [
     ['narrowed', ['view_image'], {}, false],
     ['empty', [], {}, false],
@@ -32,7 +32,7 @@ for (const mode of ['vm', 'code', 'ts']) {
       t.after(() => rm(cwd, {recursive:true, force:true}));
       const saved = SessionManager.create(cwd, cwd);
       saved.appendMessage({role:'user', content:'Synthetic saved selection', timestamp:Date.now()});
-      const initial = ['exec','wait', ...(mode === 'ts' ? ['notebook'] : []), 'read', ...nested];
+      const initial = ['exec','wait', ...(['ts', 'psychoscript-notebook'].includes(mode) ? ['notebook'] : []), 'read', ...nested];
       saved.appendMessage({role:'system',content:'',toolsAdded:initial.map(name => ({name, description:name,parameters:{type:'object'}})),timestamp:Date.now()});
       if (marker !== null) saved.appendCustomEntry('pi-codex-conversion-native-nested-selection',marker);
       const sessionManager = SessionManager.open(saved.getSessionFile(),cwd);

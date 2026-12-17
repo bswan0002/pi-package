@@ -109,7 +109,7 @@ test("bundled companions load and compose in either order across all modes", asy
       const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
       config.scope.mode = 'all';
       const state = { config };
-      for (const mode of ['vm', 'code', 'ts']) {
+      for (const mode of ['vm', 'code', 'ts', 'psychoscript', 'psychoscript-notebook']) {
         state.executionMode = mode;
         for (const model of [
           {provider: 'anthropic', api: 'anthropic-messages', id: 'claude'},

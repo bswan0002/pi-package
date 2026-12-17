@@ -211,11 +211,11 @@ index 5c4449c..ca4d88f 100644
 +    return writeProviderConfigPatch({ cwd: "", projectTrusted: false }, "global", { openai: change });
 +}
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js b/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
-index 48f81fb..3d229a1 100644
+index 520a1b3..d03cffe 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/codex-usage/payload.js
-@@ -1 +1,139 @@
--const y=300,_=10080;function s(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function o(e){return typeof e==="number"&&Number.isFinite(e)?e:void 0}function i(e){return typeof e==="string"&&e.trim().length>0?e:void 0}function m(e){if(typeof e==="number"&&Number.isFinite(e))return Math.max(0,Math.trunc(e));if(typeof e!=="string"||e.trim().length===0)return;const t=Number(e);return Number.isFinite(t)?Math.max(0,Math.trunc(t)):void 0}function w(e){if(!s(e))return;return{id:i(e.id),resetType:i(e.reset_type),status:i(e.status),grantedAt:i(e.granted_at),expiresAt:i(e.expires_at),redeemStartedAt:i(e.redeem_started_at),redeemedAt:i(e.redeemed_at),title:i(e.title),description:i(e.description)}}export function parseCodexRateLimitResetCreditsPayload(e){const t=s(e)?e:void 0;if(!t)return;const n=m(t.available_count);if(n===void 0)return;const d=Array.isArray(t.credits)?t.credits.map(w).filter((r)=>Boolean(r)):[];return{availableCount:n,credits:d,raw:e}}function x(e){if(!s(e))return;const t=m(e.available_count);return t===void 0?void 0:{availableCount:t,credits:[],raw:e}}function u(e){if(!s(e))return;const t=o(e.used_percent),n=o(e.limit_window_seconds),d=o(e.window_minutes)??(n===void 0?void 0:Math.ceil(n/60)),r=o(e.resets_at)??o(e.reset_at);return t===void 0&&d===void 0&&r===void 0?void 0:{usedPercent:t,windowMinutes:d,resetsAt:r}}function g(e){if(!s(e))return{};const t=u(e.primary_window)??u(e.primary),n=u(e.secondary_window)??u(e.secondary);if(t?.windowMinutes===_&&!n)return{secondary:t};return{primary:t,secondary:n}}export function parseCodexUsagePayload(e){const t=s(e)?e:{},n=[],d=(r,c,a)=>{const p=s(a)&&"rate_limit"in a?a.rate_limit:a,f=g(p);n.push({limitId:r,...c?{limitName:c}:{},...f.primary?{primary:f.primary}:{},...f.secondary?{secondary:f.secondary}:{}})};d("codex",void 0,t.rate_limit);if(Array.isArray(t.additional_rate_limits))for(const r of t.additional_rate_limits){if(!s(r))continue;d(i(r.metered_feature)??"additional",i(r.limit_name),r)}return{planType:i(t.plan_type),limits:n,resetCredits:x(t.rate_limit_reset_credits),raw:e}}export function codexUsageStatus(e){const t=e.limits.find(({limitId:d})=>d==="codex"),n=(d)=>{const r=[t?.primary,t?.secondary].find(({windowMinutes:c}={})=>c===d);return r?.usedPercent===void 0?void 0:100-Math.max(0,Math.min(100,r.usedPercent))};return{fiveHourUsageLeft:n(y),weeklyUsageLeft:n(_)}}export function parseCodexRateLimitResetConsumePayload(e){const t=s(e)?e:{},n=i(t.code);return{outcome:n==="reset"||n==="already_redeemed"||n==="nothing_to_reset"||n==="no_credit"?n:"unknown",windowsReset:m(t.windows_reset),raw:e}}
+@@ -1 +1,133 @@
+-const y=300,_=10080;function o(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function s(e){return typeof e==="number"&&Number.isFinite(e)?e:void 0}function i(e){return typeof e==="string"&&e.trim().length>0?e:void 0}function u(e){if(typeof e==="number"&&Number.isFinite(e))return Math.max(0,Math.trunc(e));if(typeof e!=="string"||e.trim().length===0)return;const t=Number(e);return Number.isFinite(t)?Math.max(0,Math.trunc(t)):void 0}function w(e){if(!o(e))return;return{id:i(e.id),resetType:i(e.reset_type),status:i(e.status),grantedAt:i(e.granted_at),expiresAt:i(e.expires_at),redeemStartedAt:i(e.redeem_started_at),redeemedAt:i(e.redeemed_at),title:i(e.title),description:i(e.description)}}export function parseCodexRateLimitResetCreditsPayload(e){const t=o(e)?e:void 0;if(!t)return;const n=u(t.available_count);if(n===void 0)return;const d=Array.isArray(t.credits)?t.credits.map(w).filter((r)=>Boolean(r)):[];return{availableCount:n,credits:d,raw:e}}function x(e){if(!o(e))return;const t=u(e.available_count);return t===void 0?void 0:{availableCount:t,credits:[],raw:e}}function f(e){if(!o(e))return;const t=s(e.used_percent),n=s(e.limit_window_seconds),d=s(e.window_minutes)??(n===void 0?void 0:Math.ceil(n/60)),r=s(e.resets_at)??s(e.reset_at);return t===void 0&&d===void 0&&r===void 0?void 0:{usedPercent:t,windowMinutes:d,resetsAt:r}}function b(e){if(!o(e))return{};const t=f(e.primary_window)??f(e.primary),n=f(e.secondary_window)??f(e.secondary);if(t?.windowMinutes===_&&!n)return{secondary:t};return{primary:t,secondary:n}}export function parseCodexUsagePayload(e){const t=o(e)?e:{},n=[],d=(r,m,c)=>{const p=o(c)&&"rate_limit"in c?c.rate_limit:c,a=b(p);n.push({limitId:r,...m?{limitName:m}:{},...a.primary?{primary:a.primary}:{},...a.secondary?{secondary:a.secondary}:{}})};d("codex",void 0,t.rate_limit);if(Array.isArray(t.additional_rate_limits))for(const r of t.additional_rate_limits){if(!o(r))continue;d(i(r.metered_feature)??"additional",i(r.limit_name),r)}return{planType:i(t.plan_type),limits:n,resetCredits:x(t.rate_limit_reset_credits),raw:e}}export function codexUsageStatus(e){const t=e.limits.find(({limitId:d})=>d==="codex"),n=(d)=>[t?.primary,t?.secondary].find(({windowMinutes:r}={})=>r===d);return{fiveHour:n(y),weekly:n(_)}}export function parseCodexRateLimitResetConsumePayload(e){const t=o(e)?e:{},n=i(t.code);return{outcome:n==="reset"||n==="already_redeemed"||n==="nothing_to_reset"||n==="no_credit"?n:"unknown",windowsReset:u(t.windows_reset),raw:e}}
 \ No newline at end of file
 +const FIVE_HOUR_WINDOW_MINUTES = 5 * 60;
 +const WEEKLY_WINDOW_MINUTES = 7 * 24 * 60;
@@ -330,15 +330,9 @@ index 48f81fb..3d229a1 100644
 +export function codexUsageStatus(snapshot) {
 +    const limit = snapshot.limits.find(({ limitId }) => limitId === "codex");
 +    const windowFor = (minutes) => [limit?.primary, limit?.secondary].find(({ windowMinutes } = {}) => windowMinutes === minutes);
-+    const usageLeft = (minutes) => {
-+        const window = windowFor(minutes);
-+        return window?.usedPercent === undefined ? undefined : 100 - Math.max(0, Math.min(100, window.usedPercent));
-+    };
 +    return {
-+        fiveHourUsageLeft: usageLeft(FIVE_HOUR_WINDOW_MINUTES),
-+        weeklyUsageLeft: usageLeft(WEEKLY_WINDOW_MINUTES),
-+        fiveHourResetsAt: windowFor(FIVE_HOUR_WINDOW_MINUTES)?.resetsAt,
-+        weeklyResetsAt: windowFor(WEEKLY_WINDOW_MINUTES)?.resetsAt,
++        fiveHour: windowFor(FIVE_HOUR_WINDOW_MINUTES),
++        weekly: windowFor(WEEKLY_WINDOW_MINUTES),
 +    };
 +}
 +export function parseCodexRateLimitResetConsumePayload(payload) {
@@ -357,11 +351,11 @@ index 48f81fb..3d229a1 100644
 +    };
 +}
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js b/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
-index e3a3ea7..9687b10 100644
+index cac3ee8..d95c4e6 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/extension/register.js
-@@ -1 +1,236 @@
--import{isDeepStrictEqual as C}from"node:util";import{hasCodexCacheKeepalivePlanChanged as b}from"../adapter/activation/cache-keepalive.js";import{readEffectiveProviderConfig as M}from"../adapter/activation/config-store.js";import{getModelScopeOverride as k}from"../adapter/activation/model-scope.js";import{flushCodexReasoningUpdates as A,recordCodexReasoningUpdate as D,supportsCodexReasoningUpdates as q}from"../adapter/reasoning-updates.js";import{resolveProviderPolicy as H}from"../adapter/provider-policy.js";import{codexAgentRelationship as I,registerCodexAgentRelationships as L}from"../agent-relationship.js";import{rewriteCodexProviderHeaders as O,rewriteCodexProviderRequest as N}from"../adapter/provider-request.js";import{recordCodexProxyMessage as F,recordCodexSpend as K}from"../codex-usage/ledger-store.js";import{createCodexReserveController as U}from"../codex-usage/reserve.js";import{registerToolAudioHost as j}from"@howaboua/pi-codex-wire/audio";import{registerDeveloperMessageHost as E}from"@howaboua/pi-codex-wire/developer-delivery";import{registerOpenAICodexCustomProvider as W}from"../providers/openai-codex-custom-provider.js";import{supportsVoiceAttachments as z}from"../providers/openai-codex/voice-attachments.js";import{registerPersistentCommand as G}from"../persistent/command.js";import{createResponsesProviderOverlay as V}from"../providers/responses-provider-overlay.js";import{registerDeveloperMessageRenderer as B}from"../ui/developer-message-renderer.js";import{registerCodexProviderCommand as J}from"../ui/settings/command.js";import{createCodexCompactionLifecycle as Q}from"./compaction-lifecycle.js";import{hasToolkitTurnHost as l,registerDeveloperContextHooks as X}from"./developer-context.js";import{registerLegacyNotesGuard as Y}from"./notes-migration.js";import{createCodexProviderRuntime as Z}from"./runtime.js";import{createCodexProviderStatus as x}from"./status.js";import{registerToolCapabilities as ee}from"./tool-capabilities.js";import{getToolkitToolLayout as oe}from"./tool-layout.js";export function registerCodexProvider(r){Y(r,()=>l(r));if(!l(r))B(r);const t=Z(r),{state:s,transport:n,diagnostics:h}=t,m=(e)=>H({model:e},s.config);let a;const{provider:c,streamCodexSimple:w}=W(r,{getConfig:()=>s.config,getCacheAffinityId:(e)=>a?.sessionManager.getSessionId()===e?I(a)?.cacheAffinityId:void 0,getOrderSystemMessage:(e)=>a?.sessionManager.getSessionId()===e?oe(r,a)?.orderSystemMessage:void 0,responsesFormat:(e)=>m(e).responsesFormat??"responses",turnState:s.codexTurnState,getDiagnostics:(e)=>h.sink({sessionId:e}),beforeRequestSend:n.beforeRequestSend,takePromptHandshake:n.promptHandshake.take,recordUsage:K}),p=V(r,()=>s.config,w,n.beforeRequestSend),g=(e,o)=>e===c.id?o.modelRegistry.getRegisteredNativeProvider(e)===c:p.handlesApi(e,"openai-codex-responses"),d=(e)=>!!e.model&&m(e.model).codexTransport&&g(e.model.provider,e),y=(e)=>d(e)||e.model?.api==="openai-responses"&&m(e.model).responsesFormat==="responses-lite"&&p.handlesApi(e.model.provider,"openai-responses"),f=x(s),v=U(r,(e)=>m(e).codexTransport,(e)=>k(s.config.scope.modelOverrides,e)===!1),u=Q(r,{state:s,ownsActiveCodexTransport:d,...n}),T=[r.events.on("pi-codex-provider:native-audio:v1",(e)=>{const o=e,i=o?.model;if(i&&a&&z(i)&&g(i.provider,a)&&typeof o.accept==="function")o.accept()}),L(r),X(r,t,d,y),ee(r,s,g),j(r,y)],P=(e)=>M({cwd:e.cwd,projectTrusted:e.isProjectTrusted(),activatingModel:e.model});J(r,{getConfig:()=>s.config,applyConfig:(e,o)=>{const i=s.config;s.config=e;p.applyConfig(e,o.modelRegistry);if(re(i,e))n.resetTransport(o.sessionManager.getSessionId());else if(b(o.model?.id,i.openai,e.openai))n.cancelCacheKeepalive();if(i.openai.cacheDiagnostics!==e.openai.cacheDiagnostics)t.configureDiagnostics(o,e.openai.cacheDiagnostics==="status-and-log");f.refresh(o)}});const _=(e)=>{a=e;f.clear(e);s.pendingPiCompactionNativeWindow=void 0;s.config=P(e);n.resetTransport(e.sessionManager.getSessionId());p.applyConfig(s.config,e.modelRegistry)};r.on("session_start",async(e,o)=>{_(o);if(o.model?.reasoning&&o.model.thinkingLevelMap?.off===null&&m(o.model).codexTransport&&g(o.model.provider,o)&&r.getThinkingLevel()==="off")r.setThinkingLevel("off");s.developerMessages.clear();await t.configureDiagnostics(o);f.refresh(o)});E(r,{kind:"provider",isActive:(e)=>m(e.model).developerMessages});r.on("model_select",async(e,o)=>{_(o);v.modelSelected(o);await t.configureDiagnostics(o);f.refresh(o)});r.on("session_tree",(e,o)=>{s.pendingPiCompactionNativeWindow=void 0;n.resetTransportForTreeNavigation(o.sessionManager.getSessionId());p.applyConfig(s.config,o.modelRegistry)});r.on("session_shutdown",async(e,o)=>{a=void 0;f.clear(o);for(const i of T)i();s.developerMessages.clear();try{n.shutdownTransport(o.sessionManager.getSessionId());p.shutdown();if(o.modelRegistry.getRegisteredNativeProvider(c.id)===c)r.unregisterProvider(c.id)}finally{await h.shutdown()}});const S=async(e)=>{if(e.signal?.aborted)return;s.codexTurnState.beginTurn();await v.beforeTurn(e);if(q(e.model))D(r,e,t.projectContextMessages(e))},R=async(e)=>{n.finishTurn();A(r,e);s.codexTurnState.reset();const o=await v.settled(e);f.refresh(e);if(!o)n.armCacheKeepalive(e)};T.push(r.events.on("pi-codex-provider:turn-coordination:v1",(e)=>{const o=e;if(o?.protocol!==1)return;o.beforeStart=S;o.settled=R}));r.on("before_agent_start",(e,o)=>{if(e.messageType==="user"&&d(o))n.promptHandshake.start(o);else n.promptHandshake.cancel();return l(r)?void 0:S(o)});r.on("agent_start",(e,o)=>{n.cancelCacheKeepalive();n.prepareTurn(o)});r.on("agent_settled",(e,o)=>l(r)?void 0:R(o));r.on("message_end",async({message:e},o)=>{if(e.role==="assistant"&&!g(e.provider,o))await F(e,o.modelRegistry)});r.on("cache_warming_decision",(e,o)=>{const i=m(o.model);if(d(o)||i.responsesFormat==="responses-lite")return{action:"stop"};return});r.on("before_provider_request",async(e,o)=>{try{return await N(r,e.payload,o,s,r.getSettings().images?.blockImages,d(o))}catch(i){o.abort();throw i}});r.on("before_provider_headers",(e,o)=>O(e.headers,o,s.config,!d(o)));r.on("session_before_compact",u.beforeCompact);r.on("session_compact_failed",u.failed);r.on("session_compact",u.compacted);G(r,t,d)}function re(r,t){return r.openai.daybreak!==t.openai.daybreak||r.openai.verbosity!==t.openai.verbosity||r.openai.proxyResponsesLite!==t.openai.proxyResponsesLite||!C(r.openai.fast,t.openai.fast)||!C(r.compaction,t.compaction)||!C(r.scope.modelOverrides,t.scope.modelOverrides)}
+@@ -1 +1,241 @@
+-import{isDeepStrictEqual as C}from"node:util";import{hasCodexCacheKeepalivePlanChanged as b}from"../adapter/activation/cache-keepalive.js";import{readEffectiveProviderConfig as k}from"../adapter/activation/config-store.js";import{getModelScopeOverride as M}from"../adapter/activation/model-scope.js";import{flushCodexReasoningUpdates as A,recordCodexReasoningUpdate as D,supportsCodexReasoningUpdates as H}from"../adapter/reasoning-updates.js";import{resolveProviderPolicy as q}from"../adapter/provider-policy.js";import{codexAgentRelationship as I,registerCodexAgentRelationships as L}from"../agent-relationship.js";import{rewriteCodexProviderHeaders as O,rewriteCodexProviderRequest as N}from"../adapter/provider-request.js";import{flushCodexUsageRecording as F,recordCodexProxyMessage as U,recordCodexSpend as K}from"../codex-usage/ledger-store.js";import{createCodexReserveController as j}from"../codex-usage/reserve.js";import{registerToolAudioHost as E}from"@howaboua/pi-codex-wire/audio";import{registerDeveloperMessageHost as W}from"@howaboua/pi-codex-wire/developer-delivery";import{registerOpenAICodexCustomProvider as z}from"../providers/openai-codex-custom-provider.js";import{supportsVoiceAttachments as G}from"../providers/openai-codex/voice-attachments.js";import{registerPersistentCommand as V}from"../persistent/command.js";import{createResponsesProviderOverlay as B}from"../providers/responses-provider-overlay.js";import{registerDeveloperMessageRenderer as J}from"../ui/developer-message-renderer.js";import{registerCodexProviderCommand as Q}from"../ui/settings/command.js";import{createCodexCompactionLifecycle as X}from"./compaction-lifecycle.js";import{hasToolkitTurnHost as c,registerDeveloperContextHooks as Y}from"./developer-context.js";import{registerLegacyNotesGuard as Z}from"./notes-migration.js";import{createCodexProviderRuntime as x}from"./runtime.js";import{createCodexProviderStatus as ee}from"./status.js";import{registerToolCapabilities as oe}from"./tool-capabilities.js";import{getToolkitToolLayout as re}from"./tool-layout.js";export function registerCodexProvider(r){Z(r,()=>c(r));if(!c(r))J(r);const t=x(r),{state:s,transport:n,diagnostics:h}=t,p=(e)=>q({model:e},s.config);let d;const{provider:g,streamCodexSimple:w}=z(r,{getConfig:()=>s.config,getCacheAffinityId:(e)=>d?.sessionManager.getSessionId()===e?I(d)?.cacheAffinityId:void 0,getOrderSystemMessage:(e)=>d?.sessionManager.getSessionId()===e?re(r,d)?.orderSystemMessage:void 0,responsesFormat:(e)=>p(e).responsesFormat??"responses",turnState:s.codexTurnState,getDiagnostics:(e)=>h.sink({sessionId:e}),beforeRequestSend:n.beforeRequestSend,takePromptHandshake:n.promptHandshake.take,recordUsage:K}),m=B(r,()=>s.config,w,n.beforeRequestSend),l=(e,o)=>e===g.id?o.modelRegistry.getRegisteredNativeProvider(e)===g:m.handlesApi(e,"openai-codex-responses"),a=(e)=>!!e.model&&p(e.model).codexTransport&&l(e.model.provider,e),y=(e)=>a(e)||e.model?.api==="openai-responses"&&p(e.model).responsesFormat==="responses-lite"&&m.handlesApi(e.model.provider,"openai-responses"),f=ee(s),v=j(r,(e)=>p(e).codexTransport,(e)=>M(s.config.scope.modelOverrides,e)===!1),u=X(r,{state:s,ownsActiveCodexTransport:a,...n}),T=[r.events.on("pi-codex-provider:native-audio:v1",(e)=>{const o=e,i=o?.model;if(i&&d&&G(i)&&l(i.provider,d)&&typeof o.accept==="function")o.accept()}),L(r),Y(r,t,a,y),oe(r,s,l),E(r,y)],P=(e)=>k({cwd:e.cwd,projectTrusted:e.isProjectTrusted(),activatingModel:e.model});Q(r,{getConfig:()=>s.config,applyConfig:(e,o)=>{const i=s.config;s.config=e;m.applyConfig(e,o.modelRegistry);if(!e.openai.intelligentPrewarming)n.promptHandshake.cancelStartup();if(se(i,e))n.resetTransport(o.sessionManager.getSessionId());else if(b(o.model?.id,i.openai,e.openai))n.cancelCacheKeepalive();if(i.openai.cacheDiagnostics!==e.openai.cacheDiagnostics)t.configureDiagnostics(o,e.openai.cacheDiagnostics==="status-and-log");f.refresh(o)}});const S=(e)=>{d=e;f.clear(e);s.pendingPiCompactionNativeWindow=void 0;s.config=P(e);n.resetTransport(e.sessionManager.getSessionId());m.applyConfig(s.config,e.modelRegistry)};r.on("session_start",async(e,o)=>{S(o);if(o.model?.reasoning&&o.model.thinkingLevelMap?.off===null&&p(o.model).codexTransport&&l(o.model.provider,o)&&r.getThinkingLevel()==="off")r.setThinkingLevel("off");s.developerMessages.clear();await t.configureDiagnostics(o);if(s.config.openai.intelligentPrewarming&&a(o))n.promptHandshake.start(o,"startup");f.refresh(o)});W(r,{kind:"provider",isActive:(e)=>p(e.model).developerMessages});r.on("model_select",async(e,o)=>{S(o);v.modelSelected(o);await t.configureDiagnostics(o);f.refresh(o)});r.on("session_tree",(e,o)=>{s.pendingPiCompactionNativeWindow=void 0;n.resetTransportForTreeNavigation(o.sessionManager.getSessionId());m.applyConfig(s.config,o.modelRegistry)});r.on("session_shutdown",async(e,o)=>{d=void 0;f.clear(o);for(const i of T)i();s.developerMessages.clear();try{n.shutdownTransport(o.sessionManager.getSessionId());m.shutdown();if(o.modelRegistry.getRegisteredNativeProvider(g.id)===g)r.unregisterProvider(g.id)}finally{await Promise.all([h.shutdown(),F()])}});const _=async(e)=>{if(e.signal?.aborted)return;s.codexTurnState.beginTurn();await v.beforeTurn(e);if(H(e.model))D(r,e,t.projectContextMessages(e))},R=async(e)=>{n.finishTurn();A(r,e);s.codexTurnState.reset();const o=await v.settled(e);f.refresh(e);if(!o)n.armCacheKeepalive(e)};T.push(r.events.on("pi-codex-provider:turn-coordination:v1",(e)=>{const o=e;if(o?.protocol!==1)return;o.beforeStart=_;o.settled=R}));r.on("before_agent_start",(e,o)=>{if(e.messageType==="user"&&a(o))n.promptHandshake.start(o,"prompt");else n.promptHandshake.cancel();return c(r)?void 0:_(o)});r.on("agent_start",(e,o)=>{n.cancelCacheKeepalive();n.prepareTurn(o)});r.on("agent_settled",(e,o)=>c(r)?void 0:R(o));r.on("message_end",async({message:e},o)=>{if(e.role==="assistant"&&!l(e.provider,o))await U(e,o.modelRegistry)});r.on("cache_warming_decision",(e,o)=>{const i=p(o.model);if(a(o)||i.responsesFormat==="responses-lite")return{action:"stop"};return});r.on("before_provider_request",async(e,o)=>{try{return await N(r,e.payload,o,s,r.getSettings().images?.blockImages,a(o))}catch(i){o.abort();throw i}});r.on("before_provider_headers",(e,o)=>O(e.headers,o,s.config,!a(o)));r.on("session_before_compact",u.beforeCompact);r.on("session_compact_failed",u.failed);r.on("session_compact",u.compacted);V(r,t,a)}function se(r,t){return r.openai.daybreak!==t.openai.daybreak||r.openai.verbosity!==t.openai.verbosity||r.openai.proxyResponsesLite!==t.openai.proxyResponsesLite||!C(r.openai.fast,t.openai.fast)||!C(r.compaction,t.compaction)||!C(r.scope.modelOverrides,t.scope.modelOverrides)}
 \ No newline at end of file
 +import { isDeepStrictEqual } from "node:util";
 +import { hasCodexCacheKeepalivePlanChanged } from "../adapter/activation/cache-keepalive.js";
@@ -371,7 +365,7 @@ index e3a3ea7..9687b10 100644
 +import { resolveProviderPolicy } from "../adapter/provider-policy.js";
 +import { codexAgentRelationship, registerCodexAgentRelationships, } from "../agent-relationship.js";
 +import { rewriteCodexProviderHeaders, rewriteCodexProviderRequest, } from "../adapter/provider-request.js";
-+import { recordCodexProxyMessage, recordCodexSpend, } from "../codex-usage/ledger-store.js";
++import { flushCodexUsageRecording, recordCodexProxyMessage, recordCodexSpend, } from "../codex-usage/ledger-store.js";
 +import { createCodexReserveController } from "../codex-usage/reserve.js";
 +import { registerToolAudioHost } from "@howaboua/pi-codex-wire/audio";
 +import { registerDeveloperMessageHost } from "@howaboua/pi-codex-wire/developer-delivery";
@@ -455,6 +449,8 @@ index e3a3ea7..9687b10 100644
 +        const previous = state.config;
 +        state.config = config;
 +        overlay.applyConfig(config, ctx.modelRegistry);
++        if (!config.openai.intelligentPrewarming)
++            transport.promptHandshake.cancelStartup();
 +        if (transportConfigChanged(previous, config)) {
 +            transport.resetTransport(ctx.sessionManager.getSessionId());
 +        }
@@ -488,6 +484,9 @@ index e3a3ea7..9687b10 100644
 +            pi.setThinkingLevel("off");
 +        state.developerMessages.clear();
 +        await runtime.configureDiagnostics(ctx);
++        if (state.config.openai.intelligentPrewarming &&
++            ownsActiveCodexTransport(ctx))
++            transport.promptHandshake.start(ctx, "startup");
 +        void status.refresh(ctx);
 +    });
 +    registerDeveloperMessageHost(pi, {
@@ -520,7 +519,7 @@ index e3a3ea7..9687b10 100644
 +                pi.unregisterProvider(provider.id);
 +        }
 +        finally {
-+            await diagnostics.shutdown();
++            await Promise.all([diagnostics.shutdown(), flushCodexUsageRecording()]);
 +        }
 +    });
 +    const beforeStart = async (ctx) => {
@@ -551,7 +550,7 @@ index e3a3ea7..9687b10 100644
 +        // Pi has admitted the run and already marked it busy. Queued input
 +        // does not reach this hook until it starts its own run.
 +        if (event.messageType === "user" && ownsActiveCodexTransport(ctx))
-+            transport.promptHandshake.start(ctx);
++            transport.promptHandshake.start(ctx, "prompt");
 +        else
 +            transport.promptHandshake.cancel();
 +        return hasToolkitTurnHost(pi) ? undefined : beforeStart(ctx);
@@ -600,20 +599,23 @@ index e3a3ea7..9687b10 100644
 +        !isDeepStrictEqual(previous.scope.modelOverrides, next.scope.modelOverrides));
 +}
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js b/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js
-index d629ec5..0f87682 100644
+index a4620af..b58ace0 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/extension/status.js
-@@ -1 +1,79 @@
--import{resolveFastModeServiceTier as l}from"../adapter/activation/fast-mode.js";import{resolveProviderPolicy as m}from"../adapter/provider-policy.js";import{fetchCodexUsageStatus as v}from"../codex-usage/client.js";import{codexUltrafastCostMultiplier as p}from"../providers/openai-codex/usage.js";const s="codex-provider";export function createCodexProviderStatus(t){let n=0;return{clear:(e)=>{n++;if(e.hasUI)e.ui.setStatus(s,void 0)},async refresh(e){const u=++n;if(!e.hasUI)return;const i=m(e,t.config);if(!t.config.ui.statusLine||!i.verbosityOverride){e.ui.setStatus(s,void 0);return}const{openai:o}=t.config,r=i.codexTransport?await v(e):void 0;if(n!==u)return;const d=i.serviceTierOverride?l(o.fast,e.model?.id):void 0,f=[i.configuredResponsesModel?"configured model":void 0,i.nativeCompaction?"compact v2":void 0,d==="priority"?"fast":d,d==="ultrafast"&&p(e.model?.id)===void 0?"base cost estimate":void 0,i.codexTransport&&o.daybreak?"Daybreak":void 0,r?.fiveHourUsageLeft===void 0?void 0:`5h: ${Math.round(r.fiveHourUsageLeft)}% left`,r?.weeklyUsageLeft===void 0?void 0:`weekly: ${Math.round(r.weeklyUsageLeft)}% left`].filter(Boolean).join(" • "),c=o.verbosity==="medium"?"mid":o.verbosity==="high"?"hi":o.verbosity,{theme:a}=e.ui;e.ui.setStatus(s,a.fg("accent","Codex provider")+a.fg("dim",` V: ${c}${f?` • ${f}`:""}`))}}}
+@@ -1 +1,87 @@
+-import{resolveFastModeServiceTier as T}from"../adapter/activation/fast-mode.js";import{resolveProviderPolicy as M}from"../adapter/provider-policy.js";import{fetchCodexUsageStatus as k}from"../codex-usage/client.js";import{formatResetShort as C}from"../codex-usage/format.js";import{codexUltrafastCostMultiplier as P}from"../providers/openai-codex/usage.js";const u="codex-provider";export function createCodexProviderStatus(i){let n=0,s;return{clear:(e)=>{clearTimeout(s);n++;if(e.hasUI)e.ui.setStatus(u,void 0)},async refresh(e){clearTimeout(s);const h=++n;if(!e.hasUI)return;const t=M(e,i.config);if(!i.config.ui.statusLine||!t.verbosityOverride){e.ui.setStatus(u,void 0);return}const{openai:r}=i.config,d=t.codexTransport?await k(e):void 0;if(n!==h)return;const a=t.serviceTierOverride?T(r.fast,e.model?.id):void 0,y=[t.configuredResponsesModel?"configured model":void 0,t.nativeCompaction?"compact v2":void 0,a==="priority"?"fast":a,a==="ultrafast"&&P(e.model?.id)===void 0?"base cost estimate":void 0,t.codexTransport&&r.daybreak?"Daybreak":void 0],g=r.verbosity==="medium"?"mid":r.verbosity==="high"?"hi":r.verbosity,f=()=>{let c=!1;const l=(b,o)=>{if(o?.usedPercent===void 0)return;const S=100-Math.max(0,Math.min(100,o.usedPercent)),v=`${b}: ${Math.round(S)}% left`;if(!o.resetsAt||o.resetsAt*1000<=Date.now())return v;c=!0;return`${v}, resets in ${C(o.resetsAt)}`},m=[...y,l("5h",d?.fiveHour),l("weekly",d?.weekly)].filter(Boolean).join(" • "),{theme:p}=e.ui;e.ui.setStatus(u,p.fg("accent","Codex provider")+p.fg("dim",` V: ${g}${m?` • ${m}`:""}`));if(c)s=setTimeout(f,60000).unref()};f()}}}
 \ No newline at end of file
 +import { resolveFastModeServiceTier } from "../adapter/activation/fast-mode.js";
 +import { resolveProviderPolicy } from "../adapter/provider-policy.js";
 +import { fetchCodexUsageStatus } from "../codex-usage/client.js";
++import { formatResetShort } from "../codex-usage/format.js";
 +import { codexUltrafastCostMultiplier } from "../providers/openai-codex/usage.js";
 +const STATUS_KEY = "codex-provider";
 +export function createCodexProviderStatus(state, pi) {
 +    let generation = 0;
++    let tick;
 +    const clear = (ctx) => {
++        clearTimeout(tick);
 +        generation++;
 +        pi.events.emit("pi-package:codex-fast-state", { active: false, fast: false });
 +        if (ctx.hasUI)
@@ -622,6 +624,7 @@ index d629ec5..0f87682 100644
 +    return {
 +        clear,
 +        async refresh(ctx) {
++            clearTimeout(tick);
 +            const current = ++generation;
 +            const policy = resolveProviderPolicy(ctx, state.config);
 +            const tier = policy.serviceTierOverride
@@ -644,7 +647,7 @@ index d629ec5..0f87682 100644
 +            const fast = policy.serviceTierOverride
 +                ? resolveFastModeServiceTier(openai.fast, ctx.model?.id)
 +                : undefined;
-+            const parts = [
++            const labels = [
 +                policy.configuredResponsesModel ? "configured model" : undefined,
 +                policy.nativeCompaction ? "compact v2" : undefined,
 +                // The custom model footer owns the Fast indicator.
@@ -653,46 +656,50 @@ index d629ec5..0f87682 100644
 +                    ? "base cost estimate"
 +                    : undefined,
 +                policy.codexTransport && openai.daybreak ? "Daybreak" : undefined,
-+                quotaStatus("5h", usage?.fiveHourUsageLeft, usage?.fiveHourResetsAt),
-+                quotaStatus("weekly", usage?.weeklyUsageLeft, usage?.weeklyResetsAt),
-+            ]
-+                .filter(Boolean)
-+                .join(" • ");
++            ];
 +            const verbosity = openai.verbosity === "medium"
 +                ? "mid"
 +                : openai.verbosity === "high"
 +                    ? "hi"
 +                    : openai.verbosity;
-+            const { theme } = ctx.ui;
-+            ctx.ui.setStatus(STATUS_KEY, theme.fg("accent", "Codex provider") +
-+                theme.fg("dim", ` V: ${verbosity}${parts ? ` • ${parts}` : ""}`));
++            const render = () => {
++                let counting = false;
++                const quota = (label, window) => {
++                    if (window?.usedPercent === undefined)
++                        return;
++                    const left = 100 - Math.max(0, Math.min(100, window.usedPercent));
++                    const text = `${label}: ${Math.round(left)}% left`;
++                    if (!window.resetsAt || window.resetsAt * 1000 <= Date.now())
++                        return text;
++                    counting = true;
++                    return `${text}, resets in ${formatResetShort(window.resetsAt)}`;
++                };
++                const parts = [
++                    ...labels,
++                    quota("5h", usage?.fiveHour),
++                    quota("weekly", usage?.weekly),
++                ]
++                    .filter(Boolean)
++                    .join(" • ");
++                const { theme } = ctx.ui;
++                ctx.ui.setStatus(STATUS_KEY, theme.fg("accent", "Codex provider") +
++                    theme.fg("dim", ` V: ${verbosity}${parts ? ` • ${parts}` : ""}`));
++                if (counting)
++                    tick = setTimeout(render, 60_000).unref();
++            };
++            render();
 +        },
 +    };
 +}
 +
-+export function quotaStatus(label, left, resetsAt) {
-+    if (left === undefined) return undefined;
-+    let reset = "";
-+    if (typeof resetsAt === "number" && Number.isFinite(resetsAt)) {
-+        const seconds = Math.max(0, Math.round(resetsAt - Date.now() / 1000));
-+        const days = Math.floor(seconds / 86400);
-+        const hours = Math.floor((seconds % 86400) / 3600);
-+        const minutes = Math.floor((seconds % 3600) / 60);
-+        const countdown = days ? `${days}d${hours}h`
-+            : hours ? `${hours}h${minutes}m`
-+            : minutes ? `${minutes}m` : `${seconds}s`;
-+        reset = ` · ${countdown} ↺`;
-+    }
-+    return `${label}: ${Math.round(left)}% left${reset}`;
-+}
 diff --git a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js b/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
-index 4ee20e8..578eac8 100644
+index 5729e9c..b772886 100644
 --- a/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
 +++ b/node_modules/@howaboua/pi-codex-provider/dist/ui/settings/command.js
 @@ -1,3 +1,229 @@
--import{existsSync as j}from"node:fs";import{FAST_MODE_FAMILIES as M}from"../../adapter/activation/config.js";import{getProjectProviderConfigPath as T,getProviderConfigPath as A,hasFolderProviderConfig as I,readEffectiveProviderConfig as E,readLayeredProviderConfig as y,setGlobalCodexLunaCacheKeepalive as K,setProjectCodexCacheKeepalive as L,writeProviderConfigPatch as S}from"../../adapter/activation/config-store.js";import{isObject as h}from"../../adapter/activation/config-values.js";import{allModelsFastModeState as O}from"../../adapter/activation/fast-mode.js";import{isStandardCodexSubscriptionModel as _}from"../../adapter/model-identity.js";import{NONSTANDARD_CODEX_USAGE_WARNING as v}from"../../codex-usage/format.js";import{captureSpendReport as F,startUsageAnalysis as D}from"../../codex-usage/report.js";import{COMPACTION_METHOD_LABELS as U}from"./config-items-context.js";import{openProviderSettingsScreen as k}from"./screen.js";import{parseSettingsTab as N,SETTINGS_TABS as R}from"./tabs.js";export function registerCodexProviderCommand(o,t){let i;const d=()=>{i=void 0};o.on("session_start",d);o.on("session_shutdown",d);function a(e){i=void 0;try{t.applyConfig(E(g(e)),e)}catch(r){w(e,r)}}function l(e){if(i)return;if(e.isIdle()){a(e);return}const r=i={};e.ui.notify("Settings saved; changes will apply when the current run settles.","info");(async()=>{try{do{await e.waitForIdle();if(i!==r)return}while(!e.isIdle());a(e)}catch(s){if(i!==r)return;i=void 0;w(e,s)}})()}async function C(e,r){if(!e.hasUI){if(r==="usage")await G(e);else e.ui.notify(W(t.getConfig()),"info");return}let s=I(e.cwd,e.isProjectTrusted())?"folder":"global";const p=()=>s==="folder"?T(e.cwd):A(),c=()=>{const n=g(e),f=y(n);if(s==="folder")return f;const u=y({...n,projectTrusted:!1});u.openai.cacheKeepalive=f.openai.cacheKeepalive;u.openai.cacheKeepaliveIntervalMinutes=f.openai.cacheKeepaliveIntervalMinutes;return u};function m(n){if(!n.ok){e.ui.notify(`Failed to save Codex provider settings: ${n.error}`,"error");return}l(e);return c()}await k(e,{setModel:(n)=>o.setModel(n),waitForIdle:async()=>{do await e.waitForIdle();while(!e.isIdle())},initialConfig:c(),initialTab:r,onChange:(n,f,u)=>{const b=n==="fast-all"?{openai:{fast:f.openai.fast}}:P(f,u);return m(S(g(e),s,b))},onGlobalLunaCacheKeepalive:(n)=>m(K(n)),onProjectCacheKeepalive:(n,f)=>m(L(e.cwd,e.isProjectTrusted(),n,f)),configScope:{current:()=>s,canUseFolder:e.isProjectTrusted(),path:p,set:(n)=>{if(n==="folder"&&!e.isProjectTrusted())return;s=n;return c()},prepareEditor:()=>{if(s==="folder"&&!e.isProjectTrusted())return{ok:!1,error:"Trust this folder before editing project settings"};if(j(p()))return{ok:!0};return S(g(e),s,{})},reloadAfterEdit:()=>{l(e);return c()}}})}o.registerCommand("codex-provider",{description:"Configure Codex provider settings",getArgumentCompletions:(e)=>[...R.map(({id:r})=>r),"usage analyse"].filter((r)=>r.startsWith(e.trim().toLowerCase())).map((r)=>({label:r,value:r})),handler:async(e,r)=>{const s=e.trim().toLowerCase();if(s==="usage analyse"){await D(o,r);return}const p=s?N(s):"openai";if(p)await C(r,p);else r.ui.notify("Usage: /codex-provider [openai|context|usage [analyse]|about]","warning")}})}function g(o){return{cwd:o.cwd,projectTrusted:o.isProjectTrusted(),activatingModel:o.model}}function w(o,t){o.ui.notify(`Could not apply saved settings: ${t instanceof Error?t.message:String(t)}. Reload to retry.`,"error")}function P(o,t){return Object.fromEntries(Object.entries(o).flatMap(([i,d])=>{const a=Object.hasOwn(t,i)&&h(t)?t[i]:void 0;if(Object.is(d,a))return[];if(!h(d)||!h(a))return[[i,d]];const l=P(d,a);return Object.keys(l).length?[[i,l]]:[]}))}async function G(o){const[{fetchCodexUsage:t},{formatCodexUsage:i}]=await Promise.all([import("../../codex-usage/client.js"),import("../../codex-usage/format.js")]);let d=o.model?.api==="openai-codex-responses"&&!_(o.model);try{const a=await t(o,(C,e)=>{d=e}),l=await F(a,{sessionDir:o.sessionManager.getSessionDir(),signal:o.signal});if(d&&!l.includes(v))l.unshift(v,"");o.ui.notify([...l,"",i(a)].join(`
--`),"info")}catch(a){o.ui.notify([...d?[v]:[],a instanceof Error?a.message:String(a)].join(`
--`),"error")}}function W(o){const t=[`all models ${O(o.openai.fast)}`,...M.map((i)=>`${i} ${o.openai.fast[i]==="ultrafast"?"ultrafast":o.openai.fast[i]?"on":"off"}`)].join(", ");return`Codex provider: compaction ${U[o.compaction.method]}, kept user messages ${o.compaction.v2UserMessageRetention}k, Luna keepalive ${o.openai.lunaCacheKeepaliveMinutes===0?"off":`${o.openai.lunaCacheKeepaliveMinutes} mins at ${o.openai.lunaCacheKeepaliveIntervalMinutes} mins intervals`}, Astra/Sol/Terra keepalive ${o.openai.cacheKeepalive?`${o.openai.cacheKeepaliveIntervalMinutes} mins intervals`:"off"}, diagnostics ${o.openai.cacheDiagnostics}, Daybreak ${o.openai.daybreak?"on":"off"}, Fast Mode ${t}, verbosity ${o.openai.verbosity}, Responses Lite (custom routes) ${o.openai.proxyResponsesLite?"on":"off"}, status line ${o.ui.statusLine?"on":"off"}`}
+-import{existsSync as j}from"node:fs";import{FAST_MODE_FAMILIES as M}from"../../adapter/activation/config.js";import{getProjectProviderConfigPath as T,getProviderConfigPath as I,hasFolderProviderConfig as A,readEffectiveProviderConfig as E,readLayeredProviderConfig as w,setGlobalCodexLunaCacheKeepalive as K,setProjectCodexCacheKeepalive as L,writeProviderConfigPatch as y}from"../../adapter/activation/config-store.js";import{isObject as h}from"../../adapter/activation/config-values.js";import{allModelsFastModeState as O}from"../../adapter/activation/fast-mode.js";import{isStandardCodexSubscriptionModel as _}from"../../adapter/model-identity.js";import{NONSTANDARD_CODEX_USAGE_WARNING as v}from"../../codex-usage/format.js";import{captureSpendReport as F,startUsageAnalysis as D}from"../../codex-usage/report.js";import{COMPACTION_METHOD_LABELS as U}from"./config-items-context.js";import{openProviderSettingsScreen as k}from"./screen.js";import{parseSettingsTab as N,SETTINGS_TABS as R}from"./tabs.js";export function registerCodexProviderCommand(e,t){let i;const d=()=>{i=void 0};e.on("session_start",d);e.on("session_shutdown",d);function a(o){i=void 0;try{t.applyConfig(E(g(o)),o)}catch(n){S(o,n)}}function l(o){if(i)return;if(o.isIdle()){a(o);return}const n=i={};o.ui.notify("Settings saved; changes will apply when the current run settles.","info");(async()=>{try{do{await o.waitForIdle();if(i!==n)return}while(!o.isIdle());a(o)}catch(s){if(i!==n)return;i=void 0;S(o,s)}})()}async function C(o,n){if(!o.hasUI){if(n==="usage")await G(o);else o.ui.notify(W(t.getConfig()),"info");return}let s=A(o.cwd,o.isProjectTrusted())?"folder":"global";const p=()=>s==="folder"?T(o.cwd):I(),c=()=>{const r=g(o),f=w(r);if(s==="folder")return f;const u=w({...r,projectTrusted:!1});u.openai.cacheKeepalive=f.openai.cacheKeepalive;u.openai.cacheKeepaliveIntervalMinutes=f.openai.cacheKeepaliveIntervalMinutes;return u};function m(r){if(!r.ok){o.ui.notify(`Failed to save Codex provider settings: ${r.error}`,"error");return}l(o);return c()}await k(o,{setModel:(r)=>e.setModel(r),waitForIdle:async()=>{do await o.waitForIdle();while(!o.isIdle())},initialConfig:c(),initialTab:n,onChange:(r,f,u)=>{const b=r==="fast-all"?{openai:{fast:f.openai.fast}}:P(f,u);return m(y(g(o),s,b))},onGlobalLunaCacheKeepalive:(r)=>m(K(r)),onProjectCacheKeepalive:(r,f)=>m(L(o.cwd,o.isProjectTrusted(),r,f)),configScope:{current:()=>s,canUseFolder:o.isProjectTrusted(),path:p,set:(r)=>{if(r==="folder"&&!o.isProjectTrusted())return;s=r;return c()},prepareEditor:()=>{if(s==="folder"&&!o.isProjectTrusted())return{ok:!1,error:"Trust this folder before editing project settings"};if(j(p()))return{ok:!0};return y(g(o),s,{})},reloadAfterEdit:()=>{l(o);return c()}}})}e.registerCommand("openai-codex",{description:"Configure Codex provider settings",getArgumentCompletions:(o)=>[...R.map(({id:n})=>n),"usage analyse"].filter((n)=>n.startsWith(o.trim().toLowerCase())).map((n)=>({label:n,value:n})),handler:async(o,n)=>{const s=o.trim().toLowerCase();if(s==="usage analyse"){await D(e,n);return}const p=s?N(s):"openai";if(p)await C(n,p);else n.ui.notify("Usage: /openai-codex [openai|context|usage [analyse]|about]","warning")}})}function g(e){return{cwd:e.cwd,projectTrusted:e.isProjectTrusted(),activatingModel:e.model}}function S(e,t){e.ui.notify(`Could not apply saved settings: ${t instanceof Error?t.message:String(t)}. Reload to retry.`,"error")}function P(e,t){return Object.fromEntries(Object.entries(e).flatMap(([i,d])=>{const a=Object.hasOwn(t,i)&&h(t)?t[i]:void 0;if(Object.is(d,a))return[];if(!h(d)||!h(a))return[[i,d]];const l=P(d,a);return Object.keys(l).length?[[i,l]]:[]}))}async function G(e){const[{fetchCodexUsage:t},{formatCodexUsage:i}]=await Promise.all([import("../../codex-usage/client.js"),import("../../codex-usage/format.js")]);let d=e.model?.api==="openai-codex-responses"&&!_(e.model);try{const a=await t(e,(C,o)=>{d=o}),l=await F(a,{sessionDir:e.sessionManager.getSessionDir(),signal:e.signal});if(d&&!l.includes(v))l.unshift(v,"");e.ui.notify([...l,"",i(a)].join(`
+-`),"info")}catch(a){e.ui.notify([...d?[v]:[],a instanceof Error?a.message:String(a)].join(`
+-`),"error")}}function W(e){const t=[`all models ${O(e.openai.fast)}`,...M.map((i)=>`${i} ${e.openai.fast[i]==="ultrafast"?"ultrafast":e.openai.fast[i]?"on":"off"}`)].join(", ");return`Codex provider: compaction ${U[e.compaction.method]}, kept user messages ${e.compaction.v2UserMessageRetention}k, Intelligent prewarming ${e.openai.intelligentPrewarming?"on":"off"}, Luna keepalive ${e.openai.lunaCacheKeepaliveMinutes===0?"off":`${e.openai.lunaCacheKeepaliveMinutes} mins at ${e.openai.lunaCacheKeepaliveIntervalMinutes} mins intervals`}, Astra/Sol/Terra keepalive ${e.openai.cacheKeepalive?`${e.openai.cacheKeepaliveIntervalMinutes} mins intervals`:"off"}, diagnostics ${e.openai.cacheDiagnostics}, Daybreak ${e.openai.daybreak?"on":"off"}, Fast Mode ${t}, verbosity ${e.openai.verbosity}, Responses Lite (custom routes) ${e.openai.proxyResponsesLite?"on":"off"}, status line ${e.ui.statusLine?"on":"off"}`}
 \ No newline at end of file
 +import { FAST_SESSION_ENTRY, parseFastOverride } from "../../adapter/activation/config-store.js";
 +import { resolveProviderPolicy } from "../../adapter/provider-policy.js";
@@ -830,7 +837,7 @@ index 4ee20e8..578eac8 100644
 +            },
 +        });
 +    }
-+    pi.registerCommand("codex-provider", {
++    pi.registerCommand("openai-codex", {
 +        description: "Configure Codex provider settings",
 +        getArgumentCompletions: (prefix) => [...SETTINGS_TABS.map(({ id }) => id), "usage analyse"]
 +            .filter((item) => item.startsWith(prefix.trim().toLowerCase()))
@@ -862,7 +869,7 @@ index 4ee20e8..578eac8 100644
 +            if (tab)
 +                await openSettings(ctx, tab);
 +            else
-+                ctx.ui.notify("Usage: /codex-provider [openai|context|usage [analyse]|about]", "warning");
++                ctx.ui.notify("Usage: /openai-codex [openai|context|usage [analyse]|about]", "warning");
 +        },
 +    });
 +}
@@ -921,5 +928,5 @@ index 4ee20e8..578eac8 100644
 +        `all models ${allModelsFastModeState(config.openai.fast)}`,
 +        ...FAST_MODE_FAMILIES.map((family) => `${family} ${config.openai.fast[family] === "ultrafast" ? "ultrafast" : config.openai.fast[family] ? "on" : "off"}`),
 +    ].join(", ");
-+    return `Codex provider: compaction ${COMPACTION_METHOD_LABELS[config.compaction.method]}, kept user messages ${config.compaction.v2UserMessageRetention}k, Luna keepalive ${config.openai.lunaCacheKeepaliveMinutes === 0 ? "off" : `${config.openai.lunaCacheKeepaliveMinutes} mins at ${config.openai.lunaCacheKeepaliveIntervalMinutes} mins intervals`}, Astra/Sol/Terra keepalive ${config.openai.cacheKeepalive ? `${config.openai.cacheKeepaliveIntervalMinutes} mins intervals` : "off"}, diagnostics ${config.openai.cacheDiagnostics}, Daybreak ${config.openai.daybreak ? "on" : "off"}, Fast Mode ${fast}, verbosity ${config.openai.verbosity}, Responses Lite (custom routes) ${config.openai.proxyResponsesLite ? "on" : "off"}, status line ${config.ui.statusLine ? "on" : "off"}`;
++    return `Codex provider: compaction ${COMPACTION_METHOD_LABELS[config.compaction.method]}, kept user messages ${config.compaction.v2UserMessageRetention}k, Intelligent prewarming ${config.openai.intelligentPrewarming ? "on" : "off"}, Luna keepalive ${config.openai.lunaCacheKeepaliveMinutes === 0 ? "off" : `${config.openai.lunaCacheKeepaliveMinutes} mins at ${config.openai.lunaCacheKeepaliveIntervalMinutes} mins intervals`}, Astra/Sol/Terra keepalive ${config.openai.cacheKeepalive ? `${config.openai.cacheKeepaliveIntervalMinutes} mins intervals` : "off"}, diagnostics ${config.openai.cacheDiagnostics}, Daybreak ${config.openai.daybreak ? "on" : "off"}, Fast Mode ${fast}, verbosity ${config.openai.verbosity}, Responses Lite (custom routes) ${config.openai.proxyResponsesLite ? "on" : "off"}, status line ${config.ui.statusLine ? "on" : "off"}`;
 +}
