@@ -70,7 +70,8 @@ test("foreground capture disables background rendering before activating the tar
   const session = new BrowserCdpSession();
   const steps = [];
   const signal = new AbortController().signal;
-  session.pages = async () => [{ targetId: "target1", owned: true }];
+  session.rootConnection = async () => ({});
+  session.resolveTarget = async () => ({ targetId: "target1", owned: true });
   session.tabs.set("target1", {
     setBackgroundRendering: async enabled => steps.push(["background", enabled]),
     run: async (_ref, current, action) => {

@@ -6,8 +6,8 @@ import { Text } from "@earendil-works/pi-tui";
 const require = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"));
 const { createJiti } = require("jiti");
 const jiti = createJiti(import.meta.url, { fsCache: false });
-const { createWebSearchTool } = await jiti.import("../node_modules/@howaboua/pi-codex-web-run/src/tool.ts");
-const { createImageGenerationTool } = await jiti.import("../node_modules/@howaboua/pi-codex-imagegen/src/tool.ts");
+const { createWebSearchTool } = await jiti.import("../node_modules/@howaboua/pi-codex-web-run/src/tool.js");
+const { createImageGenerationTool } = await jiti.import("../node_modules/@howaboua/pi-codex-imagegen/src/tool.js");
 
 test("Web Run native schema retains open fields, enums and Pi numeric validation", () => {
   const tool = createWebSearchTool();

@@ -17,7 +17,7 @@ test("imagegen keeps Codex access by default and persists explicit API preferenc
   const require = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"));
   const { createJiti } = require("jiti");
   const jiti = createJiti(import.meta.url, { fsCache: false });
-  const { readImagegenSettings, writeImagegenSettings } = await jiti.import("../node_modules/@howaboua/pi-codex-imagegen/src/settings.ts");
+  const { readImagegenSettings, writeImagegenSettings } = await jiti.import("../node_modules/@howaboua/pi-codex-imagegen/src/settings.js");
   const defaults = readImagegenSettings();
   assert.equal(defaults.access, "codex");
   const selected = { access: "openai", api: { model: "gpt-image-2.6-sunburst", quality: "high", complexity: "low" } };

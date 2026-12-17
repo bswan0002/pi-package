@@ -25,8 +25,8 @@ test("real bundled loader registers Provider first; local voice buttons stay laz
     const loaded = await loadExtensions([join(process.cwd(), 'extensions/codex-conversion/index.ts')], dir);
     assert.deepEqual(loaded.errors, []);
     const commands = [...loaded.extensions[0].commands.keys()];
-    assert.ok(commands.indexOf('codex-provider') >= 0);
-    assert.ok(commands.indexOf('codex-provider') < commands.indexOf('codex'));
+    assert.ok(commands.indexOf('openai-codex') >= 0);
+    assert.ok(commands.indexOf('openai-codex') < commands.indexOf('pcc'));
     assert.ok(commands.includes('live-voice'));
     assert.ok(!commands.includes('codex-voice'));
     const { createJiti } = createRequire(import.meta.resolve('@earendil-works/pi-coding-agent'))('jiti');

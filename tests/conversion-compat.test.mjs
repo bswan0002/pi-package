@@ -118,7 +118,7 @@ test("fast ownership follows loaded extension and current route, not installatio
   const pi = { getCommands: () => commands, getActiveTools: () => activeTools };
   assert.equal(hasCodexConversion(pi), false);
   assert.equal(conversionOwnsFast(pi, { model: codexModel }), false);
-  commands = [{ name: "codex-provider", source: "extension" }];
+  commands = [{ name: "openai-codex", source: "extension" }];
   assert.equal(conversionOwnsFast(pi, { model: codexModel }), true);
   // Renamed Codex providers retain conversion transport ownership.
   assert.equal(conversionOwnsFast(pi, { model: { ...codexModel, provider: "renamed" } }), true);
@@ -200,7 +200,7 @@ test("/fast dispatches only to a loaded integration owning the current route", a
   let activeTools = ["exec", "wait", "notebook"];
   const pi = {
     registerCommand: (name, command) => commands.set(name, command),
-    getCommands: () => loaded ? [{ name: "codex-provider", source: "extension" }] : [],
+    getCommands: () => loaded ? [{ name: "openai-codex", source: "extension" }] : [],
     getActiveTools: () => activeTools,
     sendUserMessage: (...args) => sent.push(args),
   };
@@ -213,7 +213,7 @@ test("/fast dispatches only to a loaded integration owning the current route", a
   ctx.model = { api: "openai-responses", provider: "openai" };
   await run();
   assert.equal(sent.length, 3);
-  assert.deepEqual(sent[0], ["/codex-provider fast", { expandPromptTemplates: true }]);
+  assert.deepEqual(sent[0], ["/openai-codex fast", { expandPromptTemplates: true }]);
   activeTools = ["read", "bash"];
   await run();
   ctx.model = { api: "anthropic-messages", provider: "anthropic" };

@@ -28,15 +28,14 @@ Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
 The eight Pi baseline packages resolve to 1.10.0. Notes retains its exact schema
-1.6.0 dependency; Web Run uses schema 1.6.1; Conversion, Provider and Live Voice use schema
-1.10.0; Browser and imagegen retain schema 1.9.0.
+1.6.0 dependency; the other bundled Howaboua packages use schema 1.10.0.
 
-Conversion 5.4.3, Provider 0.1.3, Wire 0.1.1 and Live Voice 0.1.3 ship compiled
-JavaScript, fix standalone Code Mode adapter loading and interrupted developer
-message delivery, and add optional native audio dictation. Native Audio and Send
-on finish remain Off by default; the local Dictate button honors explicit opt-in.
-Session/launch Fast choices, narrowed audio selections and native notebook patch
-matching remain intact; see the [release assessment](./patches/README.md#howaboua-543-provider-013-wire-011-and-live-voice-013).
+Conversion 5.5.0 adds optional Psychoscript Code and Notebook modes; VM Code
+remains the default. Settings commands are now `/pcc` and `/openai-codex`.
+`/fast` follows the new Provider command. Browser 0.0.20, imagegen 0.0.21 and
+Web Run 0.0.15 now ship compiled JavaScript; Provider 0.1.4, Wire 0.2.0 and Live
+Voice 0.1.4 include runtime improvements. Prewarming and native audio remain
+Off by default. See the [release assessment](./patches/README.md#howaboua-550-and-companions-2026-12-17).
 
 Pi 1.9.0 adds `api()` tool discovery and defaults the codemode inline tool budget
 to zero. Conversion 5.3.0 and its updated companions use `discovery: "empty"`;
@@ -111,7 +110,7 @@ The separate Notes inactivity/empty-whitelist safeguard is unchanged.
 
 **Conversion 5.2.0 split:** the local loader registers Codex Provider 0.0.1 before
 Conversion, so native transport and encrypted checkpoint support are present before
-resume. `/codex-provider` owns Fast, usage and compaction; `/codex` owns toolkit
+resume. `/openai-codex` owns Fast, usage and compaction; `/pcc` owns toolkit
 settings. Provider reads old Conversion preferences and writes only explicit edits
 to `pi-codex-provider.json`. Live Voice 0.1.1 preserves local OpenAI voice/dictation,
 including the paired buttons and transition guards; use `/live-voice` in place of
@@ -128,7 +127,7 @@ sessions. Wire 0.0.1 is the shared transitive protocol dependency; old Conversio
 compaction imports remain compatible with Provider and Notes.
 
 - Codex Provider owns the Codex provider and connection lifecycle. The `/fast` extension only dispatches commands; it never installs a transport or injects request options.
-- [`/fast`](./extensions/fast/README.md) and `/codex-provider fast` toggle Fast for the current model family in this Pi session. The choice survives resume without changing folder or global preferences. Busy runs apply the change when idle. Unsupported routes warn without changing settings.
+- [`/fast`](./extensions/fast/README.md) and `/openai-codex fast` toggle Fast for the current model family in this Pi session. The choice survives resume without changing folder or global preferences. Busy runs apply the change when idle. Unsupported routes warn without changing settings.
 - Codex Provider's resolved fast state appears beside the model in our custom footer, not in the Provider status row. Codex Provider still controls the setting and request service tier.
 - Codex Provider's status includes reset countdowns directly beside its quotas (e.g. `weekly: 32% left · 1d18h ↺`), using the same cached usage response and existing refresh cadence. There is no separate usage fetcher or fallback row.
 - Better OpenAI is removed, including `/openai-usage`, `/openai-settings`, and `--fast`. Pi ignores old `pi-better-openai.json` files. Use Codex Provider's settings for persistent preferences, `PI_CODEX_FAST_DEFAULT` for a launch default, or `PI_CODEX_FAST` to pin the mode and block toggles.

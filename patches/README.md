@@ -1,5 +1,62 @@
 # Bundled integration patches
 
+## Howaboua 5.5.0 and companions (2026-12-17)
+
+Verified published SHA-512 artifacts and version/dependency/peer manifests against
+upstream `f8d64bb900f00d3924931cb63f2f6ae2e0cc3ba1`
+([release #674](https://github.com/IgorWarzocha/howaboua-agent-stuff/pull/674)).
+Conversion is 5.5.0, Browser 0.0.20, imagegen 0.0.21, Provider 0.1.4,
+Web Run 0.0.15, transitive Wire 0.2.0 and Live Voice 0.1.4. Pi stays 1.10.0;
+Notes stays 0.0.19 with its older exact schema. Companion schema pins now use
+1.10.0. Conversion adds upstream optional `psychoscript` 0.20.0 and its Acorn
+dependency; no Agent Bridge module is installed.
+
+Settings commands change to `/pcc` and `/openai-codex`. The local `/fast` dispatch
+and loaded-extension detection follow these names without changing supported
+session/launch preferences. Provider offers intelligent connection prewarming,
+Off by default. Its native quota countdown replaces our display formatter;
+retain the independent precise-duration and relative/millisecond reset parsing
+fixes, Daybreak label and custom Fast footer ownership.
+
+VM Code remains the default. Explicit Code/VM/TS selections remain supported;
+Psychoscript Code and Notebook are optional Node 24+/Bun 1.4+ interpreter modes.
+Unsupported saved modes remain selected but inactive rather than silently
+falling back. Notebook accepts TypeScript syntax without checking types, writes
+checkpoints and supports isolated concurrent cells. Reset retains disk data that
+other sessions can reference. Conversion also updates VM promise/worker cleanup,
+TS checkpoint retries, shell ordering/start cancellation and large patch parsing.
+Wire adds developer-context exports; Browser/imagegen/Web Run switch to compiled
+JS; Voice reduces buffering and preserves LAN completion events under load.
+
+Agent Bridge/private MCP changes are confined to upstream `apps/agent-bridge`
+and its private application dependencies. None of the seven published packages
+imports that application. No bridge/backend/listener/configuration is added or
+started here. Psychoscript receives a host-defined tool catalog and routes calls
+through the existing delegate, preflight and Pi authorization pipeline; its
+interpreter `require` resolves host globals rather than Node modules. Synthetic
+checks cover absent process/fetch, rejected Node-module resolution, tool revocation
+through saved handles, explicit denial, session separation and notebook resume.
+This is scoped regression coverage, not an exhaustive interpreter security audit.
+
+Ported only existing customized modules from exact tagged source as described
+below. Kept exec/session environment stripping, Notes whitelist, scoped Fast,
+native notebook patch matching and snapshots, voice controls and audio admission.
+The audio migration guard still excludes narrowed/ambiguous saved selections in
+all five modes. Snapshots now consume upstream parsed actions within the original
+mutation queue. Background-shell rendering retains Mac shortcut labels while
+using upstream redraw caching. No default permission, credential, user setting,
+listener or independent isolation safeguard changes.
+
+Validation: clean strict install, 214 passing tests (zero failures/skips) with actual Pi package/extension
+loader, typecheck, dependency tree, VM and TS smokes, standalone adapter import,
+synthetic interrupted delivery, all five modes' restrictive saved selections and
+companion eligibility, and both Psychoscript runtime/checkpoint admission tests.
+
+Unrun: authenticated provider/compaction/audio, real microphone/playback/LAN,
+CDP/live MCP, Windows/macOS/Bun, large-scale memory/throughput benchmarks and
+normal Provider/Conversion Regent/Rex handoff. No real backend or user profile is
+used. Optional-mode checks run on Node 24 with the upstream optional package.
+
 ## Howaboua 5.4.3, Provider 0.1.3, Wire 0.1.1 and Live Voice 0.1.3
 
 Verified npm SHA-512 artifacts and tagged manifests/changelogs. Conversion,

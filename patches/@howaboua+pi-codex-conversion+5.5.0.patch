@@ -1,9 +1,9 @@
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-index cef028e..6fd3c50 100644
+index 0521e04..755d35c 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-@@ -1 +1,193 @@
--import{hasToolAudioHost as S}from"@howaboua/pi-codex-wire/audio";import{getCodeModeExtensionToolSnapshot as M}from"../../code-mode-extension-tools.js";import{renderCodexStatus as _}from"../../ui/status.js";import{ALL_CODEX_ADAPTER_TOOL_NAMES as A,isAdapterRuntime as w,resolveAdapterRuntimePlanForState as O}from"./runtime-plan.js";import{nestedSelectionMigration as b}from"./native-nested-selection.js";import{EXEC_TOOL_NAMES as p,NESTED_ADAPTER_TOOL_NAMES as D,READ_AUDIO_TOOL_NAME as T,REPLACED_PI_TOOL_NAMES as R,STATUS_KEY as L,VIEW_IMAGE_TOOL_NAME as f}from"./tool-set.js";export function syncAdapter(o,n,e){e.availableToolNames=o.getAllTools().map((s)=>s.name);const i=O(n,e);I(e,o.getActiveTools());const d=e.enabled||w(i)?M(o,n,{refreshGates:!0}):{tools:[],allToolNames:[]};if(w(i))C(o,n,e,i,d);else x(o,n,e,i,d);return i}function C(o,n,e,i,d){const s=P(e,i),c=e.suspendedNestedToolNames;delete e.suspendedNestedToolNames;const t=e.enabled?N(e.adapterOwnedToolNames??i.ownedToolNames,i.ownedToolNames):i.ownedToolNames;if(!e.enabled){e.previousToolNames=stripAdapterTools(o.getActiveTools(),t);e.enabled=!0}const a=E(e,o.getActiveTools(),d),u=a.includes("view_media")||d.tools.some((m)=>m.name==="view_media");let r=a;if(s){const m=[e.appliedRuntimeToolNames??[],a].some((l)=>p.every((g)=>l.includes(g))),v=!e.appliedRuntimeKind&&p.every((l)=>a.includes(l))?b(n,a):void 0;r=N(i.toolNames,i.nestedToolNames.filter((l)=>!(u&&l===f)&&e.availableToolNames?.includes(l)&&(v==="all"||v==="audio"&&l===T||(m?a.includes(l):!c||c.includes(l)))),stripAdapterTools(a,t))}if(u){r=r.filter((m)=>m!==f);e.viewImageDeferredForViewMedia=!0}else if(e.viewImageDeferredForViewMedia){delete e.viewImageDeferredForViewMedia;if(e.availableToolNames?.includes(f)&&!r.includes(f))r=N(r,[f])}if(!S(o,n)){if(r.includes(T))e.readAudioDeferred=!0;r=r.filter((m)=>m!==T)}else if(e.readAudioDeferred){delete e.readAudioDeferred;if(e.availableToolNames?.includes(T))r=N(r,[T])}e.adapterOwnedToolNames=i.ownedToolNames;e.appliedRuntimeKind=i.kind;if(s)o.setActiveTools(r);else h(o,r);e.appliedRuntimeToolNames=[...i.toolNames];e.appliedActiveToolNames=[...o.getActiveTools()];_(n,e,i)}function x(o,n,e,i,d){const s=e.adapterOwnedToolNames??i.ownedToolNames;if(e.enabled||!(i.kind==="inactive"&&i.missingToolNames)&&o.getActiveTools().some((c)=>s.includes(c))){const c=o.getActiveTools();if(e.appliedRuntimeKind||p.every((u)=>c.includes(u)))e.suspendedNestedToolNames=N(c.filter((u)=>D.includes(u)),e.readAudioDeferred?[T]:[]);const t=e.enabled?E(e,c,d):c,a=e.enabled?e.previousToolNames??[]:[];h(o,restoreTools(a,t,s))}e.enabled=!1;delete e.adapterOwnedToolNames;delete e.codeModeExtensionToolNames;delete e.activeCodeModeExtensionToolNames;delete e.appliedRuntimeKind;delete e.appliedRuntimeToolNames;delete e.appliedActiveToolNames;delete e.readAudioDeferred;delete e.hiddenCodeModeToolNames;delete e.viewImageDeferredForViewMedia;if(n.hasUI)n.ui.setStatus(L,i.kind==="inactive"&&i.missingToolNames?`Codex adapter off: unavailable tools (${i.missingToolNames.join(", ")}); check tool allowlist`:void 0)}function E(o,n,e){const i=o.previousToolNames??[],d=new Set(e.allToolNames),s=o.codeModeExtensionToolNames??[],c=o.activeCodeModeExtensionToolNames??s.filter((l)=>i.includes(l)),t=new Set(c),a=[...new Set(e.tools.map((l)=>l.topLevelName??l.name))],u=new Set(a),r=c.filter((l)=>!d.has(l)&&i.includes(l));o.previousToolNames=i.filter((l)=>!d.has(l)||u.has(l));for(const l of a)if(!o.previousToolNames.includes(l)&&(n.includes(l)||!t.has(l)&&s.includes(l)))o.previousToolNames.push(l);o.codeModeExtensionToolNames=e.allToolNames;o.activeCodeModeExtensionToolNames=a;const m=o.previousToolNames.filter((l)=>u.has(l)),v=new Set(m);return N(n.filter((l)=>!d.has(l)||v.has(l)),r,m)}function I(o,n){if(!o.enabled||!o.appliedActiveToolNames)return;const e=new Set(n),i=new Set(o.appliedActiveToolNames),d=new Set(o.adapterOwnedToolNames??[]);o.previousToolNames=(o.previousToolNames??[]).filter((s)=>!i.has(s)||e.has(s));for(const s of n)if(!i.has(s)&&!d.has(s)&&!o.previousToolNames.includes(s))o.previousToolNames.push(s)}function P(o,n){return!o.enabled||o.appliedRuntimeKind!==n.kind||!K(o.appliedRuntimeToolNames??[],n.toolNames)}function N(...o){return[...new Set(o.flat())]}function h(o,n){const e=o.getActiveTools();if(e.length!==n.length||e.some((i,d)=>i!==n[d]))o.setActiveTools(n)}export function mergeAdapterTools(o,n,e=n){const i=new Set([...n,...e]),d=o.filter((s)=>!R.includes(s)&&!i.has(s));return[...n,...d]}export function restoreTools(o,n,e=A){const i=stripAdapterTools(o,e);for(const d of n)if(!e.includes(d)&&!i.includes(d))i.push(d);return i}export function stripAdapterTools(o,n=A){return o.filter((e)=>!n.includes(e))}function K(o,n){return o.length===n.length&&o.every((e,i)=>e===n[i])}
+@@ -1 +1,195 @@
+-import{hasToolAudioHost as S}from"@howaboua/pi-codex-wire/audio";import{getCodeModeExtensionToolSnapshot as M}from"../../code-mode-extension-tools.js";import{renderCodexStatus as _}from"../../ui/status.js";import{ALL_CODEX_ADAPTER_TOOL_NAMES as A,isAdapterRuntime as w,resolveAdapterRuntimePlanForState as O}from"./runtime-plan.js";import{nestedSelectionMigration as b}from"./native-nested-selection.js";import{EXEC_TOOL_NAMES as p,NESTED_ADAPTER_TOOL_NAMES as D,READ_AUDIO_TOOL_NAME as T,REPLACED_PI_TOOL_NAMES as R,STATUS_KEY as L,VIEW_IMAGE_TOOL_NAME as f}from"./tool-set.js";export function syncAdapter(o,d,e){e.availableToolNames=o.getAllTools().map((s)=>s.name);const i=O(d,e);I(e,o.getActiveTools());const l=e.enabled||w(i)?M(o,d,{refreshGates:!0}):{tools:[],allToolNames:[]};if(w(i))C(o,d,e,i,l);else x(o,d,e,i,l);return i}function C(o,d,e,i,l){const s=P(e,i),a=e.suspendedNestedToolNames;delete e.suspendedNestedToolNames;const t=e.enabled?N(e.adapterOwnedToolNames??i.ownedToolNames,i.ownedToolNames):i.ownedToolNames;if(!e.enabled){e.previousToolNames=stripAdapterTools(o.getActiveTools(),t);e.enabled=!0}const c=E(e,o.getActiveTools(),l),u=c.includes("view_media")||l.tools.some((m)=>m.name==="view_media");let r=c;if(s){const m=[e.appliedRuntimeToolNames??[],c].some((n)=>p.every((g)=>n.includes(g))),v=!e.appliedRuntimeKind&&p.every((n)=>c.includes(n))?b(d,c):void 0;r=N(i.toolNames,i.nestedToolNames.filter((n)=>!(u&&n===f)&&e.availableToolNames?.includes(n)&&(v==="all"||v==="audio"&&n===T||(m?c.includes(n):!a||a.includes(n)))),stripAdapterTools(c,t))}if(u){r=r.filter((m)=>m!==f);e.viewImageDeferredForViewMedia=!0}else if(e.viewImageDeferredForViewMedia){delete e.viewImageDeferredForViewMedia;if(e.availableToolNames?.includes(f)&&!r.includes(f))r=N(r,[f])}if(!S(o,d)){if(r.includes(T))e.readAudioDeferred=!0;r=r.filter((m)=>m!==T)}else if(e.readAudioDeferred){delete e.readAudioDeferred;if(e.availableToolNames?.includes(T))r=N(r,[T])}e.adapterOwnedToolNames=i.ownedToolNames;e.appliedRuntimeKind=i.kind;if(s)o.setActiveTools(r);else h(o,r);e.appliedRuntimeToolNames=[...i.toolNames];e.appliedActiveToolNames=[...o.getActiveTools()];_(d,e,i)}function x(o,d,e,i,l){const s=e.adapterOwnedToolNames??i.ownedToolNames;if(e.enabled||!(i.kind==="inactive"&&i.missingToolNames)&&o.getActiveTools().some((a)=>s.includes(a))){const a=o.getActiveTools();if(e.appliedRuntimeKind||p.every((u)=>a.includes(u)))e.suspendedNestedToolNames=N(a.filter((u)=>D.includes(u)),e.readAudioDeferred?[T]:[]);const t=e.enabled?E(e,a,l):a,c=e.enabled?e.previousToolNames??[]:[];h(o,restoreTools(c,t,s))}e.enabled=!1;delete e.adapterOwnedToolNames;delete e.codeModeExtensionToolNames;delete e.activeCodeModeExtensionToolNames;delete e.appliedRuntimeKind;delete e.appliedRuntimeToolNames;delete e.appliedActiveToolNames;delete e.readAudioDeferred;delete e.hiddenCodeModeToolNames;delete e.viewImageDeferredForViewMedia;if(d.hasUI)d.ui.setStatus(L,i.kind==="inactive"&&i.modeIssue?`Codex adapter off: ${i.modeIssue}`:i.kind==="inactive"&&i.missingToolNames?`Codex adapter off: unavailable tools (${i.missingToolNames.join(", ")}); check tool allowlist`:void 0)}function E(o,d,e){const i=o.previousToolNames??[],l=new Set(e.allToolNames),s=o.codeModeExtensionToolNames??[],a=o.activeCodeModeExtensionToolNames??s.filter((n)=>i.includes(n)),t=new Set(a),c=[...new Set(e.tools.map((n)=>n.topLevelName??n.name))],u=new Set(c),r=a.filter((n)=>!l.has(n)&&i.includes(n));o.previousToolNames=i.filter((n)=>!l.has(n)||u.has(n));for(const n of c)if(!o.previousToolNames.includes(n)&&(d.includes(n)||!t.has(n)&&s.includes(n)))o.previousToolNames.push(n);o.codeModeExtensionToolNames=e.allToolNames;o.activeCodeModeExtensionToolNames=c;const m=o.previousToolNames.filter((n)=>u.has(n)),v=new Set(m);return N(d.filter((n)=>!l.has(n)||v.has(n)),r,m)}function I(o,d){if(!o.enabled||!o.appliedActiveToolNames)return;const e=new Set(d),i=new Set(o.appliedActiveToolNames),l=new Set(o.adapterOwnedToolNames??[]);o.previousToolNames=(o.previousToolNames??[]).filter((s)=>!i.has(s)||e.has(s));for(const s of d)if(!i.has(s)&&!l.has(s)&&!o.previousToolNames.includes(s))o.previousToolNames.push(s)}function P(o,d){return!o.enabled||o.appliedRuntimeKind!==d.kind||!k(o.appliedRuntimeToolNames??[],d.toolNames)}function N(...o){return[...new Set(o.flat())]}function h(o,d){const e=o.getActiveTools();if(e.length!==d.length||e.some((i,l)=>i!==d[l]))o.setActiveTools(d)}export function mergeAdapterTools(o,d,e=d){const i=new Set([...d,...e]),l=o.filter((s)=>!R.includes(s)&&!i.has(s));return[...d,...l]}export function restoreTools(o,d,e=A){const i=stripAdapterTools(o,e);for(const l of d)if(!e.includes(l)&&!i.includes(l))i.push(l);return i}export function stripAdapterTools(o,d=A){return o.filter((e)=>!d.includes(e))}function k(o,d){return o.length===d.length&&o.every((e,i)=>e===d[i])}
 \ No newline at end of file
 +import { hasToolAudioHost } from "@howaboua/pi-codex-wire/audio";
 +import { getCodeModeExtensionToolSnapshot } from "../../code-mode-extension-tools.js";
@@ -119,9 +119,11 @@ index cef028e..6fd3c50 100644
 +    delete state.hiddenCodeModeToolNames;
 +    delete state.viewImageDeferredForViewMedia;
 +    if (ctx.hasUI)
-+        ctx.ui.setStatus(STATUS_KEY, plan.kind === "inactive" && plan.missingToolNames
-+            ? `Codex adapter off: unavailable tools (${plan.missingToolNames.join(", ")}); check tool allowlist`
-+            : undefined);
++        ctx.ui.setStatus(STATUS_KEY, plan.kind === "inactive" && plan.modeIssue
++            ? `Codex adapter off: ${plan.modeIssue}`
++            : plan.kind === "inactive" && plan.missingToolNames
++                ? `Codex adapter off: unavailable tools (${plan.missingToolNames.join(", ")}); check tool allowlist`
++                : undefined);
 +}
 +function reconcileExtensionToolProjection(state, currentTools, extensionTools) {
 +    const previousTools = state.previousToolNames ?? [];
@@ -199,30 +201,101 @@ index cef028e..6fd3c50 100644
 +        left.every((name, index) => name === right[index]));
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
-index fa50e8c..55b0954 100644
+index 6be62d2..b1a964e 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
-@@ -1 +1,45 @@
--import{getCurrentTools as c}from"@earendil-works/pi-ai";import{EXEC_TOOL_NAMES as f,NESTED_ADAPTER_TOOL_NAMES as s}from"./tool-set.js";const d="pi-codex-conversion-native-nested-selection";function u(o){const n=o.findLast((t)=>t.type==="custom"&&t.customType===d);if(n?.type!=="custom")return;const{data:e}=n;if(e&&typeof e==="object"&&"readAudioDeferred"in e)return e.readAudioDeferred===!0?"audio-deferred":"current";return"pre-audio"}export function nestedSelectionMigration(o,n){const e=o.sessionManager.getBranch(),t=u(e);if(t==="current")return;if(t==="audio-deferred")return"audio";const i=s.some((r)=>n.includes(r));if(t==="pre-audio")return i?"audio":void 0;const a=c(e.flatMap((r)=>r.type==="message"?[r.message]:[])).map(({name:r})=>r);if(!f.every((r)=>a.includes(r)))return;if(i)return"audio";if(!s.some((r)=>a.includes(r)))return"all"}export function recordNativeNestedSelection(o,n,e=!1){const t=e?"audio-deferred":"current";if(u(n.sessionManager.getBranch())!==t)o.appendEntry(d,{readAudioDeferred:e})}
+@@ -1 +1,126 @@
+-import{getCurrentTools as L}from"@earendil-works/pi-ai";import{EXEC_TOOL_NAMES as g,NESTED_ADAPTER_TOOL_NAMES as c}from"./tool-set.js";const l="pi-codex-conversion-native-nested-selection",E=128,p=new WeakMap;function I(e){if(e.type!=="custom"||e.customType!==l)return;const{data:t}=e;if(t&&typeof t==="object"&&"readAudioDeferred"in t)return t.readAudioDeferred===!0?"audio-deferred":"current";return"pre-audio"}function u(e){for(let t=e.length-1;t>=0;t--){const n=I(e[t]);if(n!==void 0)return n}return}function y(e){const t=typeof e.getSessionId==="function"?e.getSessionId():void 0;let n=p.get(e);if(!n||n.sessionId!==t){n={sessionId:t,byLeafId:new Map};p.set(e,n)}return n}function f(e,t,n){e.byLeafId.delete(t);e.byLeafId.set(t,n);if(e.byLeafId.size>E){const o=e.byLeafId.keys().next().value;if(o!==void 0)e.byLeafId.delete(o)}}function m(e){if(typeof e.getLeafId!=="function")return u(e.getBranch());const t=e.getLeafId();if(t===null)return u(e.getBranch());const n=y(e);if(n.byLeafId.has(t))return n.byLeafId.get(t);if(typeof e.getEntry==="function"){let i=t;const d=new Set;while(i!==null){if(d.has(i))break;d.add(i);if(n.byLeafId.has(i)){const s=n.byLeafId.get(i);f(n,t,s);return s}const r=e.getEntry(i);if(!r)break;const a=I(r);if(a!==void 0){f(n,t,a);return a}i=r.parentId}if(i===null){f(n,t,void 0);return}}const o=u(e.getBranch());f(n,t,o);return o}export function nestedSelectionMigration(e,t){const n=m(e.sessionManager);if(n==="current")return;if(n==="audio-deferred")return"audio";const o=c.some((r)=>t.includes(r));if(n==="pre-audio")return o?"audio":void 0;const i=e.sessionManager.getBranch(),d=L(i.flatMap((r)=>r.type==="message"?[r.message]:[])).map(({name:r})=>r);if(!g.every((r)=>d.includes(r)))return;if(o)return"audio";if(!c.some((r)=>d.includes(r)))return"all"}export function recordNativeNestedSelection(e,t,n=!1){const o=n?"audio-deferred":"current";if(m(t.sessionManager)!==o){e.appendEntry(l,{readAudioDeferred:n});if(typeof t.sessionManager.getLeafId==="function"){const i=t.sessionManager.getLeafId();if(i!==null)f(y(t.sessionManager),i,o)}}}
 \ No newline at end of file
 +import { getCurrentTools } from "@earendil-works/pi-ai";
 +import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES } from "./tool-set.js";
 +const NATIVE_NESTED_SELECTION_ENTRY = "pi-codex-conversion-native-nested-selection";
-+function nativeSelectionFormat(branch) {
-+    const marker = branch.findLast((entry) => entry.type === "custom" &&
-+        entry.customType === NATIVE_NESTED_SELECTION_ENTRY);
-+    if (marker?.type !== "custom")
++const MAX_CACHED_LEAVES = 128;
++const nativeSelectionCacheBySessionManager = new WeakMap();
++function parseNativeSelectionMarker(entry) {
++    if (entry.type !== "custom" ||
++        entry.customType !== NATIVE_NESTED_SELECTION_ENTRY)
 +        return undefined;
-+    const { data } = marker;
++    const { data } = entry;
 +    if (data && typeof data === "object" && "readAudioDeferred" in data)
 +        return data.readAudioDeferred === true ? "audio-deferred" : "current";
 +    return "pre-audio";
 +}
++function nativeSelectionFormat(branch) {
++    for (let index = branch.length - 1; index >= 0; index--) {
++        const format = parseNativeSelectionMarker(branch[index]);
++        if (format !== undefined)
++            return format;
++    }
++    return undefined;
++}
++function getSessionCache(sessionManager) {
++    const sessionId = typeof sessionManager.getSessionId === "function"
++        ? sessionManager.getSessionId()
++        : undefined;
++    let cache = nativeSelectionCacheBySessionManager.get(sessionManager);
++    if (!cache || cache.sessionId !== sessionId) {
++        cache = { sessionId, byLeafId: new Map() };
++        nativeSelectionCacheBySessionManager.set(sessionManager, cache);
++    }
++    return cache;
++}
++function cacheLeafFormat(cache, leafId, format) {
++    cache.byLeafId.delete(leafId);
++    cache.byLeafId.set(leafId, format);
++    if (cache.byLeafId.size > MAX_CACHED_LEAVES) {
++        const oldest = cache.byLeafId.keys().next().value;
++        if (oldest !== undefined)
++            cache.byLeafId.delete(oldest);
++    }
++}
++function getNativeSelectionFormat(sessionManager) {
++    if (typeof sessionManager.getLeafId !== "function") {
++        return nativeSelectionFormat(sessionManager.getBranch());
++    }
++    const leafId = sessionManager.getLeafId();
++    if (leafId === null) {
++        return nativeSelectionFormat(sessionManager.getBranch());
++    }
++    const cache = getSessionCache(sessionManager);
++    if (cache.byLeafId.has(leafId)) {
++        return cache.byLeafId.get(leafId);
++    }
++    if (typeof sessionManager.getEntry === "function") {
++        let currentId = leafId;
++        const visited = new Set();
++        while (currentId !== null) {
++            if (visited.has(currentId))
++                break;
++            visited.add(currentId);
++            if (cache.byLeafId.has(currentId)) {
++                const inherited = cache.byLeafId.get(currentId);
++                cacheLeafFormat(cache, leafId, inherited);
++                return inherited;
++            }
++            const entry = sessionManager.getEntry(currentId);
++            if (!entry)
++                break;
++            const format = parseNativeSelectionMarker(entry);
++            if (format !== undefined) {
++                cacheLeafFormat(cache, leafId, format);
++                return format;
++            }
++            currentId = entry.parentId;
++        }
++        if (currentId === null) {
++            cacheLeafFormat(cache, leafId, undefined);
++            return undefined;
++        }
++    }
++    const format = nativeSelectionFormat(sessionManager.getBranch());
++    cacheLeafFormat(cache, leafId, format);
++    return format;
++}
 +/** Only a saved Code loadout can imply missing defaults. Empty native
 + * selections are deliberate; before native dispatch Pi saved no nested names. */
 +export function nestedSelectionMigration(ctx, selected) {
-+    const branch = ctx.sessionManager.getBranch();
-+    const format = nativeSelectionFormat(branch);
++    const format = getNativeSelectionFormat(ctx.sessionManager);
 +    if (format === "current")
 +        return;
 +    if (format === "audio-deferred")
@@ -235,6 +308,7 @@ index fa50e8c..55b0954 100644
 +        .every((name) => selected.includes(name));
 +    if (format === "pre-audio")
 +        return hadOldDefault ? "audio" : undefined;
++    const branch = ctx.sessionManager.getBranch();
 +    const recordedNames = getCurrentTools(branch.flatMap((entry) => entry.type === "message" ? [entry.message] : [])).map(({ name }) => name);
 +    if (!EXEC_TOOL_NAMES.every((name) => recordedNames.includes(name)))
 +        return;
@@ -246,9 +320,18 @@ index fa50e8c..55b0954 100644
 +/** Pi owns the selected names. Record only when a missing read_audio means
 + * host suppression rather than deselection, including after model changes. */
 +export function recordNativeNestedSelection(pi, ctx, readAudioDeferred = false) {
-+    const format = readAudioDeferred ? "audio-deferred" : "current";
-+    if (nativeSelectionFormat(ctx.sessionManager.getBranch()) !== format)
++    const format = readAudioDeferred
++        ? "audio-deferred"
++        : "current";
++    if (getNativeSelectionFormat(ctx.sessionManager) !== format) {
 +        pi.appendEntry(NATIVE_NESTED_SELECTION_ENTRY, { readAudioDeferred });
++        if (typeof ctx.sessionManager.getLeafId === "function") {
++            const updatedLeafId = ctx.sessionManager.getLeafId();
++            if (updatedLeafId !== null) {
++                cacheLeafFormat(getSessionCache(ctx.sessionManager), updatedLeafId, format);
++            }
++        }
++    }
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts b/node_modules/@howaboua/pi-codex-conversion/dist/apply-patch-display.d.ts
 index 4c1f5e7..8d3e38c 100644
@@ -620,11 +703,11 @@ index 0000000..9c202a1
 +    }));
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
-index 83c4b8c..af2500a 100644
+index dd347c8..576e072 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
-@@ -1 +1,220 @@
--import{obj as v,str as C}from"@earendil-works/pi-schema";import{withFileMutationQueue as D}from"@earendil-works/pi-coding-agent";import{Container as E,Text as c}from"@earendil-works/pi-tui";import{parsePatchActions as j}from"../../patch/parser.js";import{resolvePatchPath as k}from"../../patch/paths.js";import{ExecutePatchError as U}from"../../patch/types.js";import{getExperimentalToolSampling as q}from"../tool-sampling.js";import{recordApplyPatchDisplayInput as O,recordApplyPatchDisplayOutcome as d,shouldCompactApplyPatchDisplay as z}from"./display-broker.js";import{formatPatchTarget as B}from"./rendering.js";import{executePatchWithRust as W}from"./executor.js";import{addContextRecovery as H,buildPartialFailureMessage as N,diagnosePatchCause as Q}from"./failure-diagnostics.js";import{isApplyPatchToolDetails as S,markApplyPatchFailure as R,markApplyPatchPartialFailure as K,renderApplyPatchCallFromState as L,setApplyPatchRenderState as Y}from"./render-state.js";const G=v({input:C({description:"*** Begin Patch / *** End Patch; Add (+ on every line)/Update/Delete File sections. *** Move to: path immediately follows its Update File header; requires a nonempty @@ hunk (one unchanged context line for pure moves). Hunks MUST follow file order and MUST NOT overlap, including context; merge overlapping hunks. Indentation is literal"})},{open:!0});function J(t){if(!t||typeof t!=="object"||!("input"in t)||typeof t.input!=="string")throw Error("apply_patch requires a string 'input' parameter");return{patchText:t.input}}function V(t){if(t&&typeof t==="object"){if("input"in t&&typeof t.input==="string")return{input:t.input};if("patchText"in t&&typeof t.patchText==="string")return{input:t.patchText};if("patch"in t&&typeof t.patch==="string")return{input:t.patch}}return t}function X(t){return[`changed ${t.changedFiles.length} file${t.changedFiles.length===1?"":"s"}`,`created ${t.createdFiles.length}`,`deleted ${t.deletedFiles.length}`,`moved ${t.movedFiles.length}`].join(", ")}function Z(t){return Array.from(new Set(t.filter((r)=>typeof r==="string"&&r.length>0)))}function I(t,r){try{const n=j({text:r}).flatMap((a)=>[a.path,a.movePath]);return[...new Set(n.filter((a)=>!!a).map((a)=>k({cwd:t,patchPath:a})))].sort()}catch{return[]}}async function tt(t,r,n){const a=I(t,r),f=(e)=>e>=a.length?n():D(a[e],()=>f(e+1));return f(0)}function et(t,r){return Z(t.failures.map(({action:n})=>B(n.path,n.type==="update"?n.movePath:void 0,r)))}export{clearApplyPatchRenderState,isApplyPatchToolDetails}from"./render-state.js";const rt=(t,r,n,a={})=>new c(L(t&&typeof t==="object"&&"input"in t?{input:t.input}:{},r,{...n,showCollapsedDiff:a.showDiffWhenCollapsed}),0,0);function _(t){return new c(`${t.fg("dim","•")} ${t.bold("Patching")}`,0,0)}export function createApplyPatchTool(t={}){const r=q("apply_patch"),n=(e)=>z(e?.toolCallId,e?.executionStarted),a=(e,o,i)=>n(i)?_(o):rt(e,o,i,t),f=(e,{isPartial:o},i,m)=>{if(n(m)){if(o)return _(i);if(S(e.details)){if(e.details.status==="partial_failure")return new c(i.fg("error","• Patch partially failed"),0,0);return new c(i.fg("dim",`• Applied patch (${X(e.details.result)})`),0,0)}if(m.isError)return new c(i.fg("error","• Patch failed"),0,0);return new E}if(o)return new c(`${i.fg("dim","•")} ${i.bold("Patching")}`,0,0);return new E};return{name:"apply_patch",label:"apply_patch",description:"Patch files",...t.promptSnippet===!1?{}:{promptSnippet:"Edit files with patch"},parameters:G,...r?{constrainedSampling:r}:{},executionMode:"sequential",prepareArguments:V,async execute(e,o,i,m,s){if(i?.aborted)throw Error("apply_patch aborted");const l=J(o);O(e,l.patchText);Y(e,l.patchText,s.cwd);let y;try{y=await tt(s.cwd,l.patchText,()=>W({cwd:s.cwd,patchText:l.patchText,signal:i,customRustBinariesDir:t.customRustBinariesDir}))}catch(p){if(p instanceof U){const F=p.hasPartialSuccess(),u=et(p,s.cwd),P=u.join(", "),{cause:g,hasActualSnippet:b}=await Q({cwd:s.cwd,patchText:l.patchText,cause:p.message,failedPaths:p.failures.map(({action:h})=>h.path)});if(F){const h=N(p.result,P,g);K(e,u);const x={status:"partial_failure",result:p.result,failedTargets:u};d(e,{content:h,details:x,error:h,isError:!0});return{isError:!0,content:[{type:"text",text:h}],details:x}}const M=P?`apply_patch failed while patching ${P}: ${g}`:`apply_patch failed: ${g}`,T=H(M,p.message,u,b);R(e,"failed",u);d(e,{error:T,isError:!0});throw Error(T)}R(e,"failed");d(e,{error:p instanceof Error?p.message:String(p),isError:!0});throw p}const w=y.fuzz>0?"Applied patch. Change details may be incomplete. Inspect the affected paths":"OK",A={status:"success",result:y};d(e,{content:w,details:A,isError:!1});return{content:[{type:"text",text:w}],details:A}},renderCall:t.renderCall??a,renderResult:t.renderResult??f}}export function registerApplyPatchResultEvent(t){t.on("tool_result",(r)=>{if(r.toolName==="apply_patch"&&S(r.details)&&r.details.status==="partial_failure")return{isError:!0};return})}
+@@ -1 +1,232 @@
+-import{obj as C,str as D}from"@earendil-works/pi-schema";import{withFileMutationQueue as j}from"@earendil-works/pi-coding-agent";import{Container as S,Text as c}from"@earendil-works/pi-tui";import{parsePatchActions as k}from"../../patch/parser.js";import{resolvePatchPath as U}from"../../patch/paths.js";import{ExecutePatchError as q}from"../../patch/types.js";import{getExperimentalToolSampling as O}from"../tool-sampling.js";import{recordApplyPatchDisplayInput as z,recordApplyPatchDisplayOutcome as d,shouldCompactApplyPatchDisplay as B}from"./display-broker.js";import{formatPatchTarget as W}from"./rendering.js";import{executePatchWithRust as H}from"./executor.js";import{addContextRecovery as N,buildPartialFailureMessage as Q,diagnosePatchCause as K}from"./failure-diagnostics.js";import{isApplyPatchToolDetails as R,markApplyPatchFailure as _,markApplyPatchPartialFailure as L,renderApplyPatchCallFromState as Y,setApplyPatchRenderState as G}from"./render-state.js";const J=C({input:D({description:"*** Begin Patch / *** End Patch; Add (+ on every line)/Update/Delete File sections. *** Move to: path immediately follows its Update File header; requires a nonempty @@ hunk (one unchanged context line for pure moves). Hunks MUST follow file order and MUST NOT overlap, including context; merge overlapping hunks. Indentation is literal"})},{open:!0});function V(t){if(!t||typeof t!=="object"||!("input"in t)||typeof t.input!=="string")throw Error("apply_patch requires a string 'input' parameter");return{patchText:t.input}}function X(t){if(t&&typeof t==="object"){if("input"in t&&typeof t.input==="string")return{input:t.input};if("patchText"in t&&typeof t.patchText==="string")return{input:t.patchText};if("patch"in t&&typeof t.patch==="string")return{input:t.patch}}return t}function Z(t){return[`changed ${t.changedFiles.length} file${t.changedFiles.length===1?"":"s"}`,`created ${t.createdFiles.length}`,`deleted ${t.deletedFiles.length}`,`moved ${t.movedFiles.length}`].join(", ")}function I(t){return Array.from(new Set(t.filter((r)=>typeof r==="string"&&r.length>0)))}function tt(t){try{return k({text:t})}catch{return}}function et(t,r){if(!r)return[];try{const a=r.flatMap((n)=>[n.path,n.movePath]);return[...new Set(a.filter((n)=>!!n).map((n)=>U({cwd:t,patchPath:n})))].sort()}catch{return[]}}async function rt(t,r,a){const n=et(t,r),f=(e)=>e>=n.length?a():j(n[e],()=>f(e+1));return f(0)}function nt(t,r){return I(t.failures.map(({action:a})=>W(a.path,a.type==="update"?a.movePath:void 0,r)))}export{clearApplyPatchRenderState,isApplyPatchToolDetails}from"./render-state.js";const at=(t,r,a,n={})=>new c(Y(t&&typeof t==="object"&&"input"in t?{input:t.input}:{},r,{...a,showCollapsedDiff:n.showDiffWhenCollapsed}),0,0);function F(t){return new c(`${t.fg("dim","•")} ${t.bold("Patching")}`,0,0)}export function createApplyPatchTool(t={}){const r=O("apply_patch"),a=(e)=>B(e?.toolCallId,e?.executionStarted),n=(e,o,i)=>a(i)?F(o):at(e,o,i,t),f=(e,{isPartial:o},i,m)=>{if(a(m)){if(o)return F(i);if(R(e.details)){if(e.details.status==="partial_failure")return new c(i.fg("error","• Patch partially failed"),0,0);return new c(i.fg("dim",`• Applied patch (${Z(e.details.result)})`),0,0)}if(m.isError)return new c(i.fg("error","• Patch failed"),0,0);return new S}if(o)return new c(`${i.fg("dim","•")} ${i.bold("Patching")}`,0,0);return new S};return{name:"apply_patch",label:"apply_patch",description:"Patch files",...t.promptSnippet===!1?{}:{promptSnippet:"Edit files with patch"},parameters:J,...r?{constrainedSampling:r}:{},executionMode:"sequential",prepareArguments:X,async execute(e,o,i,m,s){if(i?.aborted)throw Error("apply_patch aborted");const l=V(o),y=tt(l.patchText);z(e,l.patchText);G(e,l.patchText,s.cwd,"pending",void 0,y);let P;try{P=await rt(s.cwd,y,()=>H({cwd:s.cwd,patchText:l.patchText,signal:i,customRustBinariesDir:t.customRustBinariesDir,parsedActions:y}))}catch(p){if(p instanceof q){const b=p.hasPartialSuccess(),u=nt(p,s.cwd),g=u.join(", "),{cause:w,hasActualSnippet:M}=await K({cwd:s.cwd,patchText:l.patchText,cause:p.message,failedPaths:p.failures.map(({action:h})=>h.path)});if(b){const h=Q(p.result,g,w);L(e,u);const E={status:"partial_failure",result:p.result,failedTargets:u};d(e,{content:h,details:E,error:h,isError:!0});return{isError:!0,content:[{type:"text",text:h}],details:E}}const v=g?`apply_patch failed while patching ${g}: ${w}`:`apply_patch failed: ${w}`,x=N(v,p.message,u,M);_(e,"failed",u);d(e,{error:x,isError:!0});throw Error(x)}_(e,"failed");d(e,{error:p instanceof Error?p.message:String(p),isError:!0});throw p}const A=P.fuzz>0?"Applied patch. Change details may be incomplete. Inspect the affected paths":"OK",T={status:"success",result:P};d(e,{content:A,details:T,isError:!1});return{content:[{type:"text",text:A}],details:T}},renderCall:t.renderCall??n,renderResult:t.renderResult??f}}export function registerApplyPatchResultEvent(t){t.on("tool_result",(r)=>{if(r.toolName==="apply_patch"&&R(r.details)&&r.details.status==="partial_failure")return{isError:!0};return})}
 \ No newline at end of file
 +import { obj, str } from "@earendil-works/pi-schema";
 +import { captureDisplayFiles, pairDisplayFiles } from "./display-snapshots.js";
@@ -675,9 +758,20 @@ index 83c4b8c..af2500a 100644
 +function uniqueStrings(values) {
 +    return Array.from(new Set(values.filter((value) => typeof value === "string" && value.length > 0)));
 +}
-+function touchedPatchPaths(cwd, patchText) {
++function tryParsePatchActions(patchText) {
 +    try {
-+        const paths = parsePatchActions({ text: patchText }).flatMap((action) => [
++        return parsePatchActions({ text: patchText });
++    }
++    catch {
++        // The Rust helper remains authoritative for malformed patch errors.
++        return undefined;
++    }
++}
++function touchedPatchPaths(cwd, parsedActions) {
++    if (!parsedActions)
++        return [];
++    try {
++        const paths = parsedActions.flatMap((action) => [
 +            action.path,
 +            action.movePath,
 +        ]);
@@ -692,8 +786,8 @@ index 83c4b8c..af2500a 100644
 +        return [];
 +    }
 +}
-+async function withTouchedFileMutationQueues(cwd, patchText, fn) {
-+    const paths = touchedPatchPaths(cwd, patchText);
++async function withTouchedFileMutationQueues(cwd, parsedActions, fn) {
++    const paths = touchedPatchPaths(cwd, parsedActions);
 +    const run = (index) => index >= paths.length
 +        ? fn()
 +        : withFileMutationQueue(paths[index], () => run(index + 1));
@@ -747,19 +841,20 @@ index 83c4b8c..af2500a 100644
 +            if (signal?.aborted)
 +                throw new Error("apply_patch aborted");
 +            const typedParams = parseApplyPatchParams(params);
++            const parsedActions = tryParsePatchActions(typedParams.patchText);
 +            recordApplyPatchDisplayInput(toolCallId, typedParams.patchText);
-+            setApplyPatchRenderState(toolCallId, typedParams.patchText, ctx.cwd);
++            setApplyPatchRenderState(toolCallId, typedParams.patchText, ctx.cwd, "pending", undefined, parsedActions);
 +            let result;
 +            try {
-+                result = await withTouchedFileMutationQueues(ctx.cwd, typedParams.patchText, async () => {
++                result = await withTouchedFileMutationQueues(ctx.cwd, parsedActions, async () => {
 +                    // Capture inside the existing mutation queue, before another nested
 +                    // patch can overwrite this call's result. Tool results stay unchanged.
 +                    const paths = shouldCompactApplyPatchDisplay(toolCallId, true)
-+                        ? touchedPatchPaths(ctx.cwd, typedParams.patchText) : [];
++                        ? touchedPatchPaths(ctx.cwd, parsedActions) : [];
 +                    let before;
 +                    try { before = await captureDisplayFiles(paths); } catch { /* display only */ }
 +                    try {
-+                        return await executePatchWithRust({ cwd: ctx.cwd, patchText: typedParams.patchText, signal, customRustBinariesDir: options.customRustBinariesDir });
++                        return await executePatchWithRust({ cwd: ctx.cwd, patchText: typedParams.patchText, signal, customRustBinariesDir: options.customRustBinariesDir, parsedActions });
 +                    } finally {
 +                        try {
 +                            if (before?.length) recordApplyPatchDisplayOutcome(toolCallId, {
@@ -942,13 +1037,14 @@ index eacaa20..c50759d 100644
 +    });
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-index 6c370bf..768fdd3 100644
+index 792f1f5..ebff96b 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-@@ -1 +1,227 @@
--import{bool as I,int as M,obj as R,opt as E,str as A}from"@earendil-works/pi-schema";import{hasToolAudioHost as x}from"@howaboua/pi-codex-wire/audio";import{getExperimentalToolSampling as O}from"../tool-sampling.js";import{DEFAULT_EXEC_OUTPUT_TOKENS as k,execDescription as b,MAX_EXEC_OUTPUT_TOKENS as D,WAIT_DESCRIPTION as P}from"./exec-contract.js";import{createCodeModeRenderTracker as W}from"./render-tracker.js";import{renderExecCall as L,renderWaitCall as N}from"./call-rendering.js";import{renderTrackedCodeModeResult as U}from"./result-rendering.js";import{toCodeModeToolResult as h}from"./tool-result.js";import{CODE_MODE_EXEC_CONSTRAINED_SAMPLING as X}from"./exec-contract.js";import{registerCodeModePreflightBroker as G}from"./nested-tool-preflight.js";import{continueExecSessionFromMistakenWait as K}from"./wait-session-recovery.js";import{registerNotebookTool as z}from"../ts-mode/notebook-tool.js";import{PiToolCallScope as q}from"./pi-tool-call-scope.js";const y=1e4,V=5000,F=1800000,J=R({code:A()},{open:!0}),j=R({cell_id:A(),yield_time_ms:E(M({minimum:0,default:y})),max_tokens:E(M({minimum:1,maximum:D,default:k})),terminate:E(I())},{open:!0});export function registerPublicCodeModeTools(t,e){const i=W(),u=new Map,d=Y(e,i),l=G(t),f={preflight:l.run,completion:l.complete},c=B(t,e,i,d,f),o=H(t,e,i,d,u,f);t.registerTool(c);t.registerTool(o);z(t,e);let n=c;return{prepare:(m,a)=>{const r=e.executionKind(m),p=r==="ts",T=p?"TypeScript":"JavaScript",s=b(r,x(t,m)),_=p?"parallel":"sequential",w=`Run ${T} cells`;if(n.description!==s||n.executionMode!==_){if(n.executionMode!==_)t.registerTool({...o,executionMode:_});n={...c,description:s,executionMode:_,promptSnippet:w};t.registerTool(n)}a.exec=w},clearWaitAttempts:()=>{u.clear()}}}function B(t,e,i,u,d){return{name:"exec",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Exec",description:b("code",!1),promptSnippet:"Run JavaScript cells",parameters:J,constrainedSampling:X,prepareLoadout:(l)=>e.prepareLoadout(l),reachesTools:({code:l})=>{if(typeof l!=="string")return[];return/\bALL_TOOLS\b/.test(l)?"all":l.match(/\w+/g)??[]},async execute(l,f,c,o,n){i.start(l);const m=new q(n,c);try{if(e.executionKind(n)==="code")m.observeSteering(t);const a=e.collectTools(n),r=a.some((s)=>("invoke"in s)&&s.opaqueResult)?await e.opaqueContextGuard(n):void 0,p=await(await e.getClient(n)).execute(f.code,{cwd:n.cwd,toolCallId:l,originalExecCallId:l,extensionContext:n,piToolScope:m,...d,onUpdate:o,opaqueScope:r?.scope,opaqueContextGeneration:r?.generation,opaqueContextValid:r?.valid,resolveOpaqueScope:r?.lazy?r.resolveScope:void 0},c,a);if(r?.lazy&&p.opaqueOutputs?.length)await r.resolveScope();if(r&&!await r.valid())throw Error("Remote context changed after execution; check completed results before retrying");const T=e.deliverOpaqueResponse(p,l,r);await m.close();i.finish(l,T.kind==="yielded"?"yielded":"done");return h(T,x(t,n))}catch(a){i.finish(l);throw a}finally{await m.close()}},renderCall:(l,f,c)=>L(l,f,c,i,e.toolDetails()),renderResult:u}}function H(t,e,i,u,d,l){const f=O("wait");return{name:"wait",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Wait",description:P,promptSnippet:"Resume or terminate an exec cell",parameters:j,...f?{constrainedSampling:f}:{},async execute(c,o,n,m,a){i.start(c);const r=new q(a,n);try{if(!o.terminate&&e.executionKind(a)==="code")r.observeSteering(t);n?.throwIfAborted();const p=await e.completedCell(o.cell_id,a);if(p){d.delete(o.cell_id);i.finish(c,"done");return h(p,x(t,a),o.max_tokens)}const T=await e.getClient(a),s=e.collectTools(a).some((v)=>("invoke"in v)&&v.opaqueResult)?await e.opaqueContextGuard(a):void 0,_={cwd:a.cwd,toolCallId:c,extensionContext:a,piToolScope:r,...l,onUpdate:m,opaqueScope:s?.scope,opaqueContextGeneration:s?.generation,opaqueContextValid:s?.valid,resolveOpaqueScope:s?.lazy?s.resolveScope:void 0},w=d.get(o.cell_id)??0,C=o.terminate?await T.terminate(o.cell_id,_,n):await T.wait(o.cell_id,Q(o.yield_time_ms??y,w),_,n);if(s?.lazy&&C.opaqueOutputs?.length)await s.resolveScope();if(s&&!await s.valid())throw Error("Remote context changed after execution; check completed results before retrying");if(C.missingCell&&s)throw Error("Remote cell unavailable. Operations may have executed. Check completed results before retrying."+(/^\d+$/.test(o.cell_id)?" An exec_command process ID is not a cell ID; its exit is reported automatically.":""));const S=e.deliverOpaqueResponse(C,c,s),g=!o.terminate&&S.missingCell===!0?await K(o.cell_id,o.yield_time_ms??y,o.max_tokens,e,_,n):void 0;if(g){d.delete(o.cell_id);await r.close();i.finish(c,g.running?"yielded":"done");return g.result}if(S.kind==="yielded")d.set(o.cell_id,w+1);else d.delete(o.cell_id);await r.close();i.finish(c,S.kind==="yielded"?"yielded":"done");return h(S,x(t,a),o.max_tokens)}catch(p){d.delete(o.cell_id);i.finish(c);throw p}finally{await r.close()}},renderCall:(c,o,n)=>N(c,o,n,i,e.toolDetails()),renderResult:u}}function Q(t,e){const i=2**e,u=t*i*2,d=Math.min(F,Math.max(V*i,u));return Math.max(t,d)}function Y(t,e){return(i,u,d,l)=>U(i,u,d,l,e,t.renderStore,t.collectRenderTools(),t.toolDetails())}
+@@ -1 +1,228 @@
+-import{bool as q,int as M,obj as R,opt as g,str as A}from"@earendil-works/pi-schema";import{isNotebookExecutionMode as I}from"../../adapter/activation/execution-mode.js";import{hasToolAudioHost as h}from"@howaboua/pi-codex-wire/audio";import{getExperimentalToolSampling as k}from"../tool-sampling.js";import{DEFAULT_EXEC_OUTPUT_TOKENS as D,execDescription as O,MAX_EXEC_OUTPUT_TOKENS as P,WAIT_DESCRIPTION as W}from"./exec-contract.js";import{createCodeModeRenderTracker as N}from"./render-tracker.js";import{renderExecCall as L,renderWaitCall as U}from"./call-rendering.js";import{renderTrackedCodeModeResult as X}from"./result-rendering.js";import{toCodeModeToolResult as E}from"./tool-result.js";import{CODE_MODE_EXEC_CONSTRAINED_SAMPLING as G}from"./exec-contract.js";import{registerCodeModePreflightBroker as K}from"./nested-tool-preflight.js";import{continueExecSessionFromMistakenWait as z}from"./wait-session-recovery.js";import{registerNotebookTool as V}from"../ts-mode/notebook-tool.js";import{PiToolCallScope as b}from"./pi-tool-call-scope.js";const v=1e4,F=5000,J=1800000,j=R({code:A()},{open:!0}),B=R({cell_id:A(),yield_time_ms:g(M({minimum:0,default:v})),max_tokens:g(M({minimum:1,maximum:P,default:D})),terminate:g(q())},{open:!0});export function registerPublicCodeModeTools(t,e){const i=N(),u=new Map,d=Z(e,i),l=K(t),f={preflight:l.run,completion:l.complete},a=H(t,e,i,d,f),o=Q(t,e,i,d,u,f);t.registerTool(a);t.registerTool(o);V(t,e);let n=a;return{prepare:(m,r)=>{const c=e.executionKind(m),p=I(c),T=p?"TypeScript":"JavaScript",s=O(c,h(t,m)),_=p?"parallel":"sequential",w=`Run ${T} cells`;if(n.description!==s||n.executionMode!==_){if(n.executionMode!==_)t.registerTool({...o,executionMode:_});n={...a,description:s,executionMode:_,promptSnippet:w};t.registerTool(n)}r.exec=w},clearWaitAttempts:()=>{u.clear()}}}function H(t,e,i,u,d){return{name:"exec",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Exec",description:O("code",!1),promptSnippet:"Run JavaScript cells",parameters:j,constrainedSampling:G,prepareLoadout:(l)=>e.prepareLoadout(l),reachesTools:({code:l})=>{if(typeof l!=="string")return[];return/\bALL_TOOLS\b/.test(l)?"all":l.match(/\w+/g)??[]},async execute(l,f,a,o,n){i.start(l);const m=new b(n,a);try{if(e.executionKind(n)==="code")m.observeSteering(t);const r=e.collectTools(n),c=r.some((s)=>("invoke"in s)&&s.opaqueResult)?await e.opaqueContextGuard(n):void 0,p=await(await e.getClient(n)).execute(f.code,{cwd:n.cwd,toolCallId:l,originalExecCallId:l,extensionContext:n,piToolScope:m,...d,onUpdate:o,opaqueScope:c?.scope,opaqueContextGeneration:c?.generation,opaqueContextValid:c?.valid,resolveOpaqueScope:c?.lazy?c.resolveScope:void 0},a,r);if(c?.lazy&&p.opaqueOutputs?.length)await c.resolveScope();if(c&&!await c.valid())throw Error("Remote context changed after execution; check completed results before retrying");const T=e.deliverOpaqueResponse(p,l,c);await m.close();i.finish(l,T.kind==="yielded"?"yielded":"done");return E(T,h(t,n),e.heavySystemPromptOverwrite(n))}catch(r){i.finish(l);throw r}finally{await m.close()}},renderCall:(l,f,a)=>L(l,f,a,i,e.toolDetails()),renderResult:u}}function Q(t,e,i,u,d,l){const f=k("wait");return{name:"wait",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Wait",description:W,promptSnippet:"Resume or terminate an exec cell",parameters:B,...f?{constrainedSampling:f}:{},async execute(a,o,n,m,r){i.start(a);const c=new b(r,n);try{if(!o.terminate&&e.executionKind(r)==="code")c.observeSteering(t);n?.throwIfAborted();const p=await e.completedCell(o.cell_id,r);if(p){d.delete(o.cell_id);i.finish(a,"done");return E(p,h(t,r),e.heavySystemPromptOverwrite(r),o.max_tokens)}const T=await e.getClient(r),s=e.collectTools(r).some((x)=>("invoke"in x)&&x.opaqueResult)?await e.opaqueContextGuard(r):void 0,_={cwd:r.cwd,toolCallId:a,extensionContext:r,piToolScope:c,...l,onUpdate:m,opaqueScope:s?.scope,opaqueContextGeneration:s?.generation,opaqueContextValid:s?.valid,resolveOpaqueScope:s?.lazy?s.resolveScope:void 0},w=d.get(o.cell_id)??0,y=o.terminate?await T.terminate(o.cell_id,_,n):await T.wait(o.cell_id,Y(o.yield_time_ms??v,w),_,n);if(s?.lazy&&y.opaqueOutputs?.length)await s.resolveScope();if(s&&!await s.valid())throw Error("Remote context changed after execution; check completed results before retrying");if(y.missingCell&&s)throw Error("Remote cell unavailable. Operations may have executed. Check completed results before retrying."+(/^\d+$/.test(o.cell_id)?" An exec_command process ID is not a cell ID; its exit is reported automatically.":""));const S=e.deliverOpaqueResponse(y,a,s),C=!o.terminate&&S.missingCell===!0?await z(o.cell_id,o.yield_time_ms??v,o.max_tokens,e,_,n):void 0;if(C){d.delete(o.cell_id);await c.close();i.finish(a,C.running?"yielded":"done");return C.result}if(S.kind==="yielded")d.set(o.cell_id,w+1);else d.delete(o.cell_id);await c.close();i.finish(a,S.kind==="yielded"?"yielded":"done");return E(S,h(t,r),e.heavySystemPromptOverwrite(r),o.max_tokens)}catch(p){d.delete(o.cell_id);i.finish(a);throw p}finally{await c.close()}},renderCall:(a,o,n)=>U(a,o,n,i,e.toolDetails()),renderResult:u}}function Y(t,e){const i=2**e,u=t*i*2,d=Math.min(J,Math.max(F*i,u));return Math.max(t,d)}function Z(t,e){return(i,u,d,l)=>X(i,u,d,l,e,t.renderStore,t.collectRenderTools(),t.toolDetails())}
 \ No newline at end of file
 +import { bool, int, obj, opt, str, } from "@earendil-works/pi-schema";
++import { isNotebookExecutionMode } from "../../adapter/activation/execution-mode.js";
 +import { hasToolAudioHost } from "@howaboua/pi-codex-wire/audio";
 +import { getExperimentalToolSampling } from "../tool-sampling.js";
 +import { DEFAULT_EXEC_OUTPUT_TOKENS, execDescription, MAX_EXEC_OUTPUT_TOKENS, WAIT_DESCRIPTION, } from "./exec-contract.js";
@@ -995,7 +1091,7 @@ index 6c370bf..768fdd3 100644
 +    return {
 +        prepare: (context, toolSnippets) => {
 +            const kind = runtime.executionKind(context);
-+            const notebook = kind === "ts";
++            const notebook = isNotebookExecutionMode(kind);
 +            const language = notebook ? "TypeScript" : "JavaScript";
 +            const description = execDescription(kind, hasToolAudioHost(pi, context));
 +            const executionMode = notebook ? "parallel" : "sequential";
@@ -1064,7 +1160,7 @@ index 6c370bf..768fdd3 100644
 +                const visible = runtime.deliverOpaqueResponse(response, id, guard);
 +                await piToolScope.close();
 +                tracker.finish(id, visible.kind === "yielded" ? "yielded" : "done");
-+                return toCodeModeToolResult(visible, hasToolAudioHost(pi, ctx));
++                return toCodeModeToolResult(visible, hasToolAudioHost(pi, ctx), runtime.heavySystemPromptOverwrite(ctx));
 +            }
 +            catch (error) {
 +                tracker.finish(id);
@@ -1102,7 +1198,7 @@ index 6c370bf..768fdd3 100644
 +                if (completed) {
 +                    waitAttempts.delete(params.cell_id);
 +                    tracker.finish(id, "done");
-+                    return toCodeModeToolResult(completed, hasToolAudioHost(pi, ctx), params.max_tokens);
++                    return toCodeModeToolResult(completed, hasToolAudioHost(pi, ctx), runtime.heavySystemPromptOverwrite(ctx), params.max_tokens);
 +                }
 +                const client = await runtime.getClient(ctx);
 +                const guard = runtime
@@ -1151,7 +1247,7 @@ index 6c370bf..768fdd3 100644
 +                    waitAttempts.delete(params.cell_id);
 +                await piToolScope.close();
 +                tracker.finish(id, response.kind === "yielded" ? "yielded" : "done");
-+                return toCodeModeToolResult(response, hasToolAudioHost(pi, ctx), params.max_tokens);
++                return toCodeModeToolResult(response, hasToolAudioHost(pi, ctx), runtime.heavySystemPromptOverwrite(ctx), params.max_tokens);
 +            }
 +            catch (error) {
 +                waitAttempts.delete(params.cell_id);
@@ -1176,27 +1272,25 @@ index 6c370bf..768fdd3 100644
 +    return (result, options, theme, context) => renderTrackedCodeModeResult(result, options, theme, context, tracker, runtime.renderStore, runtime.collectRenderTools(), runtime.toolDetails());
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
-index 8ec55e1..59e5907 100644
+index 6f8196e..de538ac 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
-@@ -1,7 +1,215 @@
--import{truncateToVisualLines as A}from"@earendil-works/pi-coding-agent";import{Container as y,Text as g,truncateToWidth as R}from"@earendil-works/pi-tui";import{bool as C,num as E,obj as b,opt as p,str as w}from"@earendil-works/pi-schema";import{getPiConfiguredShellPath as O}from"../../adapter/prompt/runtime-shell.js";import{renderExecCommandCall as I,renderExecOutcome as L,renderGroupedExecCommandCall as P}from"../../ui/tool-rendering/exec-rendering.js";import{getExperimentalToolSampling as M}from"../tool-sampling.js";import{getExecOutcome as S}from"./command-state.js";import{formatUnifiedExecResult as U}from"./format.js";import{renderTerminalOutput as T}from"./output.js";import{MAX_EXEC_YIELD_TIME_MS as j}from"./shell.js";const X=b({cmd:w({description:"Shell command; do not quote the entire command"}),workdir:p(w({description:"Cwd"})),shell:p(w()),tty:p(C({description:"Keep stdin open for input or interruption"})),yield_time_ms:p(E({description:"Wait ms"})),max_output_tokens:p(E({description:"Truncate"})),login:p(C())},{open:!0});function v(e){if(!e||typeof e!=="object")return e;const n={...e};if(!("cmd"in n)&&"command"in n)n.cmd=n.command;if(!("workdir"in n)){if("cwd"in n)n.workdir=n.cwd;else if("working_directory"in n)n.workdir=n.working_directory}return n}function D(e){if(!e||typeof e!=="object")throw Error("exec_command requires an object parameter");const n="cmd"in e?e.cmd:void 0;if(typeof n!=="string")throw Error("exec_command requires a string 'cmd' parameter");return{cmd:n,workdir:"workdir"in e&&typeof e.workdir==="string"?e.workdir:void 0,shell:"shell"in e&&typeof e.shell==="string"?e.shell:void 0,tty:"tty"in e&&typeof e.tty==="boolean"?e.tty:void 0,yield_time_ms:"yield_time_ms"in e&&typeof e.yield_time_ms==="number"?e.yield_time_ms:void 0,max_output_tokens:"max_output_tokens"in e&&typeof e.max_output_tokens==="number"?e.max_output_tokens:void 0,login:"login"in e&&typeof e.login==="boolean"?e.login:void 0}}function W(e){return typeof e==="object"&&e!==null&&typeof e.output==="string"}const q=5,h=16000,k=160;function N(e,n){let t=T(e.output).trimEnd(),o=!1;if(t.length>h){t=t.slice(-h);const d=t.indexOf(`
--`);if(d!==-1)t=t.slice(d+1);o=!0}const s=t.split(`
--`);if(s.length>k){t=s.slice(-k).join(`
--`);o=!0}const i=[t];if(e.session_id!==void 0)i.push(n.fg("accent",`Session ${e.session_id} still running`));if(typeof e.wall_time_seconds==="number"&&i.some(Boolean))i.push(n.fg("muted",`Took ${e.wall_time_seconds.toFixed(1)}s`));return{text:i.filter(Boolean).join(`
--`),truncated:o}}function B(e,n,t){let o;return{render(s){if(!o||o.width!==s){const d=N(e,n),r=d.text?A(n.fg("dim",d.text),q,s,4):{visualLines:[],skippedCount:0};o={width:s,lines:r.visualLines,skipped:r.skippedCount,rawTruncated:d.truncated}}if(!o.rawTruncated&&o.skipped<=0)return o.lines;const i=o.rawTruncated?"... (earlier output hidden,":`... (${o.skipped} earlier lines,`;return[R(`    ${n.fg("muted",i)} ${t?.keyHint?.("app.tools.expand","to expand")??"expand tool details"}${n.fg("muted",")")}`,s,"..."),...o.lines]},invalidate(){o=void 0}}}function H(e,n,t,o){const s=typeof e.cmd==="string"?e.cmd:"";o.registerRenderContext(t?.toolCallId,t?.invalidate??(()=>{}));const i=o.getRenderInfo(t?.toolCallId,s);if(i.hidden)return new g("",0,0);const d=t?.expanded===!0,r=i.exploration?P(i.exploration,i.status,n,d):I(s,i.status,n,d,i.outcome);return new g(r,0,0)}function V(e,n,t,o,s,i){const d=typeof o?.args?.cmd==="string"?o.args.cmd:"",r=s.getRenderInfo(o?.toolCallId,d);if(r.hidden)return new y;const u=W(e.details)?e.details:void 0,m=e.content.find((l)=>l.type==="text")?.text??"";if(!n.expanded){const l=new y,_=!r.outcome&&!n.isPartial&&u?S(d,u):void 0;if(_)l.addChild(new g(L(_,t),4,0));const f=u??(m?{output:m}:void 0);if(i.showOutputWhenCollapsed&&f)l.addChild(B(f,t,o));return l}let c=t.fg("dim",T(u?.output??m)||"(no output)");if(u?.session_id!==void 0)c+=`
--${t.fg("accent",`Session ${u.session_id} still running`)}`;if(u?.exit_code!==void 0)c+=`
--${t.fg("muted",`Exit code: ${u.exit_code}`)}`;return new g(c,4,0)}export function createExecCommandTool(e,n,t={}){const o=M("exec_command");return{name:"exec_command",label:"exec_command",description:"Run shell commands",...t.promptSnippet===!1?{}:{promptSnippet:"Run command"},parameters:X,...o?{constrainedSampling:o}:{},prepareArguments:v,async execute(i,d,r,u,a){if(r?.aborted)throw Error("exec_command aborted");const m=D(d),c={...m,ownerSessionId:a.sessionManager.getSessionId(),...m.shell===void 0?{defaultShell:O(a)}:{}},l=(x)=>({content:[{type:"text",text:U(x)}],details:x}),_=c.tty?c:{...c,max_yield_time_ms:j},f=await n.exec(_,a.cwd,r,u?(x)=>u(l(x)):void 0);if(f.session_id!==void 0)e.recordPersistentSession(i,f.session_id);else e.recordOutcome(i,S(c.cmd,f));return l(f)},...t.customRendering===!1?{}:{renderCall:(i,d,r)=>H(i,d,r,e),renderResult:(i,d,r,u)=>V(i,d,r,u,e,t)}}}
+@@ -1,5 +1,310 @@
+-import{truncateToVisualLines as b}from"@earendil-works/pi-coding-agent";import{Container as w,Text as g,truncateToWidth as I}from"@earendil-works/pi-tui";import{bool as E,num as S,obj as P,opt as h,str as C}from"@earendil-works/pi-schema";import{getPiConfiguredShellPath as R}from"../../adapter/prompt/runtime-shell.js";import{renderExecCommandCall as M,renderExecOutcome as v,renderGroupedExecCommandCall as U}from"../../ui/tool-rendering/exec-rendering.js";import{getExperimentalToolSampling as j}from"../tool-sampling.js";import{getExecOutcome as O}from"./command-state.js";import{formatUnifiedExecResult as X}from"./format.js";import{renderTerminalOutput as k,sliceTailLines as D}from"./output.js";import{MAX_EXEC_YIELD_TIME_MS as q}from"./shell.js";const B=P({cmd:C({description:"Shell command; do not quote the entire command"}),workdir:h(C({description:"Cwd"})),shell:h(C()),tty:h(E({description:"Keep stdin open for input or interruption"})),yield_time_ms:h(S({description:"Wait ms"})),max_output_tokens:h(S({description:"Truncate"})),login:h(E())},{open:!0});function N(e){if(!e||typeof e!=="object")return e;const t={...e};if(!("cmd"in t)&&"command"in t)t.cmd=t.command;if(!("workdir"in t)){if("cwd"in t)t.workdir=t.cwd;else if("working_directory"in t)t.workdir=t.working_directory}return t}function W(e){if(!e||typeof e!=="object")throw Error("exec_command requires an object parameter");const t="cmd"in e?e.cmd:void 0;if(typeof t!=="string")throw Error("exec_command requires a string 'cmd' parameter");return{cmd:t,workdir:"workdir"in e&&typeof e.workdir==="string"?e.workdir:void 0,shell:"shell"in e&&typeof e.shell==="string"?e.shell:void 0,tty:"tty"in e&&typeof e.tty==="boolean"?e.tty:void 0,yield_time_ms:"yield_time_ms"in e&&typeof e.yield_time_ms==="number"?e.yield_time_ms:void 0,max_output_tokens:"max_output_tokens"in e&&typeof e.max_output_tokens==="number"?e.max_output_tokens:void 0,login:"login"in e&&typeof e.login==="boolean"?e.login:void 0}}function H(e){return typeof e==="object"&&e!==null&&typeof e.output==="string"}const V=5,F=16000,G=160;function K(e,t){if(e.length<=t)return{text:e,truncated:!1};let n=e.length-t;const o=e.charCodeAt(n);if(o>=56320&&o<=57343)n+=1;let s=e.slice(n);const i=s.indexOf(`
+-`);if(i!==-1)s=s.slice(i+1);return{text:s,truncated:!0}}function Y(e,t){const n=K(k(e.output).trimEnd(),F),o=D(n.text,G),s=n.truncated||o.truncated,i=[o.text];if(e.session_id!==void 0)i.push(t.fg("accent",`Session ${e.session_id} still running`));if(typeof e.wall_time_seconds==="number"&&i.some(Boolean))i.push(t.fg("muted",`Took ${e.wall_time_seconds.toFixed(1)}s`));return{text:i.filter(Boolean).join(`
+-`),truncated:s}}class A{result;theme;context;cached;constructor(e,t,n){this.result=e;this.theme=t;this.context=n}update(e,t,n){const o=this.theme===t&&this.result.output===e.output&&this.result.session_id===e.session_id&&this.result.wall_time_seconds===e.wall_time_seconds;this.result=e;this.theme=t;this.context=n;if(!o)this.cached=void 0}render(e){if(this.cached&&this.cached.width===e)return this.cached.lines;const t=Y(this.result,this.theme),n=t.text?b(this.theme.fg("dim",t.text),V,e,4):{visualLines:[],skippedCount:0};let o;if(!t.truncated&&n.skippedCount<=0)o=[...n.visualLines];else{const s=t.truncated?"... (earlier output hidden,":`... (${n.skippedCount} earlier lines,`;o=[I(`    ${this.theme.fg("muted",s)} ${this.context?.keyHint?.("app.tools.expand","to expand")??"expand tool details"}${this.theme.fg("muted",")")}`,e,"..."),...n.visualLines]}this.cached={width:e,lines:o};return o}invalidate(){this.cached=void 0}}class y extends w{outcomeText;collapsedOutput}class T extends g{cachedOutput;cachedSessionId;cachedExitCode;cachedTheme;constructor(){super("",4,0)}invalidate(){super.invalidate();this.cachedTheme=void 0}update(e,t,n,o){if(this.cachedTheme===o&&this.cachedOutput===e&&this.cachedSessionId===t&&this.cachedExitCode===n)return;this.cachedOutput=e;this.cachedSessionId=t;this.cachedExitCode=n;this.cachedTheme=o;let s=o.fg("dim",k(e)||"(no output)");if(t!==void 0)s+=`
+-${o.fg("accent",`Session ${t} still running`)}`;if(n!==void 0)s+=`
+-${o.fg("muted",`Exit code: ${n}`)}`;this.setText(s)}}function z(e,t,n){return new A(e,t,n)}function J(e,t,n,o){const s=typeof e.cmd==="string"?e.cmd:"";o.registerRenderContext(n?.toolCallId,n?.invalidate??(()=>{}));const i=o.getRenderInfo(n?.toolCallId,s);let r="";if(!i.hidden){const u=n?.expanded===!0;r=i.exploration?U(i.exploration,i.status,t,u):M(s,i.status,t,u,i.outcome,i.summary)}if(n?.lastComponent instanceof g){n.lastComponent.setText(r);return n.lastComponent}return new g(r,0,0)}function Q(e,t,n,o,s,i){const r=typeof o?.args?.cmd==="string"?o.args.cmd:"",u=s.getRenderInfo(o?.toolCallId,r);if(u.hidden)return new w;const c=H(e.details)?e.details:void 0,f=e.content.find((d)=>d.type==="text")?.text??"";if(!t.expanded){const d=o?.lastComponent instanceof y?o.lastComponent:new y,x=!u.outcome&&!t.isPartial&&c?O(r,c):void 0;if(x){const p=v(x,n);if(d.outcomeText)d.outcomeText.setText(p);else d.outcomeText=new g(p,4,0)}else d.outcomeText=void 0;const a=c&&t.isPartial?{output:c.output,session_id:c.session_id}:c??(f?{output:f}:void 0);if(i.showOutputWhenCollapsed&&a)if(d.collapsedOutput)d.collapsedOutput.update(a,n,o);else d.collapsedOutput=z(a,n,o);else d.collapsedOutput=void 0;const l=[];if(d.outcomeText)l.push(d.outcomeText);if(d.collapsedOutput)l.push(d.collapsedOutput);if(!(d.children.length===l.length&&d.children.every((p,L)=>p===l[L]))){d.clear();for(const p of l)d.addChild(p)}return d}const m=o?.lastComponent instanceof T?o.lastComponent:new T;m.update(c?.output??f,c?.session_id,c?.exit_code,n);return m}export function createExecCommandTool(e,t,n={}){const o=j("exec_command");return{name:"exec_command",label:"exec_command",description:"Run shell commands",...n.promptSnippet===!1?{}:{promptSnippet:"Run command"},parameters:B,...o?{constrainedSampling:o}:{},prepareArguments:N,async execute(i,r,u,c,_){if(u?.aborted)throw Error("exec_command aborted");const f=W(r),m={...f,ownerSessionId:_.sessionManager.getSessionId(),...f.shell===void 0?{defaultShell:R(_)}:{}},d=(l)=>({content:[{type:"text",text:X(l,n.compact)}],details:l}),x=m.tty?m:{...m,max_yield_time_ms:q},a=await t.exec(x,_.cwd,u,c?(l)=>c(d(l)):void 0);if(a.session_id!==void 0)e.recordPersistentSession(i,a.session_id);else e.recordOutcome(i,O(m.cmd,a));return d(a)},...n.customRendering===!1?{}:{renderCall:(i,r,u)=>J(i,r,u,e),renderResult:(i,r,u,c)=>Q(i,r,u,c,e,n)}}}
 \ No newline at end of file
 +import { truncateToVisualLines } from "@earendil-works/pi-coding-agent";
-+import { Container, Text, truncateToWidth } from "@earendil-works/pi-tui";
++import { Container, Text, truncateToWidth, } from "@earendil-works/pi-tui";
 +import { bool, num, obj, opt, str } from "@earendil-works/pi-schema";
 +import { getPiConfiguredShellPath } from "../../adapter/prompt/runtime-shell.js";
 +import { renderExecCommandCall, renderExecOutcome, renderGroupedExecCommandCall, } from "../../ui/tool-rendering/exec-rendering.js";
 +import { getExperimentalToolSampling } from "../tool-sampling.js";
 +import { getExecOutcome } from "./command-state.js";
 +import { formatUnifiedExecResult } from "./format.js";
-+import { renderTerminalOutput } from "./output.js";
++import { renderTerminalOutput, sliceTailLines } from "./output.js";
 +import { getPiSessionEnv } from "./session-env.js";
 +import { MAX_EXEC_YIELD_TIME_MS } from "./shell.js";
 +const EXEC_COMMAND_PARAMETERS = obj({
@@ -1257,71 +1351,133 @@ index 8ec55e1..59e5907 100644
 +        typeof details.output === "string");
 +}
 +const COLLAPSED_OUTPUT_MAX_VISUAL_LINES = 5;
-+const COLLAPSED_OUTPUT_MAX_RAW_CHARS = 16_000;
-+const COLLAPSED_OUTPUT_MAX_RAW_LINES = 160;
++const COLLAPSED_OUTPUT_MAX_CHARS = 16_000;
++const COLLAPSED_OUTPUT_MAX_LINES = 160;
++function sliceTailCharsAtLineBoundary(text, maxChars) {
++    if (text.length <= maxChars)
++        return { text, truncated: false };
++    let start = text.length - maxChars;
++    const code = text.charCodeAt(start);
++    if (code >= 0xdc00 && code <= 0xdfff)
++        start += 1;
++    let sliced = text.slice(start);
++    const newline = sliced.indexOf("\n");
++    if (newline !== -1)
++        sliced = sliced.slice(newline + 1);
++    return { text: sliced, truncated: true };
++}
 +function collapsedOutput(result, theme) {
-+    let output = renderTerminalOutput(result.output).trimEnd();
-+    let truncated = false;
-+    if (output.length > COLLAPSED_OUTPUT_MAX_RAW_CHARS) {
-+        output = output.slice(-COLLAPSED_OUTPUT_MAX_RAW_CHARS);
-+        const newline = output.indexOf("\n");
-+        if (newline !== -1)
-+            output = output.slice(newline + 1);
-+        truncated = true;
-+    }
-+    const lines = output.split("\n");
-+    if (lines.length > COLLAPSED_OUTPUT_MAX_RAW_LINES) {
-+        output = lines.slice(-COLLAPSED_OUTPUT_MAX_RAW_LINES).join("\n");
-+        truncated = true;
-+    }
-+    const parts = [output];
++    const chars = sliceTailCharsAtLineBoundary(renderTerminalOutput(result.output).trimEnd(), COLLAPSED_OUTPUT_MAX_CHARS);
++    const lines = sliceTailLines(chars.text, COLLAPSED_OUTPUT_MAX_LINES);
++    const truncated = chars.truncated || lines.truncated;
++    const parts = [lines.text];
 +    if (result.session_id !== undefined)
 +        parts.push(theme.fg("accent", `Session ${result.session_id} still running`));
 +    if (typeof result.wall_time_seconds === "number" && parts.some(Boolean))
 +        parts.push(theme.fg("muted", `Took ${result.wall_time_seconds.toFixed(1)}s`));
 +    return { text: parts.filter(Boolean).join("\n"), truncated };
 +}
-+function renderCollapsedOutput(result, theme, context) {
-+    let cached;
-+    return {
-+        render(width) {
-+            if (!cached || cached.width !== width) {
-+                const output = collapsedOutput(result, theme);
-+                const preview = output.text
-+                    ? truncateToVisualLines(theme.fg("dim", output.text), COLLAPSED_OUTPUT_MAX_VISUAL_LINES, width, 4)
-+                    : { visualLines: [], skippedCount: 0 };
-+                cached = {
-+                    width,
-+                    lines: preview.visualLines,
-+                    skipped: preview.skippedCount,
-+                    rawTruncated: output.truncated,
-+                };
-+            }
-+            if (!cached.rawTruncated && cached.skipped <= 0)
-+                return cached.lines;
-+            const hint = cached.rawTruncated
++class CollapsedExecOutputComponent {
++    result;
++    theme;
++    context;
++    cached;
++    constructor(result, theme, context) {
++        this.result = result;
++        this.theme = theme;
++        this.context = context;
++    }
++    update(result, theme, context) {
++        const same = this.theme === theme &&
++            this.result.output === result.output &&
++            this.result.session_id === result.session_id &&
++            this.result.wall_time_seconds === result.wall_time_seconds;
++        this.result = result;
++        this.theme = theme;
++        this.context = context;
++        if (!same)
++            this.cached = undefined;
++    }
++    render(width) {
++        if (this.cached && this.cached.width === width)
++            return this.cached.lines;
++        const output = collapsedOutput(this.result, this.theme);
++        const preview = output.text
++            ? truncateToVisualLines(this.theme.fg("dim", output.text), COLLAPSED_OUTPUT_MAX_VISUAL_LINES, width, 4)
++            : { visualLines: [], skippedCount: 0 };
++        let lines;
++        if (!output.truncated && preview.skippedCount <= 0) {
++            lines = [...preview.visualLines];
++        }
++        else {
++            const hint = output.truncated
 +                ? "... (earlier output hidden,"
-+                : `... (${cached.skipped} earlier lines,`;
-+            return [
-+                truncateToWidth(`    ${theme.fg("muted", hint)} ${context?.keyHint?.("app.tools.expand", "to expand") ?? "expand tool details"}${theme.fg("muted", ")")}`, width, "..."),
-+                ...cached.lines,
++                : `... (${preview.skippedCount} earlier lines,`;
++            lines = [
++                truncateToWidth(`    ${this.theme.fg("muted", hint)} ${this.context?.keyHint?.("app.tools.expand", "to expand") ?? "expand tool details"}${this.theme.fg("muted", ")")}`, width, "..."),
++                ...preview.visualLines,
 +            ];
-+        },
-+        invalidate() {
-+            cached = undefined;
-+        },
-+    };
++        }
++        this.cached = { width, lines };
++        return lines;
++    }
++    invalidate() {
++        this.cached = undefined;
++    }
++}
++class CollapsedExecResultContainer extends Container {
++    outcomeText;
++    collapsedOutput;
++}
++class ExpandedExecResultText extends Text {
++    cachedOutput;
++    cachedSessionId;
++    cachedExitCode;
++    cachedTheme;
++    constructor() {
++        super("", 4, 0);
++    }
++    invalidate() {
++        super.invalidate();
++        this.cachedTheme = undefined;
++    }
++    update(rawOutput, sessionId, exitCode, theme) {
++        if (this.cachedTheme === theme &&
++            this.cachedOutput === rawOutput &&
++            this.cachedSessionId === sessionId &&
++            this.cachedExitCode === exitCode) {
++            return;
++        }
++        this.cachedOutput = rawOutput;
++        this.cachedSessionId = sessionId;
++        this.cachedExitCode = exitCode;
++        this.cachedTheme = theme;
++        let text = theme.fg("dim", renderTerminalOutput(rawOutput) || "(no output)");
++        if (sessionId !== undefined)
++            text += `\n${theme.fg("accent", `Session ${sessionId} still running`)}`;
++        if (exitCode !== undefined)
++            text += `\n${theme.fg("muted", `Exit code: ${exitCode}`)}`;
++        this.setText(text);
++    }
++}
++function renderCollapsedOutput(result, theme, context) {
++    return new CollapsedExecOutputComponent(result, theme, context);
 +}
 +function renderCall(args, theme, context, tracker) {
 +    const command = typeof args.cmd === "string" ? args.cmd : "";
 +    tracker.registerRenderContext(context?.toolCallId, context?.invalidate ?? (() => { }));
 +    const info = tracker.getRenderInfo(context?.toolCallId, command);
-+    if (info.hidden)
-+        return new Text("", 0, 0);
-+    const expanded = context?.expanded === true;
-+    const text = info.exploration
-+        ? renderGroupedExecCommandCall(info.exploration, info.status, theme, expanded)
-+        : renderExecCommandCall(command, info.status, theme, expanded, info.outcome);
++    let text = "";
++    if (!info.hidden) {
++        const expanded = context?.expanded === true;
++        text = info.exploration
++            ? renderGroupedExecCommandCall(info.exploration, info.status, theme, expanded)
++            : renderExecCommandCall(command, info.status, theme, expanded, info.outcome, info.summary);
++    }
++    if (context?.lastComponent instanceof Text) {
++        context.lastComponent.setText(text);
++        return context.lastComponent;
++    }
 +    return new Text(text, 0, 0);
 +}
 +function renderResult(result, renderOptions, theme, context, tracker, options) {
@@ -1335,24 +1491,54 @@ index 8ec55e1..59e5907 100644
 +    const textContent = result.content.find((item) => item.type === "text");
 +    const plainText = textContent?.text ?? "";
 +    if (!renderOptions.expanded) {
-+        const container = new Container();
++        const container = context?.lastComponent instanceof CollapsedExecResultContainer
++            ? context.lastComponent
++            : new CollapsedExecResultContainer();
 +        // Restored rows have result details but no live tracker entry.
 +        const outcome = !info.outcome && !renderOptions.isPartial && details
 +            ? getExecOutcome(command, details)
 +            : undefined;
-+        if (outcome)
-+            container.addChild(new Text(renderExecOutcome(outcome, theme), 4, 0));
-+        const collapsed = details ?? (plainText ? { output: plainText } : undefined);
-+        if (options.showOutputWhenCollapsed && collapsed)
-+            container.addChild(renderCollapsedOutput(collapsed, theme, context));
++        if (outcome) {
++            const renderedOutcome = renderExecOutcome(outcome, theme);
++            if (container.outcomeText)
++                container.outcomeText.setText(renderedOutcome);
++            else
++                container.outcomeText = new Text(renderedOutcome, 4, 0);
++        }
++        else {
++            container.outcomeText = undefined;
++        }
++        const collapsed = details && renderOptions.isPartial
++            ? { output: details.output, session_id: details.session_id }
++            : (details ?? (plainText ? { output: plainText } : undefined));
++        if (options.showOutputWhenCollapsed && collapsed) {
++            if (container.collapsedOutput)
++                container.collapsedOutput.update(collapsed, theme, context);
++            else
++                container.collapsedOutput = renderCollapsedOutput(collapsed, theme, context);
++        }
++        else {
++            container.collapsedOutput = undefined;
++        }
++        const nextChildren = [];
++        if (container.outcomeText)
++            nextChildren.push(container.outcomeText);
++        if (container.collapsedOutput)
++            nextChildren.push(container.collapsedOutput);
++        const sameChildren = container.children.length === nextChildren.length &&
++            container.children.every((child, index) => child === nextChildren[index]);
++        if (!sameChildren) {
++            container.clear();
++            for (const child of nextChildren)
++                container.addChild(child);
++        }
 +        return container;
 +    }
-+    let text = theme.fg("dim", renderTerminalOutput(details?.output ?? plainText) || "(no output)");
-+    if (details?.session_id !== undefined)
-+        text += `\n${theme.fg("accent", `Session ${details.session_id} still running`)}`;
-+    if (details?.exit_code !== undefined)
-+        text += `\n${theme.fg("muted", `Exit code: ${details.exit_code}`)}`;
-+    return new Text(text, 4, 0);
++    const expandedText = context?.lastComponent instanceof ExpandedExecResultText
++        ? context.lastComponent
++        : new ExpandedExecResultText();
++    expandedText.update(details?.output ?? plainText, details?.session_id, details?.exit_code, theme);
++    return expandedText;
 +}
 +export function createExecCommandTool(tracker, sessions, options = {}) {
 +    const constrainedSampling = getExperimentalToolSampling("exec_command");
@@ -1380,7 +1566,10 @@ index 8ec55e1..59e5907 100644
 +            };
 +            const toToolResult = (partial) => ({
 +                content: [
-+                    { type: "text", text: formatUnifiedExecResult(partial) },
++                    {
++                        type: "text",
++                        text: formatUnifiedExecResult(partial, options.compact),
++                    },
 +                ],
 +                details: partial,
 +            });
@@ -1465,12 +1654,12 @@ index 572638b..fd0b6b7 100644
      yield_time_ms?: number | undefined;
      max_yield_time_ms?: number | undefined;
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
-index 438ca89..3581232 100644
+index 1f94ce3..2737ea6 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
-@@ -1,2 +1,409 @@
--import{normalizePipeOutput as Z,truncateOutput as ee,truncateToTail as b}from"./output.js";import{createBridgeSessionRuntime as te}from"./bridge-session.js";import{DEFAULT_EXEC_YIELD_TIME_MS as ne,DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS as ie,DEFAULT_WRITE_YIELD_TIME_MS as oe,clampExecYieldTime as re,clampWriteYieldTime as de,normalizeMinEmptyWriteYieldTime as ae,normalizeMinNonInteractiveExecYieldTime as le,resolveExecution as ce,resolveShell as ue,resolveWorkdir as se}from"./shell.js";import{registerAbortHandler as fe,waitForExitOrInactivity as O}from"./wait.js";import{makeExecResult as me,makeSnapshotResult as E,makeSnapshotSince as A,snapshotSession as P}from"./results.js";const xe=256,R=32,N=65536,_e=N/4,we=1048576,he=268435456,Ee=2000;export function createExecSessionManager(a={}){let S=1;const r=new Map,m=new Map,f=new Map,p=new Set,M=new Set,l=te(a.bridgeBinaryPath);let x=!1,F,v={...a.env??process.env};const L=a.defaultExecYieldTimeMs??ne,B=a.defaultWriteYieldTimeMs??oe,W=le(a.minNonInteractiveExecYieldTimeMs),I=ae(a.minEmptyWriteYieldTimeMs),y=Math.max(I,a.maxEmptyWriteYieldTimeMs??ie),z=a.maxSessionBufferChars===void 0?void 0:Math.max(1024,a.maxSessionBufferChars);function U(e,t){m.set(e,t);if(m.size<=xe)return;const i=m.keys().next().value;if(i!==void 0)m.delete(i)}function H(e,t){const i=b(t.output,N);f.set(e.id,{ownerSessionId:e.ownerSessionId,result:{...t,output:i.removed>0?`[Earlier completed output omitted]
--${i.output}`:i.output,...i.removed>0?{truncated:!0}:{}}});if(f.size<=R)return;const n=f.keys().next().value;if(n!==void 0)f.delete(n)}function X(e,t){const i=!e.truncated||e.original_token_count===void 0?e.output.length:e.original_token_count*4;return{...e,...ee(e.output,t,i)}}function h(e,t,i){const c=e.exitCode!==void 0&&e.exitCode!==null?E(e,t,_e,!0):void 0,u=me(e,t,i,V,(s)=>r.delete(s));if(!c||r.has(e.id))return u;H(e,{...c,chunk_id:u.chunk_id,wall_time_seconds:u.wall_time_seconds});return u}function _(e,t="output"){e.updatedAt=Date.now();for(const i of e.listeners)i();if(e.exposed)C(t)}function C(e){for(const t of p)t(e)}function q(e,t="exit"){if(e.finalized)return;e.finalized=!0;for(const i of M)i(e.id,e.command);_(e,t);if(e.termination?.delivery==="silent")r.delete(e.id)}function K(){const e=[];for(const t of r.values())if(t.finalized&&t.completionNotified)e.push(t);while(e.length>R){const t=e.shift();if(!t)break;h(t,0,2000)}}function V(e){if(e.exposed||e.exitCode!==void 0&&e.exitCode!==null)return;e.exposed=!0;C("start")}function j(e,t){if(t.length===0)return;const i=e.tty?t:Z(t);e.buffer+=i;e.outputVersion+=1;const n=z??(e.tty?we:he);if(e.buffer.length>n){const c=b(e.buffer,n);e.buffer=c.output;e.bufferStartOffset+=c.removed}_(e)}function G(e){v={...e}}function Y(e,t){if(e.termination){if(t==="report")e.termination.delivery=t;return e.termination.request}e.terminating=!0;const i=(e.started?Promise.resolve():e.startup).then(()=>{if(e.exitCode!=null)return!1;return l.terminate(e)}).then((n)=>{if(!n){e.terminating=!1;e.termination=void 0;_(e,"terminate");return"already-exited"}setTimeout(()=>{if(!x&&e.exitCode==null)l.terminate(e).catch(()=>{})},Ee).unref?.();return"requested"},(n)=>{e.terminating=!1;e.termination=void 0;_(e,"terminate");throw n});e.termination={delivery:t,request:i};_(e,"terminate");return i}const T={isOwned:(e)=>!x&&r.get(e.id)===e,onOutput:(e,t)=>j(e,t),onExit:(e)=>q(e)};return{setBaseEnv:G,exec:async(e,t,i,n)=>{if(x)throw Error("exec manager is shut down");const c=e.shell??e.defaultShell,u=ue(c),s=se(t,e.workdir),w=ce(c,e.cmd,e.env,v),o=l.create({id:S++,input:{command:e.cmd,executionCommand:w.command,executionEnv:w.env,...e.tty===void 0?{}:{tty:e.tty},...e.login===void 0?{}:{login:e.login}},workdir:s,shell:u,...i?{signal:i}:{},hooks:T});o.ownerSessionId=e.ownerSessionId;r.set(o.id,o);U(o.id,o.command);const g=fe(i,()=>{if(o.exitCode===void 0||o.exitCode===null){o.terminating=!0;l.terminate(o).catch(()=>{})}});try{n?.(E(o,0,e.max_output_tokens,!0));const d=re(e.yield_time_ms,L,o.interactive,W,e.max_yield_time_ms),J=Math.max(d,e.max_yield_time_ms??d),k=await O(o,d,J,i,n?(Q)=>n(E(o,Q,e.max_output_tokens)):void 0);if(i?.aborted)throw i.reason instanceof Error?i.reason:Error("exec aborted");await l.waitForStartup(o,i);if(o.started)await l.poll(o,T,0);if(o.exitCode===void 0||o.exitCode===null)o.nextEmptyPollYieldMs=D(Math.max(d,k),y);return h(o,k,e.max_output_tokens)}catch(d){if(i?.aborted)r.delete(o.id);throw d}finally{g()}},write:async(e,t,i)=>{if(x)throw Error("exec manager is shut down");if(t?.aborted)throw Error("write_stdin aborted");const n=r.get(e.session_id);if(!n){const d=f.get(e.session_id)?.result;if(d){if((e.chars??"").length>0)throw Error(`Process id ${e.session_id} already exited with code ${d.exit_code}; cannot write stdin`);return X(d,e.max_output_tokens)}throw Error(`Unknown process id ${e.session_id}`)}const c=n.bufferStartOffset+n.buffer.length,u=e.chars??"",s=u.length===0;if(!n.started)await l.waitForStartup(n,t);if(!s){if(n.exitCode!==void 0&&n.exitCode!==null)throw Error(`Process id ${e.session_id} already exited with code ${n.exitCode}; cannot write stdin`);if(!n.interactive)throw Error(`Stdin is closed for process session ${n.id}. To stop it, call write_stdin with session_id: ${n.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);await l.write(n,u);n.nextEmptyPollYieldMs=void 0}i?.(A(n,0,c,e.max_output_tokens));const w=de(e.yield_time_ms,B,s,I,y),o=s?Math.max(w,n.nextEmptyPollYieldMs??0):w,g=n.exitCode===void 0?await O(n,o,o,t,i?(d)=>i(A(n,d,c,e.max_output_tokens)):void 0):0;await l.waitForStartup(n,t);if(n.started)await l.poll(n,T,0);if(s&&(n.exitCode===void 0||n.exitCode===null))n.nextEmptyPollYieldMs=D(o,y);return h(n,g,e.max_output_tokens)},getSessionCommand:(e)=>r.get(e)?.command??m.get(e),listSessions:(e)=>{const t=new Map;for(const i of r.values()){if(!i.exposed)continue;if(i.exitCode!==void 0&&i.exitCode!==null)continue;t.set(i.id,P(i,e))}return Array.from(t.values()).sort((i,n)=>i.id-n.id)},backgroundSessions:(e)=>[...r.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e).map((t)=>P(t,0)),runningBackgroundCounts:()=>{const e=new Map;for(const t of r.values()){if(!t.exposed||t.termination?.delivery==="silent"||t.exitCode!=null||!t.ownerSessionId)continue;e.set(t.ownerSessionId,(e.get(t.ownerSessionId)??0)+1)}return e},pendingCompletions:(e)=>[...r.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e&&!t.completionNotified&&t.exitCode!==void 0&&t.exitCode!==null).slice(0,4).map((t)=>({id:t.id,command:t.command,result:E(t,0,2000,!0)})),acknowledgeCompletions:(e)=>{for(const{id:t,result:i}of e){const n=r.get(t);if(!n||n.completionNotified)continue;if(i.truncated){n.completionNotified=!0;K()}else h(n,0,2000)}},terminateSession:(e)=>{const t=r.get(e);if(!t||t.exitCode!=null||t.terminating)return!1;Y(t,"silent").catch(()=>{});return!0},terminateOwnedSession:async(e,t)=>{if(x)throw Error("exec manager is shut down");const i=r.get(e);if(i?.exposed&&i.ownerSessionId===t){if(i.exitCode!=null)return"already-exited";return Y(i,"report")}const n=f.get(e);if(n&&n.ownerSessionId===t)return"already-exited";throw Error(`Unknown process id ${e} in this conversation`)},onSessionChange:(e)=>{p.add(e);return()=>p.delete(e)},onSessionExit:(e)=>{M.add(e);return()=>M.delete(e)},shutdown:()=>F??=(async()=>{x=!0;try{await l.shutdown()}finally{const e=r.size>0;r.clear();m.clear();f.clear();if(e)C("exit")}})()}}function D(a,S){return Math.min(S,a*2)}
+@@ -1,2 +1,452 @@
+-import{normalizePipeOutput as ie,truncateOutput as oe,truncateToTail as A}from"./output.js";import{createBridgeSessionRuntime as re}from"./bridge-session.js";import{DEFAULT_EXEC_YIELD_TIME_MS as de,DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS as ae,DEFAULT_WRITE_YIELD_TIME_MS as le,clampExecYieldTime as ue,clampWriteYieldTime as ce,normalizeMinEmptyWriteYieldTime as se,normalizeMinNonInteractiveExecYieldTime as fe,resolveExecution as me,resolveShell as _e,resolveWorkdir as xe}from"./shell.js";import{registerAbortHandler as we,waitForExitOrInactivity as N}from"./wait.js";import{makeExecResult as he,makeSnapshotResult as p,makeSnapshotSince as B,snapshotSession as F}from"./results.js";const Se=256,D=32,z=65536,Ee=z/4,pe=1048576,ge=268435456,Me=2000,ye=5000;export function createExecSessionManager(u={}){let g=1;const d=new Map,m=new Map,f=new Map,M=new Set,y=new Set,c=re(u.bridgeBinaryPath),s=new AbortController;let W,Y={...u.env??process.env};const U=u.defaultExecYieldTimeMs??de,H=u.defaultWriteYieldTimeMs??le,X=fe(u.minNonInteractiveExecYieldTimeMs),k=se(u.minEmptyWriteYieldTimeMs),C=Math.max(k,u.maxEmptyWriteYieldTimeMs??ae),q=u.maxSessionBufferChars===void 0?void 0:Math.max(1024,u.maxSessionBufferChars);function G(e,t){m.set(e,t);if(m.size<=Se)return;const n=m.keys().next().value;if(n!==void 0)m.delete(n)}function K(e,t){const n=A(t.output,z);f.set(e.id,{ownerSessionId:e.ownerSessionId,result:{...t,output:n.removed>0?`[Earlier completed output omitted]
+-${n.output}`:n.output,...n.removed>0?{truncated:!0}:{}}});if(f.size<=D)return;const o=f.keys().next().value;if(o!==void 0)f.delete(o)}function V(e,t){const n=!e.truncated?e.output.length:e.original_token_count===void 0?null:e.original_token_count*4;return{...e,...oe(e.output,t,n)}}function E(e,t,n){_(e);const i=e.exitCode!==void 0&&e.exitCode!==null?p(e,t,Ee,!0):void 0,a=he(e,t,n,Q,(x)=>d.delete(x));if(!i||d.has(e.id))return a;K(e,{...i,chunk_id:a.chunk_id,wall_time_seconds:a.wall_time_seconds});return a}function h(e,t="output"){e.updatedAt=Date.now();for(const n of e.listeners)n();if(e.exposed)T(t)}function T(e){for(const t of M)t(e)}function j(e,t="exit"){if(e.finalized)return;e.finalized=!0;_(e);for(const n of y)n(e.id,e.command);h(e,t);if(e.abandoned||e.termination?.delivery==="silent")d.delete(e.id)}function J(){const e=[];for(const t of d.values())if(t.finalized&&t.completionNotified)e.push(t);while(e.length>D){const t=e.shift();if(!t)break;E(t,0,2000)}}function Q(e){if(e.exposed||e.exitCode!==void 0&&e.exitCode!==null)return;e.exposed=!0;T("start")}function O(e){return q??(e.tty?pe:ge)}function _(e){const t=O(e);if(e.buffer.length<=t)return;const n=A(e.buffer,t);e.buffer=n.output;e.bufferStartOffset+=n.removed}function Z(e,t){if(t.length===0)return;const n=e.tty?t:ie(t);e.buffer+=n;e.outputVersion+=1;const o=O(e),i=o+Math.min(o,1048576);if(e.buffer.length>i){const a=A(e.buffer,o);e.buffer=a.output;e.bufferStartOffset+=a.removed}h(e)}function ee(e){Y={...e}}function P(e){return e?AbortSignal.any([e,s.signal]):s.signal}function b(e,t){if(e.termination){if(t==="report")e.termination.delivery=t;return e.termination.request}e.terminating=!0;const n=(e.started?Promise.resolve():e.startup).then(()=>{if(e.exitCode!=null)return!1;return c.terminate(e)}).then((o)=>{if(!o){e.terminating=!1;e.termination=void 0;h(e,"terminate");return"already-exited"}setTimeout(()=>{if(!s.signal.aborted&&e.exitCode==null)c.terminate(e).catch(()=>{})},Me).unref?.();return"requested"},(o)=>{e.terminating=!1;e.termination=void 0;h(e,"terminate");throw o});e.termination={delivery:t,request:n};h(e,"terminate");return n}const v={isOwned:(e)=>!s.signal.aborted&&d.get(e.id)===e,onOutput:(e,t)=>Z(e,t),onExit:(e)=>j(e)};return{setBaseEnv:ee,exec:async(e,t,n,o)=>{const i=P(n);i.throwIfAborted();const a=e.shell??e.defaultShell,x=_e(a),w=xe(t,e.workdir),S=me(a,e.cmd,e.env,Y),r=c.create({id:g++,input:{command:e.cmd,executionCommand:S.command,executionEnv:S.env,...e.tty===void 0?{}:{tty:e.tty},...e.login===void 0?{}:{login:e.login}},workdir:w,shell:x,hooks:v});r.ownerSessionId=e.ownerSessionId;d.set(r.id,r);G(r.id,r.command);const I=we(n,()=>{if(r.exitCode==null)b(r,"silent").catch(()=>{})});try{o?.(p(r,0,e.max_output_tokens,!0));const l=ue(e.yield_time_ms,U,r.interactive,X,e.max_yield_time_ms),te=Math.max(l,e.max_yield_time_ms??l),R=await N(r,l,te,i,o?(ne)=>{_(r);o(p(r,ne,e.max_output_tokens,!0))}:void 0);i.throwIfAborted();await c.waitForStartup(r,i);if(r.started)await c.poll(r,v,0);i.throwIfAborted();if(r.exitCode===void 0||r.exitCode===null)r.nextEmptyPollYieldMs=L(Math.max(l,R),C);return E(r,R,e.max_output_tokens)}catch(l){if(i.aborted){r.abandoned=!0;if(r.finalized)d.delete(r.id)}throw l}finally{I()}},write:async(e,t,n)=>{s.signal.throwIfAborted();const o=P(t);if(o.aborted)throw Error("write_stdin aborted");const i=d.get(e.session_id);if(!i){const l=f.get(e.session_id)?.result;if(l){if((e.chars??"").length>0)throw Error(`Process id ${e.session_id} already exited with code ${l.exit_code}; cannot write stdin`);return V(l,e.max_output_tokens)}throw Error(`Unknown process id ${e.session_id}`)}const a=i.bufferStartOffset+i.buffer.length,x=e.chars??"",w=x.length===0;if(!i.started)await c.waitForStartup(i,o);if(!w){if(i.exitCode!==void 0&&i.exitCode!==null)throw Error(`Process id ${e.session_id} already exited with code ${i.exitCode}; cannot write stdin`);if(!i.interactive)throw Error(`Stdin is closed for process session ${i.id}. To stop it, call write_stdin with session_id: ${i.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);await c.write(i,x,o);i.nextEmptyPollYieldMs=void 0}n?.(B(i,0,a,e.max_output_tokens));const S=ce(e.yield_time_ms,H,w,k,C),r=w?Math.max(S,i.nextEmptyPollYieldMs??0):S,I=i.exitCode===void 0?await N(i,r,r,o,n?(l)=>{_(i);n(B(i,l,a,e.max_output_tokens))}:void 0):0;await c.waitForStartup(i,o);if(i.started)await c.poll(i,v,0);s.signal.throwIfAborted();if(w&&(i.exitCode===void 0||i.exitCode===null))i.nextEmptyPollYieldMs=L(r,C);return E(i,I,e.max_output_tokens)},getSessionCommand:(e)=>d.get(e)?.command??m.get(e),listSessions:(e)=>{const t=new Map;for(const n of d.values()){if(!n.exposed)continue;if(n.exitCode!==void 0&&n.exitCode!==null)continue;_(n);t.set(n.id,F(n,e))}return Array.from(t.values()).sort((n,o)=>n.id-o.id)},backgroundSessions:(e)=>[...d.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e).map((t)=>F(t,0)),runningBackgroundCounts:()=>{const e=new Map;for(const t of d.values()){if(!t.exposed||t.termination?.delivery==="silent"||t.exitCode!=null||!t.ownerSessionId)continue;e.set(t.ownerSessionId,(e.get(t.ownerSessionId)??0)+1)}return e},pendingCompletions:(e)=>[...d.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e&&!t.completionNotified&&t.exitCode!==void 0&&t.exitCode!==null).slice(0,4).map((t)=>{_(t);return{id:t.id,command:t.command,result:p(t,0,2000,!0)}}),acknowledgeCompletions:(e)=>{for(const{id:t,result:n}of e){const o=d.get(t);if(!o||o.completionNotified)continue;if(n.truncated){o.completionNotified=!0;J()}else E(o,0,2000)}},terminateSession:(e)=>{const t=d.get(e);if(!t||t.exitCode!=null||t.terminating)return!1;b(t,"silent").catch(()=>{});return!0},terminateOwnedSession:async(e,t)=>{s.signal.throwIfAborted();const n=d.get(e);if(n?.exposed&&n.ownerSessionId===t){if(n.exitCode!=null)return"already-exited";return b(n,"report")}const o=f.get(e);if(o&&o.ownerSessionId===t)return"already-exited";throw Error(`Unknown process id ${e} in this conversation`)},onSessionChange:(e)=>{M.add(e);return()=>M.delete(e)},onSessionExit:(e)=>{y.add(e);return()=>y.delete(e)},shutdown:()=>W??=(async()=>{s.abort(Error("exec manager is shut down"));try{const e=Array.from(d.values()).filter((t)=>!t.started&&!t.finalized).map((t)=>t.startup);if(e.length){let t;const n=new Promise((o)=>{t=setTimeout(o,ye)});await Promise.race([Promise.allSettled(e),n]).finally(()=>clearTimeout(t))}await c.shutdown()}finally{const e=d.size>0;d.clear();m.clear();f.clear();if(e)T("exit")}})()}}function L(u,g){return Math.min(g,u*2)}
 \ No newline at end of file
 +import { normalizePipeOutput, truncateOutput, truncateToTail, } from "./output.js";
 +import { createBridgeSessionRuntime, } from "./bridge-session.js";
@@ -1485,6 +1674,7 @@ index 438ca89..3581232 100644
 +const DEFAULT_MAX_TTY_SESSION_BUFFER_CHARS = 1024 * 1024;
 +const DEFAULT_MAX_PIPE_SESSION_BUFFER_CHARS = 256 * 1024 * 1024;
 +const TERMINATE_RETRY_MS = 2_000;
++const SHUTDOWN_STARTUP_GRACE_MS = 5_000;
 +export function createExecSessionManager(options = {}) {
 +    let nextSessionId = 1;
 +    const sessions = new Map();
@@ -1493,7 +1683,7 @@ index 438ca89..3581232 100644
 +    const changeListeners = new Set();
 +    const exitListeners = new Set();
 +    const bridgeSessions = createBridgeSessionRuntime(options.bridgeBinaryPath);
-+    let shuttingDown = false;
++    const shutdown = new AbortController();
 +    let shutdownPromise;
 +    let baseEnv = { ...(options.env ?? process.env) };
 +    const defaultExecYieldTimeMs = options.defaultExecYieldTimeMs ?? DEFAULT_EXEC_YIELD_TIME_MS;
@@ -1533,15 +1723,18 @@ index 438ca89..3581232 100644
 +            completedResults.delete(oldest);
 +    }
 +    function replayCompletedResult(result, maxOutputTokens) {
-+        const originalCharCount = !result.truncated || result.original_token_count === undefined
++        const originalCharCount = !result.truncated
 +            ? result.output.length
-+            : result.original_token_count * 4;
++            : result.original_token_count === undefined
++                ? null
++                : result.original_token_count * 4;
 +        return {
 +            ...result,
 +            ...truncateOutput(result.output, maxOutputTokens, originalCharCount),
 +        };
 +    }
 +    function finishResult(session, waitMs, maxOutputTokens) {
++        trimSessionBuffer(session);
 +        const completed = session.exitCode !== undefined && session.exitCode !== null;
 +        const replaySnapshot = completed
 +            ? makeSnapshotResult(session, waitMs, MAX_COMPLETED_SESSION_OUTPUT_TOKENS, true)
@@ -1573,11 +1766,12 @@ index 438ca89..3581232 100644
 +        if (session.finalized)
 +            return;
 +        session.finalized = true;
++        trimSessionBuffer(session);
 +        for (const listener of exitListeners) {
 +            listener(session.id, session.command);
 +        }
 +        notify(session, reason);
-+        if (session.termination?.delivery === "silent") {
++        if (session.abandoned || session.termination?.delivery === "silent") {
 +            sessions.delete(session.id);
 +        }
 +    }
@@ -1602,17 +1796,29 @@ index 438ca89..3581232 100644
 +        session.exposed = true;
 +        notifyChanged("start");
 +    }
++    function maxBufferCharsForSession(session) {
++        return (configuredMaxSessionBufferChars ??
++            (session.tty
++                ? DEFAULT_MAX_TTY_SESSION_BUFFER_CHARS
++                : DEFAULT_MAX_PIPE_SESSION_BUFFER_CHARS));
++    }
++    function trimSessionBuffer(session) {
++        const maxSessionBufferChars = maxBufferCharsForSession(session);
++        if (session.buffer.length <= maxSessionBufferChars)
++            return;
++        const bounded = truncateToTail(session.buffer, maxSessionBufferChars);
++        session.buffer = bounded.output;
++        session.bufferStartOffset += bounded.removed;
++    }
 +    function appendOutput(session, text) {
 +        if (text.length === 0)
 +            return;
 +        const output = session.tty ? text : normalizePipeOutput(text);
 +        session.buffer += output;
 +        session.outputVersion += 1;
-+        const maxSessionBufferChars = configuredMaxSessionBufferChars ??
-+            (session.tty
-+                ? DEFAULT_MAX_TTY_SESSION_BUFFER_CHARS
-+                : DEFAULT_MAX_PIPE_SESSION_BUFFER_CHARS);
-+        if (session.buffer.length > maxSessionBufferChars) {
++        const maxSessionBufferChars = maxBufferCharsForSession(session);
++        const trimThreshold = maxSessionBufferChars + Math.min(maxSessionBufferChars, 1024 * 1024);
++        if (session.buffer.length > trimThreshold) {
 +            const bounded = truncateToTail(session.buffer, maxSessionBufferChars);
 +            session.buffer = bounded.output;
 +            session.bufferStartOffset += bounded.removed;
@@ -1621,6 +1827,11 @@ index 438ca89..3581232 100644
 +    }
 +    function setBaseEnv(env) {
 +        baseEnv = { ...env };
++    }
++    function operationSignal(callerSignal) {
++        return callerSignal
++            ? AbortSignal.any([callerSignal, shutdown.signal])
++            : shutdown.signal;
 +    }
 +    function requestTermination(session, delivery) {
 +        if (session.termination) {
@@ -1644,7 +1855,7 @@ index 438ca89..3581232 100644
 +                return "already-exited";
 +            }
 +            setTimeout(() => {
-+                if (!shuttingDown && session.exitCode == null)
++                if (!shutdown.signal.aborted && session.exitCode == null)
 +                    void bridgeSessions.terminate(session).catch(() => { });
 +            }, TERMINATE_RETRY_MS).unref?.();
 +            return "requested";
@@ -1659,15 +1870,15 @@ index 438ca89..3581232 100644
 +        return request;
 +    }
 +    const bridgeHooks = {
-+        isOwned: (session) => !shuttingDown && sessions.get(session.id) === session,
++        isOwned: (session) => !shutdown.signal.aborted && sessions.get(session.id) === session,
 +        onOutput: (session, text) => appendOutput(session, text),
 +        onExit: (session) => finalizeSession(session),
 +    };
 +    return {
 +        setBaseEnv,
-+        exec: async (input, cwd, signal, onUpdate) => {
-+            if (shuttingDown)
-+                throw new Error("exec manager is shut down");
++        exec: async (input, cwd, callerSignal, onUpdate) => {
++            const signal = operationSignal(callerSignal);
++            signal.throwIfAborted();
 +            const requestedShell = input.shell ?? input.defaultShell;
 +            const shell = resolveShell(requestedShell);
 +            const workdir = resolveWorkdir(cwd, input.workdir);
@@ -1686,50 +1897,50 @@ index 438ca89..3581232 100644
 +                },
 +                workdir,
 +                shell,
-+                ...(signal ? { signal } : {}),
 +                hooks: bridgeHooks,
 +            });
 +            session.ownerSessionId = input.ownerSessionId;
 +            sessions.set(session.id, session);
 +            rememberCommand(session.id, session.command);
-+            const abortCleanup = registerAbortHandler(signal, () => {
-+                if (session.exitCode === undefined || session.exitCode === null) {
-+                    session.terminating = true;
-+                    void bridgeSessions.terminate(session).catch(() => { });
-+                }
++            const abortCleanup = registerAbortHandler(callerSignal, () => {
++                if (session.exitCode == null)
++                    void requestTermination(session, "silent").catch(() => { });
 +            });
 +            try {
 +                onUpdate?.(makeSnapshotResult(session, 0, input.max_output_tokens, true));
 +                const execYieldMs = clampExecYieldTime(input.yield_time_ms, defaultExecYieldTimeMs, session.interactive, minNonInteractiveExecYieldTimeMs, input.max_yield_time_ms);
 +                const maxExecWaitMs = Math.max(execYieldMs, input.max_yield_time_ms ?? execYieldMs);
 +                const waitedMs = await waitForExitOrInactivity(session, execYieldMs, maxExecWaitMs, signal, onUpdate
-+                    ? (elapsed) => onUpdate(makeSnapshotResult(session, elapsed, input.max_output_tokens))
++                    ? (elapsed) => {
++                        trimSessionBuffer(session);
++                        onUpdate(makeSnapshotResult(session, elapsed, input.max_output_tokens, true));
++                    }
 +                    : undefined);
-+                if (signal?.aborted) {
-+                    throw signal.reason instanceof Error
-+                        ? signal.reason
-+                        : new Error("exec aborted");
-+                }
++                signal.throwIfAborted();
 +                await bridgeSessions.waitForStartup(session, signal);
 +                if (session.started)
 +                    await bridgeSessions.poll(session, bridgeHooks, 0);
++                signal.throwIfAborted();
 +                if (session.exitCode === undefined || session.exitCode === null)
 +                    session.nextEmptyPollYieldMs = growEmptyPollYield(Math.max(execYieldMs, waitedMs), maxEmptyWriteYieldTimeMs);
 +                return finishResult(session, waitedMs, input.max_output_tokens);
 +            }
 +            catch (error) {
-+                if (signal?.aborted)
-+                    sessions.delete(session.id);
++                if (signal.aborted) {
++                    session.abandoned = true;
++                    if (session.finalized)
++                        sessions.delete(session.id);
++                }
 +                throw error;
 +            }
 +            finally {
 +                abortCleanup();
 +            }
 +        },
-+        write: async (input, signal, onUpdate) => {
-+            if (shuttingDown)
-+                throw new Error("exec manager is shut down");
-+            if (signal?.aborted) {
++        write: async (input, callerSignal, onUpdate) => {
++            shutdown.signal.throwIfAborted();
++            const signal = operationSignal(callerSignal);
++            if (signal.aborted) {
 +                throw new Error("write_stdin aborted");
 +            }
 +            const session = sessions.get(input.session_id);
@@ -1756,7 +1967,7 @@ index 438ca89..3581232 100644
 +                if (!session.interactive) {
 +                    throw new Error(`Stdin is closed for process session ${session.id}. To stop it, call write_stdin with session_id: ${session.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);
 +                }
-+                await bridgeSessions.write(session, chars);
++                await bridgeSessions.write(session, chars, signal);
 +                session.nextEmptyPollYieldMs = undefined;
 +            }
 +            onUpdate?.(makeSnapshotSince(session, 0, updateBaseline, input.max_output_tokens));
@@ -1766,12 +1977,16 @@ index 438ca89..3581232 100644
 +                : requestedYieldMs;
 +            const waitedMs = session.exitCode === undefined
 +                ? await waitForExitOrInactivity(session, effectiveYieldMs, effectiveYieldMs, signal, onUpdate
-+                    ? (elapsedMs) => onUpdate(makeSnapshotSince(session, elapsedMs, updateBaseline, input.max_output_tokens))
++                    ? (elapsedMs) => {
++                        trimSessionBuffer(session);
++                        onUpdate(makeSnapshotSince(session, elapsedMs, updateBaseline, input.max_output_tokens));
++                    }
 +                    : undefined)
 +                : 0;
 +            await bridgeSessions.waitForStartup(session, signal);
 +            if (session.started)
 +                await bridgeSessions.poll(session, bridgeHooks, 0);
++            shutdown.signal.throwIfAborted();
 +            if (isEmptyPoll &&
 +                (session.exitCode === undefined || session.exitCode === null))
 +                session.nextEmptyPollYieldMs = growEmptyPollYield(effectiveYieldMs, maxEmptyWriteYieldTimeMs);
@@ -1785,6 +2000,7 @@ index 438ca89..3581232 100644
 +                    continue;
 +                if (session.exitCode !== undefined && session.exitCode !== null)
 +                    continue;
++                trimSessionBuffer(session);
 +                snapshotsById.set(session.id, snapshotSession(session, maxOutputChars));
 +            }
 +            return Array.from(snapshotsById.values()).sort((a, b) => a.id - b.id);
@@ -1814,11 +2030,14 @@ index 438ca89..3581232 100644
 +            session.exitCode !== undefined &&
 +            session.exitCode !== null)
 +            .slice(0, 4)
-+            .map((session) => ({
-+            id: session.id,
-+            command: session.command,
-+            result: makeSnapshotResult(session, 0, 2_000, true),
-+        })),
++            .map((session) => {
++            trimSessionBuffer(session);
++            return {
++                id: session.id,
++                command: session.command,
++                result: makeSnapshotResult(session, 0, 2_000, true),
++            };
++        }),
 +        acknowledgeCompletions: (completions) => {
 +            for (const { id, result } of completions) {
 +                const session = sessions.get(id);
@@ -1841,8 +2060,7 @@ index 438ca89..3581232 100644
 +            return true;
 +        },
 +        terminateOwnedSession: async (sessionId, ownerSessionId) => {
-+            if (shuttingDown)
-+                throw new Error("exec manager is shut down");
++            shutdown.signal.throwIfAborted();
 +            const session = sessions.get(sessionId);
 +            if (session?.exposed && session.ownerSessionId === ownerSessionId) {
 +                if (session.exitCode != null)
@@ -1863,8 +2081,22 @@ index 438ca89..3581232 100644
 +            return () => exitListeners.delete(listener);
 +        },
 +        shutdown: () => (shutdownPromise ??= (async () => {
-+            shuttingDown = true;
++            shutdown.abort(new Error("exec manager is shut down"));
 +            try {
++                // Native shutdown drains running processes, not pending spawns.
++                const starting = Array.from(sessions.values())
++                    .filter((session) => !session.started && !session.finalized)
++                    .map((session) => session.startup);
++                if (starting.length) {
++                    let timer;
++                    const deadline = new Promise((resolve) => {
++                        timer = setTimeout(resolve, SHUTDOWN_STARTUP_GRACE_MS);
++                    });
++                    await Promise.race([
++                        Promise.allSettled(starting),
++                        deadline,
++                    ]).finally(() => clearTimeout(timer));
++                }
 +                await bridgeSessions.shutdown();
 +            }
 +            finally {
@@ -1882,15 +2114,16 @@ index 438ca89..3581232 100644
 +    return Math.min(maximumMs, currentMs * 2);
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-index 6ccaf76..97210dd 100644
+index 8a4f7f6..f9a57c7 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-@@ -1,2 +1,226 @@
--import{execFile as d,fork as p}from"node:child_process";import{fileURLToPath as f}from"node:url";import{assertPortableState as c}from"./state-storage.js";export class TsExecutionWorker{worker;requests=new Set;stopPromise;closed;nextRun=0;active;failure;live=!1;liveReady=!1;constructor(e){this.worker=p(f(import.meta.url.endsWith(".ts")?new URL("./worker.ts",import.meta.url):new URL("./worker.js",import.meta.url)),[],{cwd:e.cwd,detached:process.platform!=="win32",serialization:"advanced",execPath:process.execPath,execArgv:[`--max-old-space-size=${e.heapMiB}`],stdio:["ignore","pipe","pipe","ipc"]});this.closed=new Promise((t)=>this.worker.once("close",()=>t()));const r=(t)=>{this.failure=t;this.active?.reject(t);this.active=void 0};this.worker.on("message",(t)=>{if(!n(t)||typeof t.runId!=="number"){r(Error("TS execution returned an invalid response"));return}const i=this.active;if(!i||t.runId!==i.id)return;const o=t.message;try{h(o);switch(o.kind){case"output":i.callbacks.output(o.items);break;case"notify":i.callbacks.notify(o.text);break;case"request":{const s=this.request(o,i.callbacks);this.requests.add(s);s.finally(()=>this.requests.delete(s));break}case"done":case"live-done":if(o.kind==="live-done")this.liveReady=!o.restoreFailed;this.active=void 0;i.resolve(o);break;case"error":this.active=void 0;i.reject(Error(o.error));break}}catch(s){r(s instanceof Error?s:Error(String(s)))}});this.worker.once("error",r);this.worker.once("exit",(t,i)=>{if(!this.stopPromise&&this.worker.pid&&process.platform!=="win32")try{process.kill(-this.worker.pid,"SIGKILL")}catch{}this.worker.stdout?.destroy();this.worker.stderr?.destroy();r(Error(`Notebook execution stopped unexpectedly (${i??t}). Reduce retained data and restore with notebook restart.`))});for(const t of[this.worker.stdout,this.worker.stderr]){t?.setEncoding("utf8");t?.on("data",(i)=>this.active?.callbacks.output([{type:"input_text",text:this.live?`[Notebook process output; originating cell unavailable]
--${i}`:i}]))}}execute(e,r){if(this.failure)return Promise.reject(this.failure);if(this.stopPromise)return Promise.reject(Error("TS execution has stopped; restart the notebook"));if(this.active)return Promise.reject(Error("A TS cell is already executing"));this.live||=e.mode==="live";const t=e.mode==="live"&&this.liveReady&&!e.restore?{...e,state:{...e.state,roots:{},nodes:{}}}:e;return new Promise((i,o)=>{const s=++this.nextRun;this.active={id:s,callbacks:r,resolve:i,reject:o};this.worker.send({kind:"start",runId:s,input:t},(a)=>{if(a){this.active=void 0;o(a)}})})}async stop(){this.stopPromise??=this.stopTree();await this.stopPromise}async stopTree(){if(this.worker.pid&&this.worker.exitCode===null&&this.worker.signalCode===null)if(process.platform==="win32")await new Promise((e)=>d("taskkill",["/pid",String(this.worker.pid),"/T","/F"],()=>e()));else try{process.kill(-this.worker.pid,"SIGKILL")}catch(e){if(!(e instanceof Error&&("code"in e)&&e.code==="ESRCH"))throw e}await this.closed;await Promise.allSettled(this.requests)}async request(e,r){let t;try{t={id:e.id,value:await r.request(e.operation,e.id,e.name,e.input)}}catch(i){t={id:e.id,error:i instanceof Error?i.message:String(i)}}if(!this.worker.connected)return;await new Promise((i)=>this.worker.send(t,()=>i()))}}function n(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function h(e){if(!n(e))throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");switch(e.kind){case"error":if(typeof e.error==="string")return;break;case"notify":if(typeof e.text==="string")return;break;case"request":if((e.operation==="tool"||e.operation==="import")&&Number.isSafeInteger(e.id)&&typeof e.name==="string")return;break;case"output":if(Array.isArray(e.items)&&e.items.every((r)=>n(r)&&(r.type==="input_text"&&typeof r.text==="string"||r.type==="input_image"&&typeof r.image_url==="string"||r.type==="input_audio"&&typeof r.audio_url==="string")))return;break;case"done":c(e.state);return;case"live-done":c(e.state);if(e.restoreFailed!==void 0&&(!Array.isArray(e.restoreFailed)||!e.restoreFailed.every((r)=>typeof r==="string")))break;if(typeof e.sourceStarted==="boolean"&&Array.isArray(e.skipped)&&e.skipped.every((r)=>n(r)&&typeof r.name==="string"&&typeof r.reason==="string")&&(e.error===void 0||typeof e.error==="string")&&(e.captureError===void 0||typeof e.captureError==="string"))return;break}throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint")}
+@@ -1,2 +1,265 @@
+-import{execFile as h,fork as f}from"node:child_process";import{fileURLToPath as l}from"node:url";import{deserialize as u}from"node:v8";import{assertPortableState as d}from"./state-storage.js";export class TsExecutionWorker{worker;requests=new Set;stopPromise;closed;nextRun=0;active;failure;live=!1;liveReady=!1;checkpointCommitted=!1;sentToolsVersion=-1;constructor(e){this.worker=f(l(import.meta.url.endsWith(".ts")?new URL("./worker.ts",import.meta.url):new URL("./worker.js",import.meta.url)),[],{cwd:e.cwd,detached:process.platform!=="win32",serialization:"advanced",execPath:process.execPath,execArgv:[`--max-old-space-size=${e.heapMiB}`],stdio:["ignore","pipe","pipe","ipc"]});this.closed=new Promise((r)=>this.worker.once("close",()=>r()));const t=(r)=>{this.failure=r;this.active?.reject(r);this.active=void 0};this.worker.on("message",(r)=>{if(!n(r)||typeof r.runId!=="number"){t(Error("TS execution returned an invalid response"));return}const i=this.active;if(!i||r.runId!==i.id)return;const o=r.message;try{k(o);switch(o.kind){case"output":i.callbacks.output(o.items);break;case"notify":i.callbacks.notify(o.text);break;case"request":{const s=this.request(o,i.callbacks);this.requests.add(s);s.finally(()=>this.requests.delete(s));break}case"done":case"live-done":if(o.kind==="live-done")this.liveReady=!o.restoreFailed;this.active=void 0;i.resolve(o);break;case"error":this.active=void 0;i.reject(Error(o.error));break}}catch(s){t(s instanceof Error?s:Error(String(s)))}});this.worker.once("error",t);this.worker.once("exit",(r,i)=>{if(!this.stopPromise&&this.worker.pid&&process.platform!=="win32")try{process.kill(-this.worker.pid,"SIGKILL")}catch{}this.worker.stdout?.destroy();this.worker.stderr?.destroy();t(Error(`Notebook execution stopped unexpectedly (${i??r}). Reduce retained data and restore with notebook restart.`))});for(const r of[this.worker.stdout,this.worker.stderr]){r?.setEncoding("utf8");r?.on("data",(i)=>this.active?.callbacks.output([{type:"input_text",text:this.live?`[Notebook process output; originating cell unavailable]
+-${i}`:i}]))}}acknowledgeCheckpoint(){this.checkpointCommitted=!0}execute(e,t){if(this.failure)return Promise.reject(this.failure);if(this.stopPromise)return Promise.reject(Error("TS execution has stopped; restart the notebook"));if(this.active)return Promise.reject(Error("A TS cell is already executing"));this.live||=e.mode==="live";const r=this.liveReady&&e.toolsVersion===this.sentToolsVersion;if(!r)this.sentToolsVersion=e.toolsVersion;let i=e.mode==="live"&&this.liveReady&&!e.restore&&!e.captureOnly?{...e,previousCheckpointCommitted:this.checkpointCommitted,state:{...e.state,roots:{},nodes:{},bindings:{}}}:e;this.checkpointCommitted=!1;if(r&&i.tools!==void 0){const{tools:o,...s}=i;i=s}return new Promise((o,s)=>{const a=++this.nextRun;this.active={id:a,callbacks:t,resolve:o,reject:s};this.worker.send({kind:"start",runId:a,input:i},(c)=>{if(c){this.active=void 0;s(c)}})})}async stop(){this.stopPromise??=this.stopTree();await this.stopPromise}async stopTree(){if(this.worker.pid&&this.worker.exitCode===null&&this.worker.signalCode===null)if(process.platform==="win32")await new Promise((e)=>h("taskkill",["/pid",String(this.worker.pid),"/T","/F"],()=>e()));else try{process.kill(-this.worker.pid,"SIGKILL")}catch(e){if(!(e instanceof Error&&("code"in e)&&e.code==="ESRCH"))throw e}await this.closed;await Promise.allSettled(this.requests)}async request(e,t){let r;try{r={id:e.id,value:await t.request(e.operation,e.id,e.name,e.input)}}catch(i){r={id:e.id,error:i instanceof Error?i.message:String(i)}}if(!this.worker.connected)return;await new Promise((i)=>this.worker.send(r,()=>i()))}}function n(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function p(e){const t=e.stateBytes;if(t!==void 0){if(!(t instanceof Uint8Array))throw Error("Invalid TS worker state bytes");const r=u(t);d(r);e.state=r;return}d(e.state)}function k(e){if(!n(e))throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");switch(e.kind){case"error":if(typeof e.error==="string")return;break;case"notify":if(typeof e.text==="string")return;break;case"request":if((e.operation==="tool"||e.operation==="import")&&Number.isSafeInteger(e.id)&&typeof e.name==="string")return;break;case"output":if(Array.isArray(e.items)&&e.items.every((t)=>n(t)&&(t.type==="input_text"&&typeof t.text==="string"||t.type==="input_image"&&typeof t.image_url==="string"||t.type==="input_audio"&&typeof t.audio_url==="string")))return;break;case"done":p(e);return;case"live-done":if(e.unchanged!==!0)p(e);if(e.restoreFailed!==void 0&&(!Array.isArray(e.restoreFailed)||!e.restoreFailed.every((t)=>typeof t==="string")))break;if(typeof e.sourceStarted==="boolean"&&Array.isArray(e.skipped)&&e.skipped.every((t)=>n(t)&&typeof t.name==="string"&&typeof t.reason==="string")&&(e.error===void 0||typeof e.error==="string")&&(e.captureError===void 0||typeof e.captureError==="string"))return;break}throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint")}
 \ No newline at end of file
 +import { execFile, fork } from "node:child_process";
 +import { fileURLToPath } from "node:url";
++import { deserialize } from "node:v8";
 +import { assertPortableState } from "./state-storage.js";
 +import { withoutPiSessionEnv } from "../exec/session-env.js";
 +/** A process owns cwd, its heap, timers and its ordinary subprocess tree. The compiler stays in Pi. */
@@ -1904,6 +2137,8 @@ index 6ccaf76..97210dd 100644
 +    failure;
 +    live = false;
 +    liveReady = false;
++    checkpointCommitted = false;
++    sentToolsVersion = -1;
 +    constructor(options) {
 +        this.worker = fork(fileURLToPath(import.meta.url.endsWith(".ts")
 +            ? new URL("./worker.ts", import.meta.url)
@@ -1992,6 +2227,9 @@ index 6ccaf76..97210dd 100644
 +            ]));
 +        }
 +    }
++    acknowledgeCheckpoint() {
++        this.checkpointCommitted = true;
++    }
 +    execute(input, callbacks) {
 +        if (this.failure)
 +            return Promise.reject(this.failure);
@@ -2000,11 +2238,31 @@ index 6ccaf76..97210dd 100644
 +        if (this.active)
 +            return Promise.reject(new Error("A TS cell is already executing"));
 +        this.live ||= input.mode === "live";
-+        // Warm live cells already own their graph. Initial restoration, explicit
-+        // additions and failed-restore retries still carry the full saved state.
-+        const requestInput = input.mode === "live" && this.liveReady && !input.restore
-+            ? { ...input, state: { ...input.state, roots: {}, nodes: {} } }
++        const omitTools = this.liveReady && input.toolsVersion === this.sentToolsVersion;
++        if (!omitTools)
++            this.sentToolsVersion = input.toolsVersion;
++        // Warm live cells already own their graph and bindings. Initial restoration,
++        // explicit additions and failed-restore retries still carry the full saved state.
++        let requestInput = input.mode === "live" &&
++            this.liveReady &&
++            !input.restore &&
++            !input.captureOnly
++            ? {
++                ...input,
++                previousCheckpointCommitted: this.checkpointCommitted,
++                state: {
++                    ...input.state,
++                    roots: {},
++                    nodes: {},
++                    bindings: {},
++                },
++            }
 +            : input;
++        this.checkpointCommitted = false;
++        if (omitTools && requestInput.tools !== undefined) {
++            const { tools: _omitted, ...rest } = requestInput;
++            requestInput = rest;
++        }
 +        return new Promise((resolve, reject) => {
 +            const id = ++this.nextRun;
 +            this.active = { id, callbacks, resolve, reject };
@@ -2064,6 +2322,18 @@ index 6ccaf76..97210dd 100644
 +function record(value) {
 +    return typeof value === "object" && value !== null && !Array.isArray(value);
 +}
++function decodeAndAssertState(value) {
++    const bytes = value["stateBytes"];
++    if (bytes !== undefined) {
++        if (!(bytes instanceof Uint8Array))
++            throw new Error("Invalid TS worker state bytes");
++        const decoded = deserialize(bytes);
++        assertPortableState(decoded);
++        value["state"] = decoded;
++        return;
++    }
++    assertPortableState(value["state"]);
++}
 +function assertMessage(value) {
 +    if (!record(value))
 +        throw new Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");
@@ -2094,10 +2364,11 @@ index 6ccaf76..97210dd 100644
 +                return;
 +            break;
 +        case "done":
-+            assertPortableState(value["state"]);
++            decodeAndAssertState(value);
 +            return;
 +        case "live-done":
-+            assertPortableState(value["state"]);
++            if (value["unchanged"] !== true)
++                decodeAndAssertState(value);
 +            if (value["restoreFailed"] !== undefined &&
 +                (!Array.isArray(value["restoreFailed"]) ||
 +                    !value["restoreFailed"].every((name) => typeof name === "string")))
@@ -2116,12 +2387,12 @@ index 6ccaf76..97210dd 100644
 +    throw new Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
-index f739d50..2978785 100644
+index fcc0fad..2aa5728 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
-@@ -1,2 +1,144 @@
--import{renderTerminalOutput as g}from"../tools/exec/output.js";export const BACKGROUND_BASH_WIDGET_ID="codex-background-bashes";const S=4000;function f(t,e){return t.length>e?`${t.slice(0,e-1)}…`:t}function m(t){const e=Math.max(0,Math.floor((Date.now()-t)/1000));if(e<60)return`${e}s`;const o=Math.floor(e/60);if(o<60)return`${o}m`;return`${Math.floor(o/60)}h`}function p(t){if(t.terminating)return{text:"terminating",tone:"warning"};if(t.running)return{text:"running",tone:"warning"};if(t.exitCode===0)return{text:"exited 0",tone:"success"};return{text:`failed ${t.exitCode??"?"}`,tone:"error"}}function x(t,e,o){const r=t.ui.theme,i=String(e.id);if(e.id===o)return r.fg("accent",`[${i}]`);if(e.running)return r.fg("warning",i);return r.fg(e.exitCode===0?"success":"error",i)}function v(t,e){const o=t.activeSessionId;if(o!==void 0&&e.some((i)=>i.id===o))return o;const r=e[0].id;t.activeSessionId=r;return r}export function renderBackgroundBashWidget(t,e,o,r){if(t.mode!=="tui")return;const i=o.listSessions(S);if(i.length===0){e.activeSessionId=void 0;e.folded=!0;t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,void 0);return}const l=v(e,i),d=i.find((a)=>a.id===l)??i[0],u=p(d),n=t.ui.theme,c=i.map((a)=>x(t,a,d.id)).join(" "),s=[`${n.fg("accent","╭─ codex shell")} ${n.fg(u.tone,u.text)} ${n.fg("dim",`sessions ${c}`)}`];if(!e.folded){s.push(`${n.fg("muted","│ $")} ${f(d.command,120)}`);const a=g(d.outputTail).trimEnd();if(a)for(const h of a.split(`
--`).slice(-6))s.push(`${n.fg("muted","│")} ${n.fg("dim",f(h,160))}`);else s.push(`${n.fg("muted","│")} ${n.fg("dim","(no output yet)")}`);s.push(`${n.fg("muted","│")} ${n.fg("dim",`session ${d.id} · updated ${m(d.updatedAt)} ago`)}`)}s.push(`${n.fg("muted","╰─")} ${n.fg("dim",`${r.backgroundShellPrevShortcut}/${r.backgroundShellNextShortcut} select · ${r.backgroundShellToggleShortcut} fold/open · ${r.backgroundShellCloseShortcut} close`)}`);t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,s,{placement:"aboveEditor"})}export function registerBackgroundBashWidgetShortcuts(t,e,o,r,i){function l(d){if(!i())return;e.ctx=d;renderBackgroundBashWidget(d,e,o,r)}t.registerShortcut(r.backgroundShellToggleShortcut,{description:"Fold or open Codex background shell widget",handler:async(d)=>{if(!i())return;e.folded=!e.folded;l(d)}});t.registerShortcut(r.backgroundShellPrevShortcut,{description:"Previous Codex background shell",handler:async(d)=>{if(!i())return;const u=o.listSessions(),n=u.length;if(n>0){const c=Math.max(0,u.findIndex((s)=>s.id===e.activeSessionId));e.activeSessionId=u[(c+n-1)%n].id}l(d)}});t.registerShortcut(r.backgroundShellNextShortcut,{description:"Next Codex background shell",handler:async(d)=>{if(!i())return;const u=o.listSessions(),n=u.length;if(n>0){const c=Math.max(0,u.findIndex((s)=>s.id===e.activeSessionId));e.activeSessionId=u[(c+1)%n].id}l(d)}});t.registerShortcut(r.backgroundShellCloseShortcut,{description:"Close active Codex background shell",handler:async(d)=>{if(!i())return;const u=o.listSessions(),n=u.find((c)=>c.id===e.activeSessionId)??u[0];if(n)o.terminateSession(n.id);l(d)}})}
+@@ -1,2 +1,202 @@
+-import{renderTerminalOutput as x}from"../tools/exec/output.js";export const BACKGROUND_BASH_WIDGET_ID="codex-background-bashes";const k=4000,g=new WeakMap;export function resetBackgroundBashWidgetCache(t){g.delete(t)}function b(t,e){if(!t||t.length!==e.length)return!1;for(let i=0;i<t.length;i++)if(t[i]!==e[i])return!1;return!0}function p(t,e){return t.length>e?`${t.slice(0,e-1)}…`:t}function C(t){const e=Math.max(0,Math.floor((Date.now()-t)/1000));if(e<60)return`${e}s`;const i=Math.floor(e/60);if(i<60)return`${i}m`;return`${Math.floor(i/60)}h`}function T(t){if(t.terminating)return{text:"terminating",tone:"warning"};if(t.running)return{text:"running",tone:"warning"};if(t.exitCode===0)return{text:"exited 0",tone:"success"};return{text:`failed ${t.exitCode??"?"}`,tone:"error"}}function A(t,e,i){const d=t.ui.theme,r=String(e.id);if(e.id===i)return d.fg("accent",`[${r}]`);if(e.running)return d.fg("warning",r);return d.fg(e.exitCode===0?"success":"error",r)}function B(t,e){const i=t.activeSessionId;if(i!==void 0&&e.some((r)=>r.id===i))return i;const d=e[0].id;t.activeSessionId=d;return d}export function renderBackgroundBashWidget(t,e,i,d,r){if(t.mode!=="tui")return;const o=g.get(e),n=t.ui.theme,u=["accent","warning","success","error","dim","muted"].map((f)=>n.fg(f," ")).join(""),c=o?.ctx===t&&o.palette===u;if(r?.outputOnly&&e.folded&&c&&o.folded)return;const s=i.listSessions(e.folded?0:k);if(s.length===0){e.activeSessionId=void 0;e.folded=!0;if(!o||o.ctx!==t||o.lines!==void 0){g.set(e,{ctx:t,palette:u,folded:!0,lines:void 0,activeSessionId:void 0,activeUpdatedAt:void 0,activeOutputTail:void 0,sessionCount:0});t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,void 0)}return}const h=B(e,s),l=s.find((f)=>f.id===h)??s[0];if(r?.outputOnly&&c&&o.folded===e.folded&&o.lines!==void 0&&o.activeSessionId===l.id&&o.activeUpdatedAt===l.updatedAt&&o.activeOutputTail===l.outputTail&&o.sessionCount===s.length)return;const S=T(l),m=s.map((f)=>A(t,f,l.id)).join(" "),a=[`${n.fg("accent","╭─ codex shell")} ${n.fg(S.tone,S.text)} ${n.fg("dim",`sessions ${m}`)}`];if(!e.folded){a.push(`${n.fg("muted","│ $")} ${p(l.command,120)}`);const f=x(l.outputTail).trimEnd();if(f)for(const I of f.split(`
+-`).slice(-6))a.push(`${n.fg("muted","│")} ${n.fg("dim",p(I,160))}`);else a.push(`${n.fg("muted","│")} ${n.fg("dim","(no output yet)")}`);a.push(`${n.fg("muted","│")} ${n.fg("dim",`session ${l.id} · updated ${C(l.updatedAt)} ago`)}`)}a.push(`${n.fg("muted","╰─")} ${n.fg("dim",`${d.backgroundShellPrevShortcut}/${d.backgroundShellNextShortcut} select · ${d.backgroundShellToggleShortcut} fold/open · ${d.backgroundShellCloseShortcut} close`)}`);const v=o?.ctx===t&&b(o.lines,a);g.set(e,{ctx:t,palette:u,folded:e.folded,lines:a,activeSessionId:l.id,activeUpdatedAt:l.updatedAt,activeOutputTail:l.outputTail,sessionCount:s.length});if(v)return;t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,a,{placement:"aboveEditor"})}export function registerBackgroundBashWidgetShortcuts(t,e,i,d,r){function o(n){if(!r())return;e.ctx=n;renderBackgroundBashWidget(n,e,i,d)}t.registerShortcut(d.backgroundShellToggleShortcut,{description:"Fold or open Codex background shell widget",handler:async(n)=>{if(!r())return;e.folded=!e.folded;o(n)}});t.registerShortcut(d.backgroundShellPrevShortcut,{description:"Previous Codex background shell",handler:async(n)=>{if(!r())return;const u=i.listSessions(0),c=u.length;if(c>0){const s=Math.max(0,u.findIndex((h)=>h.id===e.activeSessionId));e.activeSessionId=u[(s+c-1)%c].id}o(n)}});t.registerShortcut(d.backgroundShellNextShortcut,{description:"Next Codex background shell",handler:async(n)=>{if(!r())return;const u=i.listSessions(0),c=u.length;if(c>0){const s=Math.max(0,u.findIndex((h)=>h.id===e.activeSessionId));e.activeSessionId=u[(s+1)%c].id}o(n)}});t.registerShortcut(d.backgroundShellCloseShortcut,{description:"Close active Codex background shell",handler:async(n)=>{if(!r())return;const u=i.listSessions(0),c=u.find((s)=>s.id===e.activeSessionId)??u[0];if(c)i.terminateSession(c.id);o(n)}})}
 \ No newline at end of file
 +import { renderTerminalOutput } from "../tools/exec/output.js";
 +export const BACKGROUND_BASH_WIDGET_ID = "codex-background-bashes";
@@ -2131,6 +2402,19 @@ index f739d50..2978785 100644
 +    if (process.platform !== "darwin")
 +        return shortcut;
 +    return shortcut.split("+").map((part) => part === "alt" ? "⌥" : /^[a-z]$/.test(part) ? part.toUpperCase() : part).join("+").replace(/⌥\+/g, "⌥");
++}
++const renderCaches = new WeakMap();
++export function resetBackgroundBashWidgetCache(state) {
++    renderCaches.delete(state);
++}
++function sameLines(previous, next) {
++    if (!previous || previous.length !== next.length)
++        return false;
++    for (let i = 0; i < previous.length; i++) {
++        if (previous[i] !== next[i])
++            return false;
++    }
++    return true;
 +}
 +function truncate(text, maxLength) {
 +    return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
@@ -2171,21 +2455,51 @@ index f739d50..2978785 100644
 +    state.activeSessionId = fallback;
 +    return fallback;
 +}
-+export function renderBackgroundBashWidget(ctx, state, sessions, config) {
++export function renderBackgroundBashWidget(ctx, state, sessions, config, options) {
 +    if (ctx.mode !== "tui")
 +        return;
-+    const snapshots = sessions.listSessions(OUTPUT_TAIL_CHARS);
++    const cache = renderCaches.get(state);
++    const theme = ctx.ui.theme;
++    // Pi keeps the theme proxy stable across palette changes.
++    const palette = ["accent", "warning", "success", "error", "dim", "muted"]
++        .map((tone) => theme.fg(tone, " "))
++        .join("");
++    const samePalette = cache?.ctx === ctx && cache.palette === palette;
++    if (options?.outputOnly && state.folded && samePalette && cache.folded)
++        return;
++    const snapshots = sessions.listSessions(state.folded ? 0 : OUTPUT_TAIL_CHARS);
 +    if (snapshots.length === 0) {
 +        state.activeSessionId = undefined;
 +        state.folded = true;
-+        ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, undefined);
++        if (!cache || cache.ctx !== ctx || cache.lines !== undefined) {
++            renderCaches.set(state, {
++                ctx,
++                palette,
++                folded: true,
++                lines: undefined,
++                activeSessionId: undefined,
++                activeUpdatedAt: undefined,
++                activeOutputTail: undefined,
++                sessionCount: 0,
++            });
++            ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, undefined);
++        }
 +        return;
 +    }
 +    const activeSessionId = resolveActiveSessionId(state, snapshots);
 +    const active = snapshots.find((session) => session.id === activeSessionId) ??
 +        snapshots[0];
++    if (options?.outputOnly &&
++        samePalette &&
++        cache.folded === state.folded &&
++        cache.lines !== undefined &&
++        cache.activeSessionId === active.id &&
++        cache.activeUpdatedAt === active.updatedAt &&
++        cache.activeOutputTail === active.outputTail &&
++        cache.sessionCount === snapshots.length) {
++        return;
++    }
 +    const activeStatus = statusLabel(active);
-+    const theme = ctx.ui.theme;
 +    const sessionNumbers = snapshots
 +        .map((session) => sessionLabel(ctx, session, active.id))
 +        .join(" ");
@@ -2206,7 +2520,22 @@ index f739d50..2978785 100644
 +        lines.push(`${theme.fg("muted", "│")} ${theme.fg("dim", `session ${active.id} · updated ${ageLabel(active.updatedAt)} ago`)}`);
 +    }
 +    lines.push(`${theme.fg("muted", "╰─")} ${theme.fg("dim", `${shortcutLabel(config.backgroundShellPrevShortcut)}/${shortcutLabel(config.backgroundShellNextShortcut)} select · ${shortcutLabel(config.backgroundShellToggleShortcut)} fold/open · ${shortcutLabel(config.backgroundShellCloseShortcut)} close`)}`);
-+    ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, lines, { placement: "aboveEditor" });
++    const unchanged = cache?.ctx === ctx && sameLines(cache.lines, lines);
++    renderCaches.set(state, {
++        ctx,
++        palette,
++        folded: state.folded,
++        lines,
++        activeSessionId: active.id,
++        activeUpdatedAt: active.updatedAt,
++        activeOutputTail: active.outputTail,
++        sessionCount: snapshots.length,
++    });
++    if (unchanged)
++        return;
++    ctx.ui.setWidget(BACKGROUND_BASH_WIDGET_ID, lines, {
++        placement: "aboveEditor",
++    });
 +}
 +export function registerBackgroundBashWidgetShortcuts(pi, state, sessions, config, isEnabled) {
 +    function rerender(ctx) {
@@ -2229,7 +2558,7 @@ index f739d50..2978785 100644
 +        handler: async (ctx) => {
 +            if (!isEnabled())
 +                return;
-+            const snapshots = sessions.listSessions();
++            const snapshots = sessions.listSessions(0);
 +            const count = snapshots.length;
 +            if (count > 0) {
 +                const activeIndex = Math.max(0, snapshots.findIndex((session) => session.id === state.activeSessionId));
@@ -2244,7 +2573,7 @@ index f739d50..2978785 100644
 +        handler: async (ctx) => {
 +            if (!isEnabled())
 +                return;
-+            const snapshots = sessions.listSessions();
++            const snapshots = sessions.listSessions(0);
 +            const count = snapshots.length;
 +            if (count > 0) {
 +                const activeIndex = Math.max(0, snapshots.findIndex((session) => session.id === state.activeSessionId));
@@ -2258,7 +2587,7 @@ index f739d50..2978785 100644
 +        handler: async (ctx) => {
 +            if (!isEnabled())
 +                return;
-+            const snapshots = sessions.listSessions();
++            const snapshots = sessions.listSessions(0);
 +            const snapshot = snapshots.find((session) => session.id === state.activeSessionId) ??
 +                snapshots[0];
 +            if (snapshot)

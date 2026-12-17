@@ -20,7 +20,7 @@ registerCodexProvider({
     on(name, fn) { events.on(name, fn); return () => events.off(name, fn); },
   },
   on(name, fn) { handlers.set(name, [...(handlers.get(name) ?? []), fn]); },
-  registerCommand(name, value) { if (name === "codex-provider") command = value; },
+  registerCommand(name, value) { if (name === "openai-codex") command = value; },
   registerProvider() {}, registerMessageRenderer() {}, registerEntryRenderer() {},
   getSettings: () => ({}),
   appendEntry: (name, data) => sessionManager.appendCustomEntry(name, data),
