@@ -1,5 +1,45 @@
 # Bundled integration patches
 
+## Pi 1.11.0
+
+Verified all eight used Pi 1.11.0 npm artifacts against their SHA-512 integrity
+and tagged dependency manifests at `968e93846beaa5c881d32ed95dd8b7be072e323f`.
+Reviewed the [official release](https://github.com/earendil-works/pi/releases/tag/v1.11.0)
+and each package changelog. Update the three direct development pins and their
+Pi dependency graph. Pi requires minimatch 11.0.13; retain the existing compatible
+glob helper lock rather than refreshing unrelated packages. All eight used
+Howaboua releases are unchanged, including transitive Wire. Their exact nested
+schema requirements stay intact. The production peer minimum remains 1.10.0:
+no production code now requires a newly added API.
+
+Pi owns retirement of replaced ModelRuntime instances and completion of their
+pending credential writes. This package neither creates those session runtimes
+nor uses the removed normalizeUnicodeSpaces helper option. Typed model catalogs
+separate chat, classifier and image APIs and reject mismatches. Provider-owned
+API implementations retain precedence; explicit Astra/Sol catalog overrides,
+Provider scopes and custom routes continue through existing integration tests.
+Radius recommendations apply only after explicit scope/session/saved choices;
+this update does not sign in, configure a gateway or enable billing/services.
+New direct-call error guidance does not admit a tool missing from the active
+loadout. Literal leading @ and Unicode-space paths now survive Pi file tools.
+
+All four Howaboua patches apply unchanged under a clean strict npm ci. Existing
+coverage exercises the actual bundled Pi loader, Fast launch/session/resume/fork,
+Notes whitelist, native patch snapshots/matching, exec session environment,
+voice controls, restrictive audio migration in all five modes and runtime tool
+revocation/isolation. Focused synthetic tests cover exact file paths, missing-tool
+guidance versus denial, chat/classifier/image separation and invalid APIs,
+credential-free model configuration, idempotent disposal, recommendation bounds
+and explicit model scope. No user settings or independent safeguards change.
+
+Validation: 218 tests pass with zero failures/skips; typecheck, npm ls --all,
+VM and TS runtime smokes pass.
+Unrun: real OAuth refresh/credential persistence, authenticated provider/catalog
+and Radius billing flows, real MCP/CDP, microphone/LAN, Windows/macOS/Bun and
+normal-stack Regent/Rex handoff. Runtime disposal checks here do not simulate an
+in-flight OAuth token rotation; that lifecycle remains covered by upstream tests.
+All local data and profiles are synthetic.
+
 ## Howaboua 5.5.0 and companions (2026-12-17)
 
 Verified published SHA-512 artifacts and version/dependency/peer manifests against

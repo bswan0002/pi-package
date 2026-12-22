@@ -20,15 +20,21 @@ Personal [pi](https://pi.dev) package for my macOS workflow. Some extensions may
 
 This package loads pinned `@howaboua/pi-codex-conversion`, `@howaboua/pi-codex-web-run`, `@howaboua/pi-codex-imagegen`, `@howaboua/pi-browser`, `@howaboua/pi-notes-compaction`, `@howaboua/pi-codex-provider` and `@howaboua/pi-live-voice` dependencies through local extension loaders. **Remove separately installed copies of all seven from Pi's enabled packages/extensions** before restarting; loading both copies creates competing providers/tools. Also disable the legacy `browser.toml` custom tool if enabled. Global copies in an already-running Pi process are not changed by `npm ci` here.
 
-This package requires **Pi 1.10.0 or newer**. The pinned Pi 1.10.0 catalog supplies
+This package requires **Pi 1.10.0 or newer**. The pinned Pi 1.11.0 catalog supplies
 GPT-6.3 Astra for the OpenAI Codex model picker. See the
 [Codex provider integration](./patches/README.md#pi-1100-and-gpt-63-astra).
 Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `compactionCosts` and `reasoningDrops` under `/settings`. An existing
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
-The eight Pi baseline packages resolve to 1.10.0. Notes retains its exact schema
+The eight Pi development/compatibility packages resolve to 1.11.0. Notes retains its exact schema
 1.6.0 dependency; the other bundled Howaboua packages use schema 1.10.0.
+
+Pi 1.11.0 adds typed image/classifier model catalogs, runtime disposal, and safer
+literal file-path handling. Explicit model choices and tool admission remain
+authoritative; no Radius sign-in or service is enabled. The production peer
+minimum stays 1.10.0 because this update adds no new runtime API requirement.
+See the [compatibility assessment](./patches/README.md#pi-1110).
 
 Conversion 5.5.0 adds optional Psychoscript Code and Notebook modes; VM Code
 remains the default. Settings commands are now `/pcc` and `/openai-codex`.
