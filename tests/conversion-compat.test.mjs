@@ -73,8 +73,8 @@ test("toolkit status owns the mode without provider controls", () => {
   let status;
   renderCodexStatus({ hasUI: true, model: codexModel, ui: {
     setStatus: (_key, value) => { status = value; }, theme: { fg: (_role, value) => value },
-  } }, { config: structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG) }, { kind: "ts" });
-  assert.match(status, /TS Notebook/);
+  } }, { config: structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG) }, { kind: "psychoscript" });
+  assert.match(status, /Psychoscript/);
   assert.doesNotMatch(status, /fast|Daybreak|% left/);
 });
 
@@ -88,7 +88,7 @@ test("Provider publishes effective Fast state across model/config changes", asyn
   const config = structuredClone(DEFAULT_PROVIDER_CONFIG);
   config.openai.fast = { astra: false, sol: false, terra: true, luna: true, other: false };
   config.scope.mode = "automatic";
-  const state = { config, executionMode: "ts" };
+  const state = { config, executionMode: "psychoscript" };
   const ctx = { model: codexModel, hasUI: false };
   const status = createCodexProviderStatus(state, pi);
   try {
@@ -259,7 +259,7 @@ test("real Code/Notebook runtime imports callable tools without bypassing explic
   const exec = tools.find(tool => tool.name === "exec");
   const callable = tools.filter(tool => ["ordinary_extension", "explicit_fixture"].includes(tool.name));
   const nameOf = tool => tool.topLevelName ?? tool.name;
-  for (const mode of ["code", "ts", "vm"]) {
+  for (const mode of ["psychoscript", "vm"]) {
     state.executionMode = mode;
     for (const model of [
       { provider: "anthropic", api: "anthropic-messages", id: "claude" },
@@ -295,7 +295,7 @@ test("inactive conversion preserves later external tool selections", () => {
   pi.getAllTools = () => [...ALL_CODEX_ADAPTER_TOOL_NAMES, "read", "edit", "write", "bash", "external"].map(name => ({ name }));
   const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
   config.scope.mode = "automatic";
-  const state = { config, executionMode: "ts" };
+  const state = { config, executionMode: "psychoscript" };
   syncAdapter(pi, { model: codexModel, hasUI: false }, state);
   const inactive = { model: { provider: "anthropic", api: "anthropic-messages", id: "claude" }, hasUI: false };
   syncAdapter(pi, inactive, state);
@@ -330,7 +330,7 @@ test("disabled Pi file and shell tools stay disabled across model switches and r
   let state = { config };
   const codex = { model: codexModel, hasUI: false, sessionManager: {getBranch: () => []} };
   const other = { model: { provider: "anthropic", api: "anthropic-messages", id: "claude" }, hasUI: false };
-  for (const mode of ["code", "ts", "vm"]) {
+  for (const mode of ["psychoscript", "vm"]) {
     state.executionMode = mode;
     syncAdapter(pi, codex, state);
     assert.ok(active.includes("read"), "persist admitted native tools; hide declarations at request time");
@@ -358,10 +358,10 @@ test("recorded nested selections survive reload and model Off without re-admitti
   const ctx = { model: codexModel, hasUI: false, sessionManager: { getBranch: () => [
     { type: "custom", customType: "pi-codex-conversion-native-nested-selection" },
   ] } };
-  for (const executionMode of ["vm", "code", "ts"]) {
+  for (const executionMode of ["vm", "psychoscript"]) {
     const state = { config, executionMode };
     syncAdapter(pi, ctx, state);
-    for (const name of ["exec_command", "write_stdin", "apply_patch", "view_image", "change_reasoning"]) {
+    for (const name of ["exec_command", "write_stdin", "apply_patch", "view_media", "change_reasoning"]) {
       assert.ok(!active.includes(name), name + " remains excluded");
     }
     config.scope.modelOverrides = { [codexModel.provider]: { [codexModel.id]: false } };

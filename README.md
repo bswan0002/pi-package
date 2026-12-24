@@ -20,7 +20,7 @@ Personal [pi](https://pi.dev) package for my macOS workflow. Some extensions may
 
 This package loads pinned `@howaboua/pi-codex-conversion`, `@howaboua/pi-codex-web-run`, `@howaboua/pi-codex-imagegen`, `@howaboua/pi-browser`, `@howaboua/pi-notes-compaction`, `@howaboua/pi-codex-provider` and `@howaboua/pi-live-voice` dependencies through local extension loaders. **Remove separately installed copies of all seven from Pi's enabled packages/extensions** before restarting; loading both copies creates competing providers/tools. Also disable the legacy `browser.toml` custom tool if enabled. Global copies in an already-running Pi process are not changed by `npm ci` here.
 
-This package requires **Pi 1.10.0 or newer**. The pinned Pi 1.11.0 catalog supplies
+This package requires **Pi 1.11.0 or newer**. The pinned Pi 1.11.0 catalog supplies
 GPT-6.3 Astra for the OpenAI Codex model picker. See the
 [Codex provider integration](./patches/README.md#pi-1100-and-gpt-63-astra).
 Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
@@ -28,28 +28,52 @@ Pi 1.6.1 splits transcript notices into `notices.cacheMisses`, `cacheWarming`,
 `showCacheMissNotices` value seeds all four; explicit per-notice values win.
 This changes notice display, not cache-warming behavior or tool permissions.
 The eight Pi development/compatibility packages resolve to 1.11.0. Notes retains its exact schema
-1.6.0 dependency; the other bundled Howaboua packages use schema 1.10.0.
+1.6.0 dependency; the other bundled Howaboua packages use schema 1.11.0.
 
 Pi 1.11.0 adds typed image/classifier model catalogs, runtime disposal, and safer
 literal file-path handling. Explicit model choices and tool admission remain
-authoritative; no Radius sign-in or service is enabled. The production peer
-minimum stays 1.10.0 because this update adds no new runtime API requirement.
-See the [compatibility assessment](./patches/README.md#pi-1110).
+authoritative; no Radius sign-in or service is enabled. See the [Pi compatibility assessment](./patches/README.md#pi-1110).
 
-Conversion 5.5.0 adds optional Psychoscript Code and Notebook modes; VM Code
-remains the default. Settings commands are now `/pcc` and `/openai-codex`.
-`/fast` follows the new Provider command. Browser 0.0.20, imagegen 0.0.21 and
-Web Run 0.0.15 now ship compiled JavaScript; Provider 0.1.4, Wire 0.2.0 and Live
-Voice 0.1.4 include runtime improvements. Prewarming and native audio remain
-Off by default. See the [release assessment](./patches/README.md#howaboua-550-and-companions-2026-12-17).
+### Conversion 6.1 migration
+
+Use Node 24+ with optional dependencies for Psychoscript. It accepts TypeScript
+syntax without type checking, Node APIs or npm imports. Node 22/23 or a missing
+interpreter selects VM Code without PCC Notebook. All five previous mode choices
+are retired. Old notebooks and profiles stay on disk. Run `/notebook convert`
+to get a migration prompt, or `/notebook` to edit the project scripts.
+
+**PCC Notebook is on by default.** In trusted projects, cells load declarations
+from `.pi/notebook.ts`. `store()` writes plain text to `.pi/notebook.json` and
+`load()` reads it across sessions, even when nested write tools are denied.
+Keep secrets out of both files. Review them before working in a new checkout.
+Pi may trust a folder without prompting. Disable PCC Notebook in `/pcc` to
+avoid both files. Untrusted projects keep cell storage local to the conversation.
+
+Update prompts and permission rules for `view_media`, which replaces `view_image`
+and `read_audio` and supports video. Some formats require ffmpeg. Check saved
+tool selections after migration. Custom Rust overrides now apply only to
+`exec_bridge`. The compact prompt is standard. Auto reasoning and hourly
+reminders default on. Existing custom prompts and explicit supported choices win.
+
+**Provider 0.1.6 automatically redeems expiring reset credits** while Pi is open,
+15 minutes before expiry even if quota remains. Set Auto-redeem resets to Off in
+`/openai-codex openai` to disable it. System scheduling requires an explicit choice.
+Prewarming defaults on. V2 defaults to retaining 16k user tokens. Optional
+`/persistent` stays on your selected model and can use substantial quota over 24 hours.
+
+Codex Live and GPT Live send requests directly to Pi. Use Stop to end calls.
+GPT Live starts with Gleam and Meridian separately from Realtime. Live handoff
+audio, smart dictation and custom vocabulary start off. Review customized
+Realtime prompts against schema 6, including Grok's shared instructions.
+
+Browser open/find results put numbered elements in `content` and omit `elements`.
+Imagegen and Web Run require final HTTPS endpoints without credentials, query
+or fragment. See the [patch audit](./patches/README.md#howaboua-610).
 
 Pi 1.9.0 adds `api()` tool discovery and defaults the codemode inline tool budget
 to zero. Conversion 5.3.0 and its updated companions use `discovery: "empty"`;
 Notes/history integration is patched to that contract. Browser remains deferred
 until needed. Existing tool selection and model gates remain authoritative.
-When `view_media` temporarily replaces `view_image`, the local patch restores
-only a previously admitted `view_image`, never a saved exclusion.
-
 Pi 1.7.0 removes install telemetry and its setting. Compatible terminals can
 resume sessions with the original profile, tool restrictions and instructions;
 resume is suppressed when relative resource flags would resolve in another directory.
@@ -61,8 +85,6 @@ chat-completions image models must use `openrouter-chat-images` (`openrouter-ima
 now selects the separate `/images` endpoint). This update does not rewrite user files.
 Pi now defaults to idle cache warming, which can make paid refreshes for up to
 30 minutes after a run. Existing explicit cache-warming settings remain effective.
-
-**Upgrading an existing Code/Notebook session:** install the updated package first, then run `/reload` in that still-running Pi session and complete one turn before restarting Pi. The reload must load conversion 4.0.5 or newer; reloading the old version before installation does not perform this migration. Code mode now always uses the pinned official runtime; `tools.customRustBinariesDir` no longer overrides Code mode (other helper overrides are unchanged).
 
 **Notes migration in 4.0.5:** built-in Notes/history and legacy Remote mode were removed upstream. The bundled Notes extension preserves explicit legacy Notes continuity via `/notes`, importing global and trusted-project preferences on first use. Existing Notes settings win; old conversion configuration is not rewritten. Fresh installs use Pi compaction and leave Notes inactive (an empty model whitelist). Enable Notes explicitly in `/notes` if desired. Remove any separately enabled Notes extension to avoid duplicates.
 
@@ -76,15 +98,7 @@ Pi now defaults to idle cache warming, which can make paid refreshes for up to
 
 **Notes 0.0.18 / imagegen 0.0.15 / Web Run 0.0.11:** Notes adds opt-in task-completion rollover: `new_context({resume: false})` lets the reply finish, then opens fresh context without starting another turn. It stays Off by default and still requires a completed note save. Awaited same-cell saves can now precede rollover in Code and Notebook. Existing explicit model whitelists are preserved; upstream fallback whitelists use GPT-6.2 Astra/Sol and GPT-6 Luna, while this package still starts Notes inactive with an empty whitelist. Imagegen leaves image rendering to Pi to avoid duplicate images. Web Run uses Pi-native schemas. All three require conversion 5.0.1, already bundled.
 
-**Conversion 5.1.0:** legacy `js` settings now select **VM Code**, retaining JavaScript bindings across cells for the conversation. Only one exec runs at a time. Explicit reset, session changes, termination and runtime failure drop VM bindings; the heap is not saved to disk. Use Code for fresh cells. VM Code runs under Node on Linux, macOS and Windows; Linux/Bun requires a systemd user session and cgroup v2. This package does not bypass those requirements.
-
-The removed Deno Notebook (`notebook`) mode now selects **TS Notebook** (`ts`), also this package's fresh-install default. Old Deno state and profiles are neither imported nor deleted; see the [upstream recovery guide](https://github.com/IgorWarzocha/howaboua-pi-stuff/blob/c4f48525475f278d41dc311f2707926216bfa35b/docs/deno-to-ts-notebook.md). TS Notebook requires Node and may install its pinned compiler/runtime on first use. Its Node APIs are upstream TS behavior; VM Code's restricted tool bridge remains separate.
-
-Voice-only mode now follows Provider scope. Extra-tools-only scope becomes Codex plus explicitly configured providers; it does not enable all providers. Standalone `apply_patch`/`view_image` switches are removed; these tools remain adapter tools subject to Pi's tool allowlist. Tool details now selects Minimal, Compact or Preview, heavy prompt overwrite becomes Off/On, and Codex uses the fixed `codex_cli_rs` originator. Global and trusted-project settings migrate once while preserving unrelated fields. Explicit provider scopes, Notes whitelists and existing plain-command-output choices remain effective.
-
-**Conversion 5.1.1–5.1.2:** VM and TS Notebook no longer provide `yield_control`. VM reports retained bindings; `// @exec: {"reset":true}` clears bindings while retaining `store()` values, while session changes and termination clear both. Disabled native file/shell tools remain disabled across reloads and model changes. Shell jobs resume on completion reports; use blocks or distinct binding names to avoid redeclaration errors.
-
-Browser 0.0.16, imagegen 0.0.18 and Web Run 0.0.14 require conversion >=5.1.1 and Pi >=1.6.1. They shorten tool failures and redact provider/auth details; compact guidance remains unconditional. Notes remains 0.0.19; its optional legacy prompt-mode import safely falls back to ordinary guidance.
+Voice-only mode now follows Provider scope. Extra-tools-only scope becomes Codex plus explicitly configured providers; it does not enable all providers. Tool details now selects Minimal, Compact or Preview, heavy prompt overwrite becomes Off/On, and Codex uses the fixed `codex_cli_rs` originator. Global and trusted-project settings migrate once while preserving unrelated fields. Explicit provider scopes, Notes whitelists and existing plain-command-output choices remain effective.
 
 Notes 0.0.17 requires conversion 5 and adds Linux post-exit cleanup of retired session records for sessions with pruning enabled. It does not enable pruning for new sessions: they still start Off. Existing pruning-enabled sessions gain automatic physical cleanup after quitting Pi; review that retention choice before enabling pruning. No user session data is pruned during this package update.
 
@@ -94,12 +108,8 @@ Notes history now reads local Pi session files; upstream provides read-only remo
 
 The removed Deno Notebook's journal expiry and checkpoint-cleanup controls no longer run. Existing saved files remain available for manual recovery or cleanup; this update does not delete them.
 
-`npm ci` applies the tracked patch in `patches/` via `patch-package`. Install scripts must be enabled. Patch failures fail installation rather than silently dropping the integration. See [patch maintenance](./patches/README.md).
+`npm ci` applies the tracked patches in `patches/` via `patch-package`. Install scripts must be enabled. Patch failures fail installation rather than silently dropping the integration. See [patch maintenance](./patches/README.md).
 
-Conversion now follows upstream built-in defaults: **VM Code** and **Pi compaction**
-(`executionMode: "vm"`, `compaction.method: "pi"`). The former local TS Notebook
-and Compact V2 defaults are removed. Explicit saved TS/Code and compaction choices
-remain authoritative; removed Structured (`normal`) settings migrate to VM Code.
 Global and trusted-project settings retain their precedence; untrusted project
 settings are ignored. No user configuration is rewritten by package installation.
 
@@ -107,8 +117,7 @@ settings are ignored. No user configuration is rewritten by package installation
 and a Selected-model scope keyed by provider and model. Legacy opted-in Responses
 providers seed compatible models on activation, except in Selected mode; explicit
 rules win. Nested tools dispatch through Pi's selection, validation and guard
-pipeline. Recorded nested selections survive reload; older sessions without such
-records regain upstream defaults, still subject to Pi's allowlists and guards.
+pipeline. Recorded nested selections survive reload.
 Background shell completions resume active or idle agents; partial patch failures
 identify changed paths and unfinished edits. Linux browser `start` selects the
 graphical desktop's default browser; `CDP_BROWSER` remains an explicit override.
@@ -129,7 +138,7 @@ Browser 0.0.18 and imagegen 0.0.19 use empty-call discovery (`tools.browser({})`
 `tools.imagegen({})`); the old Browser `"help"` command is rejected. Imagegen's nested
 binding is now `tools.imagegen`. MCP tools group under server functions such as
 `tools.mcp__github({tool: "name", args: {...}})`; discover them again in continued
-sessions. Wire 0.0.1 is the shared transitive protocol dependency; old Conversion
+sessions. Wire 0.2.1 is the shared transitive protocol dependency; old Conversion
 compaction imports remain compatible with Provider and Notes.
 
 - Codex Provider owns the Codex provider and connection lifecycle. The `/fast` extension only dispatches commands; it never installs a transport or injects request options.

@@ -6,24 +6,20 @@ import { ALL_CODEX_ADAPTER_TOOL_NAMES } from "@howaboua/pi-codex-conversion/dist
 import { DEFAULT_CODEX_CONVERSION_CONFIG } from "@howaboua/pi-codex-conversion/dist/adapter/activation/config.js";
 
 for (const admitted of [true, false]) {
-  test(`view_media temporarily replaces view_image without widening admission (${admitted})`, () => {
+  test(`view_media respects current selection and revocation (${admitted})`, () => {
     const bus = new EventEmitter();
-    let active = ['exec', 'wait', 'read', ...(admitted ? ['view_image'] : [])];
+    let active = ['exec', 'wait', 'read', ...(admitted ? ['view_media'] : [])];
     const pi = {events: {emit: (...args) => bus.emit(...args), on(name, fn) {bus.on(name, fn); return () => bus.off(name, fn);}},
-      getAllTools: () => [...ALL_CODEX_ADAPTER_TOOL_NAMES, 'read', 'view_media'].map(name => ({name})),
+      getAllTools: () => [...ALL_CODEX_ADAPTER_TOOL_NAMES, 'read'].map(name => ({name})),
       getActiveTools: () => active, setActiveTools: names => {active = names;}};
-    const state = {config: structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG)};
+    const state = {executionMode:'psychoscript',config: structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG)};
     const ctx = {hasUI: false, model: {provider: 'fixture', api: 'openai-responses', id: 'fixture'},
-      sessionManager: {getBranch: () => [{type: 'custom', customType: 'pi-codex-conversion-native-nested-selection'}]}};
+      sessionManager: {getBranch: () => [{type: 'custom', customType: 'pi-codex-conversion-native-nested-selection', data:{viewMedia:true}}]}};
     syncAdapter(pi, ctx, state);
-    assert.equal(active.includes('view_image'), admitted);
-    active.push('view_media');
-    syncAdapter(pi, ctx, state);
-    assert.equal(active.includes('view_image'), false);
-    syncAdapter(pi, ctx, state);
+    assert.equal(active.includes('view_media'), admitted);
     active = active.filter(name => name !== 'view_media');
     syncAdapter(pi, ctx, state);
-    assert.equal(active.includes('view_image'), admitted, 'restore only a previously admitted tool');
+    assert.equal(active.includes('view_media'), false);
   });
 }
 

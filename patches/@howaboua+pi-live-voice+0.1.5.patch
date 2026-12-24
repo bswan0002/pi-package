@@ -688,11 +688,11 @@ index 80e9d86..c52d5c1 100644
 +    }
 +}
 diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js
-index 6ede0a0..49cc702 100644
+index b4c9f70..811e81c 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js
 +++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/handoff.js
-@@ -1 +1,145 @@
--import{VOICE_STATUS_KEY as c}from"./support.js";export class ControllerHandoff{handoffReservation;forwardedAudio;departingSession;removeForwardedEvents;runtime;ownership;callbacks;constructor(i,a,t){this.runtime=i;this.ownership=a;this.callbacks=t}get reservation(){return this.handoffReservation}get forwarded(){return this.forwardedAudio}get departing(){return this.departingSession}cancelReservation(){this.handoffReservation?.abort();this.handoffReservation=void 0}detachForwarded(){this.removeForwardedEvents?.();this.removeForwardedEvents=void 0;this.forwardedAudio=void 0}reserveHandoffArrival(){this.ownership.assertAvailable();if(this.callbacks.active()&&this.callbacks.status()!=="transferred"||this.handoffReservation)throw Error("The target already has an active or preparing voice call");const i=new AbortController;this.handoffReservation=i;return{signal:i.signal,release:()=>{if(this.handoffReservation===i)this.handoffReservation=void 0}}}captureHandoffAudio(){const i=this.runtime.state,a=this.runtime.config;if(i.type!=="conversation"||!a)throw Error("Start realtime voice before transferring its microphone");const{session:t}=i,s=this.runtime.realtimePeerPlan,d=this.callbacks.inputMuted();let o=!1,n;const f=(e)=>{n=e;if(this.forwardedAudio!==e){this.removeForwardedEvents?.();this.forwardedAudio=e;this.removeForwardedEvents=e.onSessionEvent((r,h)=>{if(this.runtime.state.type!=="idle"&&this.runtime.state.type!=="failed")return;if(r==="voice_mute"&&typeof h==="boolean"){this.callbacks.notifyMute(h);this.callbacks.renderCurrentStatus()}})}if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")this.callbacks.renderStatus("connected to another session")};return{inputMuted:d,alternateVoice:this.runtime.alternateVoice??!1,sourceActive:()=>this.callbacks.currentSession()===t&&this.runtime.state.type==="conversation",release:async(e,r)=>{if(this.callbacks.currentSession()!==t)throw Error("Source voice changed before transfer");n?.setInputMuted(this.callbacks.inputMuted());this.departingSession=t;t.setInputMuted(!0);await t.waitForPlaybackEnd(e);e.throwIfAborted();await r?.();e.throwIfAborted();if(this.callbacks.currentSession()!==t)throw Error("Source voice changed before transfer");o=!0;await this.callbacks.stop({announce:!0,transferring:!0})},createPeer:async()=>{if(!o)throw Error("Source voice has not released its audio");return s?.createPeer()??new(await import("../conversation/native-peer.js")).NativeRealtimePeer},start:(e)=>e.start(a),bindControls:f,transferred:(e,r)=>{f(r);s?.onTransferred?.(e,r)},finished:(e,r)=>{if(this.departingSession===t){this.departingSession=void 0;if(!o&&this.callbacks.currentSession()===t)this.callbacks.setInputMuted(n?.inputMuted??d)}if(this.forwardedAudio===n&&n){this.removeForwardedEvents?.();this.removeForwardedEvents=void 0;this.forwardedAudio=void 0;if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")this.runtime.context?.ui.setStatus(c,void 0)}if(!o)return;if(e)s?.onTransferEnded?.(e,r);else s?.onInactive?.(t,r,!1);s?.onStopped?.()}}}}
+@@ -1 +1,146 @@
+-import{VOICE_STATUS_KEY as c}from"./support.js";export class ControllerHandoff{handoffReservation;forwardedAudio;departingSession;removeForwardedEvents;runtime;ownership;callbacks;constructor(i,a,t){this.runtime=i;this.ownership=a;this.callbacks=t}get reservation(){return this.handoffReservation}get forwarded(){return this.forwardedAudio}get departing(){return this.departingSession}cancelReservation(){this.handoffReservation?.abort();this.handoffReservation=void 0}detachForwarded(){this.removeForwardedEvents?.();this.removeForwardedEvents=void 0;this.forwardedAudio=void 0}reserveHandoffArrival(){this.ownership.assertAvailable();if(this.callbacks.active()&&this.callbacks.status()!=="transferred"||this.handoffReservation)throw Error("The target already has an active or preparing voice call");const i=new AbortController;this.handoffReservation=i;return{signal:i.signal,release:()=>{if(this.handoffReservation===i)this.handoffReservation=void 0}}}captureHandoffAudio(){const i=this.runtime.state,a=this.runtime.config;if(i.type!=="conversation"||!a)throw Error("Start realtime voice before transferring its microphone");const{session:t}=i,s=this.runtime.realtimePeerPlan,d=this.callbacks.inputMuted();let o=!1,n;const f=(e)=>{n=e;if(this.forwardedAudio!==e){this.removeForwardedEvents?.();this.forwardedAudio=e;this.removeForwardedEvents=e.onSessionEvent((r,h)=>{if(this.runtime.state.type!=="idle"&&this.runtime.state.type!=="failed")return;if(r==="voice_mute"&&typeof h==="boolean"){this.callbacks.notifyMute(h);this.callbacks.renderCurrentStatus()}})}if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")this.callbacks.renderStatus("connected to another session")};return{inputMuted:d,alternateVoice:this.runtime.alternateVoice??!1,sourceActive:()=>this.callbacks.currentSession()===t&&this.runtime.state.type==="conversation",release:async(e,r)=>{if(this.callbacks.currentSession()!==t)throw Error("Source voice changed before transfer");n?.setInputMuted(this.callbacks.inputMuted());this.departingSession=t;t.setInputMuted(!0);await t.waitForPlaybackEnd(e);e.throwIfAborted();await r?.();e.throwIfAborted();if(this.callbacks.currentSession()!==t)throw Error("Source voice changed before transfer");o=!0;await this.callbacks.stop({announce:!0,transferring:!0})},createPeer:async()=>{if(!o)throw Error("Source voice has not released its audio");return s?.createPeer()??new(await import("../conversation/native-peer.js")).NativeRealtimePeer},start:(e)=>e.start({...a,liveDelegation:!1}),bindControls:f,transferred:(e,r)=>{f(r);s?.onTransferred?.(e,r)},finished:(e,r)=>{if(this.departingSession===t){this.departingSession=void 0;if(!o&&this.callbacks.currentSession()===t)this.callbacks.setInputMuted(n?.inputMuted??d)}if(this.forwardedAudio===n&&n){this.removeForwardedEvents?.();this.removeForwardedEvents=void 0;this.forwardedAudio=void 0;if(this.runtime.state.type==="idle"||this.runtime.state.type==="failed")this.runtime.context?.ui.setStatus(c,void 0)}if(!o)return;if(e)s?.onTransferEnded?.(e,r);else s?.onInactive?.(t,r,!1);s?.onStopped?.()}}}}
 \ No newline at end of file
 +import { VOICE_STATUS_KEY } from "./support.js";
 +/** Owns arrival reservations and transferred audio subscriptions, not the live call. */
@@ -805,7 +805,8 @@ index 6ede0a0..49cc702 100644
 +                return (plan?.createPeer() ??
 +                    new (await import("../conversation/native-peer.js")).NativeRealtimePeer());
 +            },
-+            start: (peer) => peer.start(config),
++            // Audio attachment consent is local; never forward a mic snapshot over the handoff link.
++            start: (peer) => peer.start({ ...config, liveDelegation: false }),
 +            bindControls,
 +            transferred: (peer, controls) => {
 +                bindControls(controls);
@@ -1026,7 +1027,7 @@ index 0b543e2..65446a2 100644
 +    }
 +}
 diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts
-index 5589256..d55d2a7 100644
+index adbabd1..f19fd79 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts
 +++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.d.ts
 @@ -18,6 +18,8 @@ export interface RealtimePeerPlan {
@@ -1038,307 +1039,6 @@ index 5589256..d55d2a7 100644
      state: VoiceState;
      alternateVoice?: boolean;
      context?: ExtensionContext | undefined;
-diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js
-index 0e8498e..5fa1e6b 100644
---- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js
-+++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/start.js
-@@ -1 +1,294 @@
--import{resolveRealtimeVoiceAuth as v}from"../realtime-auth.js";import{resolveCodexVoiceAuth as h}from"../auth.js";import{CANCELLED as P,interruptible as A}from"../cancellation.js";import{priorVoiceCallHistory as E}from"../call-context.js";import{buildRealtimeInitialItems as V}from"../context.js";import{startControllerConversation as w,startControllerDictation as I}from"./sessions.js";import{currentVoiceSession as u,VOICE_STATUS_KEY as T}from"./support.js";export async function prepareControllerRealtimeContext(e){let t;return{initialItems:await V({pi:e.pi,ctx:e.ctx,config:e.config,sourceLeafId:e.sourceLeafId,forceSummary:e.forceSummary,priorVoiceHistory:e.priorVoiceHistory,onSummarySelected:(c)=>{t=c},...e.signal?{signal:e.signal}:{},...e.onSummaryStatus?{onSummaryStatus:e.onSummaryStatus}:{}}),...t?{summary:t}:{}}}export async function startControllerMode(e){const{runtime:t,signal:i}=e;if(i?.aborted)return;const c=e.mode==="realtime"?e.prepareRealtimePrompt(e.ctx):void 0;if(e.mode==="realtime"&&c===void 0)return;if(!e.resume)if(t.state.type==="dictation")await e.finishCurrentDictation();else await e.stopCurrent();else if(t.state.type!=="reconnecting")return;if(i?.aborted)return;const a=new AbortController;t.startAbortController=a;const n=i?AbortSignal.any([i,a.signal]):a.signal,l=++t.startGeneration;t.context=e.ctx;t.config=e.config;t.alternateVoice=e.resume?t.alternateVoice??!1:e.alternateVoice??!1;t.realtimePeerPlan=e.mode==="realtime"?e.realtimePeerPlan:void 0;if(!e.resume||!e.preparedRealtimeContext)e.messages.setContext(e.ctx);const m=e.mode==="realtime"?e.preparedRealtimeContext?.refreshCursor??{sessionId:e.ctx.sessionManager.getSessionId(),through:e.ctx.sessionManager.getLeafId()}:void 0,r=e.resume&&!e.preparedRealtimeContext&&t.voiceCallContext?.sessionId===m?.sessionId?t.voiceCallContext:void 0,o=r??m;t.voiceCallContext=o;t.state=e.mode==="realtime"?{type:"connecting",mode:"realtime",phase:"authorizing"}:{type:"connecting",mode:"dictation",phase:"authorizing"};const C=(s)=>{if(l!==t.startGeneration||t.startAbortController!==a||t.state.type!=="connecting")return;e.onStatus(s);e.realtimePeerPlan?.onStatus?.(s)};C("connecting…");try{const s=r?E(r,e.ctx.sessionManager.getSessionId(),e.ctx.sessionManager.getBranch()):void 0,x=await A(Promise.all([e.mode==="realtime"?v(e.ctx,e.config,e.pi):h(e.ctx),e.mode==="realtime"?e.preparedRealtimeContext?Promise.resolve(e.preparedRealtimeContext):prepareControllerRealtimeContext({pi:e.pi,ctx:e.ctx,config:e.config,priorVoiceHistory:s,onSummaryStatus:(S)=>{C(S?"summarizing…":"connecting…")},signal:n}):Promise.resolve(void 0)]),n);if(x===P){g(t,l);return}const[y,d]=x;if(l!==t.startGeneration||t.state.type!=="connecting")return;if((e.preparedRealtimeContext?.refreshCursor||r)&&t.voiceCallContext!==o)throw Error("Conversation changed while reconnecting voice");if(e.mode==="dictation")await M(e,y);else await b(e,y,c,d?.initialItems,n);if(n.aborted){await u(t.state)?.close();g(t,l);return}const f=R(t);if(e.mode==="realtime"){if(f.type!=="conversation")return;if(m&&t.voiceCallContext===o&&d?.summary){t.voiceCallContext={...m,summary:d.summary};e.messages.contextSummary(d.summary)}if(t.announcedMode!==e.mode){t.announcedMode=e.mode;e.messages.modeStarted(e.mode)}return f.session}if(f.type!=="dictation")return;t.announcedMode=e.mode;e.messages.modeStarted(e.mode);return}catch(s){if(n.aborted){await u(t.state)?.close();g(t,l);return}if(l!==t.startGeneration)return;e.onError(s instanceof Error?s:Error(String(s)));return}}async function b(e,t,i,c,a){const{runtime:n}=e,l=n.state;if(l.type!=="connecting"||l.mode!=="realtime"||l.phase!=="authorizing")return;const m=e.realtimePeerPlan?.createPeer();await w({pi:e.pi,ctx:e.ctx,auth:t,config:n.alternateVoice?{...e.config,voice:{...e.config.voice,v3Voice:e.config.voice.v3AlternateVoice,realtimeVoice:e.config.voice.realtimeAlternateVoice}}:e.config,instructions:i,initialItems:c,inputMuted:e.inputMuted,greeting:e.resume?void 0:e.alternateVoice!==void 0?"handoff":c?.length?"contextual":"fresh",peer:m,signal:a,lifecycle:{stillAuthorizing:()=>n.state===l,onCreated:(r)=>{n.state={type:"connecting",mode:"realtime",phase:"starting",session:r}},isCurrent:(r)=>u(n.state)===r,onActive:(r)=>{n.state={type:"conversation",session:r};if(!e.ctx.isIdle())r.agentTurn.agentStarted();if(m)e.realtimePeerPlan?.onActive?.(r,m)},onError:(r,o)=>{if(u(n.state)===r)e.onError(o,r)},onDrop:(r,o)=>{if(u(n.state)===r)e.onDrop(r,o)},onStatus:e.onStatus,onEndCall:e.onEndCall,onTurn:(r,o)=>{e.messages.voiceTurn(o,r)},onEvent:(r)=>e.messages.realtimeEvent(r),onUserTranscript:(r)=>e.messages.userTranscript(r),onAudioDiagnostics:(r)=>e.messages.audioDiagnostics(r),onTranscriptTail:(r)=>e.messages.retainTranscriptTail(r)}})}async function M(e,t){const{runtime:i}=e,c=i.state;if(c.type!=="connecting"||c.mode!=="dictation"||c.phase!=="authorizing")return;await I({pi:e.pi,ctx:e.ctx,auth:t,config:e.config,lifecycle:{stillAuthorizing:()=>i.state===c,onCreated:(a)=>{i.state={type:"connecting",mode:"dictation",phase:"starting",session:a}},isCurrent:(a)=>u(i.state)===a,onActive:(a)=>{i.state={type:"dictation",session:a}},onError:(a,n)=>{if(u(i.state)===a)e.onError(n)},onStatus:e.onStatus,onTranscript:(a)=>i.context?.ui.pasteToEditor(a)}})}function g(e,t){if(t!==e.startGeneration)return;e.state={type:"idle"};e.config=void 0;e.realtimePeerPlan=void 0;e.voiceCallContext=void 0;e.voiceStatus="";e.inputTooQuiet=!1;e.context?.ui.setStatus(T,void 0)}function R(e){return e.state}
-\ No newline at end of file
-+import { resolveRealtimeVoiceAuth } from "../realtime-auth.js";
-+import { resolveCodexVoiceAuth } from "../auth.js";
-+import { CANCELLED, interruptible } from "../cancellation.js";
-+import { priorVoiceCallHistory, } from "../call-context.js";
-+import { buildRealtimeInitialItems, } from "../context.js";
-+import { startControllerConversation, startControllerDictation, } from "./sessions.js";
-+import { currentVoiceSession, VOICE_STATUS_KEY, } from "./support.js";
-+export async function prepareControllerRealtimeContext(options) {
-+    let summary;
-+    const initialItems = await buildRealtimeInitialItems({
-+        pi: options.pi,
-+        ctx: options.ctx,
-+        config: options.config,
-+        sourceLeafId: options.sourceLeafId,
-+        forceSummary: options.forceSummary,
-+        priorVoiceHistory: options.priorVoiceHistory,
-+        onSummarySelected: (value) => {
-+            summary = value;
-+        },
-+        ...(options.signal ? { signal: options.signal } : {}),
-+        ...(options.onSummaryStatus
-+            ? { onSummaryStatus: options.onSummaryStatus }
-+            : {}),
-+    });
-+    return {
-+        initialItems,
-+        ...(summary ? { summary } : {}),
-+    };
-+}
-+export async function startControllerMode(options) {
-+    const { runtime, signal } = options;
-+    if (signal?.aborted)
-+        return;
-+    const realtimePrompt = options.mode === "realtime"
-+        ? options.prepareRealtimePrompt(options.ctx)
-+        : undefined;
-+    if (options.mode === "realtime" && realtimePrompt === undefined)
-+        return;
-+    if (!options.resume) {
-+        if (runtime.state.type === "dictation")
-+            await options.finishCurrentDictation();
-+        else
-+            await options.stopCurrent();
-+    }
-+    else if (runtime.state.type !== "reconnecting")
-+        return;
-+    if (signal?.aborted)
-+        return;
-+    const startAbortController = new AbortController();
-+    runtime.startAbortController = startAbortController;
-+    const startSignal = signal
-+        ? AbortSignal.any([signal, startAbortController.signal])
-+        : startAbortController.signal;
-+    const startGeneration = ++runtime.startGeneration;
-+    runtime.context = options.ctx;
-+    runtime.config = options.config;
-+    runtime.alternateVoice = options.resume
-+        ? (runtime.alternateVoice ?? false)
-+        : (options.alternateVoice ?? false);
-+    runtime.realtimePeerPlan =
-+        options.mode === "realtime" ? options.realtimePeerPlan : undefined;
-+    // Only a prepared refresh preserves the existing call's queued Pi work.
-+    if (!options.resume || !options.preparedRealtimeContext)
-+        options.messages.setContext(options.ctx);
-+    const voiceCursor = options.mode === "realtime"
-+        ? (options.preparedRealtimeContext?.refreshCursor ?? {
-+            sessionId: options.ctx.sessionManager.getSessionId(),
-+            through: options.ctx.sessionManager.getLeafId(),
-+        })
-+        : undefined;
-+    const droppedCall = options.resume &&
-+        !options.preparedRealtimeContext &&
-+        runtime.voiceCallContext?.sessionId === voiceCursor?.sessionId
-+        ? runtime.voiceCallContext
-+        : undefined;
-+    const voiceScope = droppedCall ?? voiceCursor;
-+    runtime.voiceCallContext = voiceScope;
-+    runtime.state =
-+        options.mode === "realtime"
-+            ? { type: "connecting", mode: "realtime", phase: "authorizing" }
-+            : { type: "connecting", mode: "dictation", phase: "authorizing" };
-+    const setStartupStatus = (status) => {
-+        if (startGeneration !== runtime.startGeneration ||
-+            runtime.startAbortController !== startAbortController ||
-+            runtime.state.type !== "connecting")
-+            return;
-+        options.onStatus(status);
-+        options.realtimePeerPlan?.onStatus?.(status);
-+    };
-+    setStartupStatus("connecting…");
-+    try {
-+        const priorVoiceHistory = droppedCall
-+            ? priorVoiceCallHistory(droppedCall, options.ctx.sessionManager.getSessionId(), options.ctx.sessionManager.getBranch())
-+            : undefined;
-+        const startup = await interruptible(Promise.all([
-+            options.mode === "realtime"
-+                ? resolveRealtimeVoiceAuth(options.ctx, options.config, options.pi)
-+                : resolveCodexVoiceAuth(options.ctx),
-+            options.mode === "realtime"
-+                ? options.preparedRealtimeContext
-+                    ? Promise.resolve(options.preparedRealtimeContext)
-+                    : prepareControllerRealtimeContext({
-+                        pi: options.pi,
-+                        ctx: options.ctx,
-+                        config: options.config,
-+                        priorVoiceHistory,
-+                        onSummaryStatus: (active) => {
-+                            setStartupStatus(active ? "summarizing…" : "connecting…");
-+                        },
-+                        signal: startSignal,
-+                    })
-+                : Promise.resolve(undefined),
-+        ]), startSignal);
-+        if (startup === CANCELLED) {
-+            cancelStart(runtime, startGeneration);
-+            return;
-+        }
-+        const [auth, realtimeContext] = startup;
-+        if (startGeneration !== runtime.startGeneration ||
-+            runtime.state.type !== "connecting")
-+            return;
-+        if ((options.preparedRealtimeContext?.refreshCursor || droppedCall) &&
-+            runtime.voiceCallContext !== voiceScope)
-+            throw new Error("Conversation changed while reconnecting voice");
-+        if (options.mode === "dictation")
-+            await startDictation(options, auth);
-+        else
-+            await startConversation(options, auth, realtimePrompt, realtimeContext?.initialItems, startSignal);
-+        if (startSignal.aborted) {
-+            await currentVoiceSession(runtime.state)?.close();
-+            cancelStart(runtime, startGeneration);
-+            return;
-+        }
-+        const activeState = snapshotState(runtime);
-+        if (options.mode === "realtime") {
-+            if (activeState.type !== "conversation") {
-+                return;
-+            }
-+            if (voiceCursor &&
-+                runtime.voiceCallContext === voiceScope &&
-+                realtimeContext?.summary) {
-+                runtime.voiceCallContext = {
-+                    ...voiceCursor,
-+                    summary: realtimeContext.summary,
-+                };
-+                options.messages.contextSummary(realtimeContext.summary);
-+            }
-+            if (runtime.announcedMode !== options.mode) {
-+                runtime.announcedMode = options.mode;
-+                options.messages.modeStarted(options.mode);
-+            }
-+            return activeState.session;
-+        }
-+        if (activeState.type !== "dictation")
-+            return;
-+        runtime.announcedMode = options.mode;
-+        options.messages.modeStarted(options.mode);
-+        return undefined;
-+    }
-+    catch (error) {
-+        if (startSignal.aborted) {
-+            await currentVoiceSession(runtime.state)?.close();
-+            cancelStart(runtime, startGeneration);
-+            return;
-+        }
-+        if (startGeneration !== runtime.startGeneration)
-+            return;
-+        options.onError(error instanceof Error ? error : new Error(String(error)));
-+        return undefined;
-+    }
-+}
-+async function startConversation(options, auth, instructions, initialItems, signal) {
-+    const { runtime } = options;
-+    const connecting = runtime.state;
-+    if (connecting.type !== "connecting" ||
-+        connecting.mode !== "realtime" ||
-+        connecting.phase !== "authorizing")
-+        return;
-+    const peer = options.realtimePeerPlan?.createPeer();
-+    await startControllerConversation({
-+        pi: options.pi,
-+        ctx: options.ctx,
-+        auth,
-+        config: runtime.alternateVoice
-+            ? {
-+                ...options.config,
-+                voice: {
-+                    ...options.config.voice,
-+                    v3Voice: options.config.voice.v3AlternateVoice,
-+                    realtimeVoice: options.config.voice.realtimeAlternateVoice,
-+                },
-+            }
-+            : options.config,
-+        instructions,
-+        initialItems,
-+        inputMuted: options.inputMuted,
-+        greeting: options.resume
-+            ? undefined
-+            : options.alternateVoice !== undefined
-+                ? "handoff"
-+                : initialItems?.length
-+                    ? "contextual"
-+                    : "fresh",
-+        peer,
-+        signal,
-+        lifecycle: {
-+            stillAuthorizing: () => runtime.state === connecting,
-+            onCreated: (session) => {
-+                runtime.state = {
-+                    type: "connecting",
-+                    mode: "realtime",
-+                    phase: "starting",
-+                    session,
-+                };
-+            },
-+            isCurrent: (session) => currentVoiceSession(runtime.state) === session,
-+            onActive: (session) => {
-+                runtime.state = { type: "conversation", session };
-+                // Startup is asynchronous. Sample current work, not the turn that
-+                // was active before auth, context preparation, and peer setup.
-+                if (!options.ctx.isIdle())
-+                    session.agentTurn.agentStarted();
-+                if (peer)
-+                    options.realtimePeerPlan?.onActive?.(session, peer);
-+            },
-+            onError: (session, error) => {
-+                if (currentVoiceSession(runtime.state) === session)
-+                    options.onError(error, session);
-+            },
-+            onDrop: (session, error) => {
-+                if (currentVoiceSession(runtime.state) === session)
-+                    options.onDrop(session, error);
-+            },
-+            onStatus: options.onStatus,
-+            onEndCall: options.onEndCall,
-+            onTurn: (session, turn) => {
-+                void options.messages.voiceTurn(turn, session);
-+            },
-+            onEvent: (event) => options.messages.realtimeEvent(event),
-+            onUserTranscript: (transcript) => options.messages.userTranscript(transcript),
-+            onAudioDiagnostics: (diagnostics) => options.messages.audioDiagnostics(diagnostics),
-+            onTranscriptTail: (transcript) => options.messages.retainTranscriptTail(transcript),
-+        },
-+    });
-+}
-+async function startDictation(options, auth) {
-+    const { runtime } = options;
-+    const connecting = runtime.state;
-+    if (connecting.type !== "connecting" ||
-+        connecting.mode !== "dictation" ||
-+        connecting.phase !== "authorizing")
-+        return;
-+    await startControllerDictation({
-+        pi: options.pi,
-+        ctx: options.ctx,
-+        auth,
-+        config: options.config,
-+        lifecycle: {
-+            stillAuthorizing: () => runtime.state === connecting,
-+            onCreated: (session) => {
-+                runtime.state = {
-+                    type: "connecting",
-+                    mode: "dictation",
-+                    phase: "starting",
-+                    session,
-+                };
-+            },
-+            isCurrent: (session) => currentVoiceSession(runtime.state) === session,
-+            onActive: (session) => {
-+                runtime.state = { type: "dictation", session };
-+            },
-+            onError: (session, error) => {
-+                if (currentVoiceSession(runtime.state) === session)
-+                    options.onError(error);
-+            },
-+            onStatus: options.onStatus,
-+            onTranscript: (transcript) => runtime.context?.ui.pasteToEditor(transcript),
-+        },
-+    });
-+}
-+function cancelStart(runtime, startGeneration) {
-+    if (startGeneration !== runtime.startGeneration)
-+        return;
-+    runtime.state = { type: "idle" };
-+    runtime.config = undefined;
-+    runtime.realtimePeerPlan = undefined;
-+    runtime.voiceCallContext = undefined;
-+    runtime.voiceStatus = "";
-+    runtime.inputTooQuiet = false;
-+    runtime.context?.ui.setStatus(VOICE_STATUS_KEY, undefined);
-+}
-+function snapshotState(runtime) {
-+    return runtime.state;
-+}
 diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js
 index d40749d..9040650 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/controller/state.js
@@ -1449,13 +1149,14 @@ index d40749d..9040650 100644
 +    }
 +}
 diff --git a/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js b/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js
-index 5781d74..ff6dbd9 100644
+index 1a555e4..e100fa3 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js
 +++ b/node_modules/@howaboua/pi-live-voice/src/providers/openai/runtime.js
-@@ -1 +1,267 @@
--import{registerContextWindowPreparation as w}from"../../shared/pcc-bridges.js";import{resolveVoiceHelperBinary as y}from"./binary.js";import{toOpenAIProviderConfig as v}from"./config-adapter.js";import{CodexVoiceController as C}from"./controller.js";import{admitCustomTurn as M}from"./custom-turn-admission.js";import{OpenAIVoiceHandoffController as S}from"./handoff.js";import{createOpenAILanBridge as b}from"./lan-bridge.js";import{buildVoiceSetupInstructions as V}from"./setup.js";import{codexVoiceSetupMessage as A}from"./ui.js";const I=new Set(["session_info_changed","message_start","message_update","message_end","input","agent_start","agent_settled","agent_end","ui_prompt_start","ui_prompt_end","tool_execution_start","tool_execution_update","tool_execution_end","session_compact","turn_start","turn_end"]);function E(o){return o&&typeof o==="object"?o:{}}export function createOpenAIVoiceRuntime(o){const{pi:c}=o,s=(e)=>v(o.getEffectiveConfig(e)),t=new C(c),r=new S({pi:c,voice:t,lanVoice:o.lan,getConfig:()=>s(),getContext:()=>o.getContext()}),h=b({pi:c,voice:t,getConfig:s}),_=w(c,async(e)=>{t.announceContextTransition("rollover");await t.refreshRealtimeContext(e,s(e),{sourceLeafId:e.sessionManager.getLeafId()??void 0})}),p=async(e,n,u,a)=>{const i=s(e);if(!u&&i.voice.audioSetupCompleted)return!1;if(a==="realtime"&&t.prepareRealtimePrompt(e)===void 0)return!0;if(!e.isIdle()){e.ui.notify("Wait for the current turn before setting up OpenAI voice.","info");return!0}const g=M(c,e);if(g)await g;c.sendMessage(A(V({config:i,configPath:o.getConfigPath(),helperPath:y(i.tools.customRustBinariesDir),retryCommand:n})),{triggerTurn:!0});return!0},d=async(e,n)=>{if(t.activeMode===e)return;if(await p(n,e==="dictation"?"/live-voice dictate":"/live-voice local",!1,e))return;await t.start(n,s(n),e)},f=async()=>{if(t.activeMode==="dictation")await t.finishDictation({announce:!0});else await t.stop({announce:!0})},l=async(e,n)=>{if(t.activeMode===e)await f();else await d(e,n)},m=(e)=>{const n=!t.inputMuted;if(!t.setInputMuted(n)){e.ui.notify("Start realtime voice before muting the microphone","info");return}e.ui.notify(`Realtime microphone ${n?"muted":"unmuted"}`,"info")};return{provider:"openai",audioTransport:"webrtc",createLanBridge(){return h},async handleLocal(e){if(e.mode!=="tui"){e.ui.notify("Voice requires interactive TUI mode","error");return}await d("realtime",e)},async handleDictate(e){if(e.mode!=="tui"){e.ui.notify("Voice requires interactive TUI mode","error");return}await l("dictation",e)},async handleCancel(e){if(t.activeMode==="dictation"){await t.stop({announce:!0});e.ui.notify("Dictation cancelled","info");return}e.ui.notify("No dictation is active","info")},handleMute(e){m(e)},async handleStop(e){if(t.active){await f();return}e.ui.notify("Voice is already stopped.","info")},async handleSetup(e){await p(e,"/live-voice local",!0)},async handleShortcut(e,n){switch(e){case"voice":await l("realtime",n);return;case"dictate-toggle":await l("dictation",n);return;case"dictate-start":await d("dictation",n);return;case"dictate-finish":await f();return;case"mute":m(n);return}},handlePromptAnnouncement(e){t.setPrompt(e)},async handlePiEvent(e,n,u){const a=E(n);switch(e){case"session_start":r.reset();t.resetContextAnnouncements();t.resetSessionContext();return;case"session_tree":t.resetVoiceBranch(u);return;case"session_shutdown":r.reset();await t.stop({announce:!0});return;case"session_before_compact":{const i=a.reason;if(i==="threshold"||i==="overflow")t.announceContextTransition(i);return}case"session_compact":t.resetContextAnnouncements();r.publishEvent(e,n);await t.refreshRealtimeContext(u,s(u));return;case"message_start":{const i=a.message;if(i?.role==="user"||i?.role==="custom")t.piUserMessage(i);r.publishEvent(e,n);return}case"message_update":{const i=a.assistantMessageEvent;if(i)t.streamUpdate(i);r.publishEvent(e,n);return}case"message_end":{const i=a.message;if(i?.role==="assistant")t.finishAgentMessage(i,s(u).voice.forwardReasoningSummaries);r.publishEvent(e,n);return}case"input":{if(a.source!=="extension")t.piInput(a.text,a.streamingBehavior);r.publishEvent(e,n);return}case"agent_start":t.agentStarted();r.publishEvent(e,n);return;case"agent_settled":t.settleTurn();r.notifyAgentSettled();r.publishEvent(e,n);return;default:if(I.has(e))r.publishEvent(e,n);return}},handoffStatus(){return r.status()},handoffDepart(e){return r.depart(e)},handoffArrive(e,n){return r.arrive(e,n)},isBusy(){return t.active||r.status().busy},isActive(){return t.active},formatStatus(e){const n=o.lan.status();return`Voice (OpenAI): model ${e.openai.model}, voice ${e.openai.v3Voice}, dictation ${e.shortcuts.dictationMode}, server ${n.running?n.urls.join(", "):"off"}`},async dispose(){_();r.reset();try{await t.stop({announce:!0})}finally{t.dispose()}}}}
+@@ -1 +1,270 @@
+-import{registerContextWindowPreparation as y}from"../../shared/pcc-bridges.js";import{OPENAI_VOICE_CHOICES as w,OPENAI_VOICE_MODEL_OPTIONS as C}from"../../types.js";import{resolveVoiceHelperBinary as v}from"./binary.js";import{toOpenAIProviderConfig as I}from"./config-adapter.js";import{CodexVoiceController as E}from"./controller.js";import{admitCustomTurn as M}from"./custom-turn-admission.js";import{OpenAIVoiceHandoffController as S}from"./handoff.js";import{createOpenAILanBridge as b}from"./lan-bridge.js";import{buildVoiceSetupInstructions as A}from"./setup.js";import{codexVoiceSetupMessage as V}from"./ui.js";const O=new Set(["session_info_changed","message_start","message_update","message_end","input","agent_start","agent_settled","agent_end","ui_prompt_start","ui_prompt_end","tool_execution_start","tool_execution_update","tool_execution_end","session_compact","turn_start","turn_end"]);function P(a){return a&&typeof a==="object"?a:{}}export function createOpenAIVoiceRuntime(a){const{pi:c}=a,u=(e)=>I(a.getEffectiveConfig(e)),t=new E(c),r=new S({pi:c,voice:t,lanVoice:a.lan,getConfig:()=>u(),getContext:()=>a.getContext()}),h=b({pi:c,voice:t,getConfig:u}),_=y(c,async(e)=>{t.announceContextTransition("rollover");await t.refreshRealtimeContext(e,u(e),{sourceLeafId:e.sessionManager.getLeafId()??void 0})}),p=async(e,n,s,o)=>{const i=u(e);if(!s&&i.voice.audioSetupCompleted)return!1;if(o==="realtime"&&t.prepareRealtimePrompt(e)===void 0)return!0;if(!e.isIdle()){e.ui.notify("Wait for the current turn before setting up OpenAI voice.","info");return!0}const g=M(c,e);if(g)await g;c.sendMessage(V(A({config:i,configPath:a.getConfigPath(),helperPath:v(i.tools.customRustBinariesDir),retryCommand:n})),{triggerTurn:!0});return!0},d=async(e,n)=>{if(t.activeMode===e)return;if(await p(n,e==="dictation"?"/live-voice dictate":"/live-voice local",!1,e))return;await t.start(n,u(n),e)},f=async()=>{if(t.activeMode==="dictation")await t.finishDictation({announce:!0});else await t.stop({announce:!0})},l=async(e,n)=>{if(t.activeMode===e)await f();else await d(e,n)},m=(e)=>{const n=!t.inputMuted;if(!t.setInputMuted(n)){e.ui.notify("Start realtime voice before muting the microphone","info");return}e.ui.notify(`Realtime microphone ${n?"muted":"unmuted"}`,"info")};return{provider:"openai",audioTransport:"webrtc",createLanBridge(){return h},async handleLocal(e){if(e.mode!=="tui"){e.ui.notify("Voice requires interactive TUI mode","error");return}await d("realtime",e)},async handleDictate(e){if(e.mode!=="tui"){e.ui.notify("Voice requires interactive TUI mode","error");return}await l("dictation",e)},async handleCancel(e){if(t.activeMode==="dictation"){await t.stop({announce:!0});e.ui.notify("Dictation cancelled","info");return}e.ui.notify("No dictation is active","info")},handleMute(e){m(e)},async handleStop(e){if(t.active){await f();return}e.ui.notify("Voice is already stopped.","info")},async handleSetup(e){await p(e,"/live-voice local",!0)},async handleShortcut(e,n){switch(e){case"voice":await l("realtime",n);return;case"dictate-toggle":await l("dictation",n);return;case"dictate-start":await d("dictation",n);return;case"dictate-finish":await f();return;case"mute":m(n);return}},handlePromptAnnouncement(e){t.setPrompt(e)},async handlePiEvent(e,n,s){const o=P(n);switch(e){case"session_start":r.reset();t.resetContextAnnouncements();t.resetSessionContext();return;case"session_tree":t.resetVoiceBranch(s);return;case"session_shutdown":r.reset();await t.stop({announce:!0});return;case"session_before_compact":{const i=o.reason;if(i==="threshold"||i==="overflow")t.announceContextTransition(i);return}case"session_compact":t.resetContextAnnouncements();r.publishEvent(e,n);await t.refreshRealtimeContext(s,u(s));return;case"message_start":{const i=o.message;if(i?.role==="user"||i?.role==="custom")t.piUserMessage(i);r.publishEvent(e,n);return}case"message_update":{const i=o.assistantMessageEvent;if(i)t.streamUpdate(i);r.publishEvent(e,n);return}case"message_end":{const i=o.message;if(i?.role==="assistant")t.finishAgentMessage(i,u(s).voice.forwardReasoningSummaries);r.publishEvent(e,n);return}case"input":{if(o.source!=="extension")t.piInput(o.text,o.streamingBehavior);r.publishEvent(e,n);return}case"agent_start":t.agentStarted();r.publishEvent(e,n);return;case"agent_settled":t.settleTurn();r.notifyAgentSettled();r.publishEvent(e,n);return;default:if(O.has(e))r.publishEvent(e,n);return}},handoffStatus(){return r.status()},handoffDepart(e){return r.depart(e)},handoffArrive(e,n){return r.arrive(e,n)},isBusy(){return t.active||r.status().busy},isActive(){return t.active},formatStatus(e){const n=a.lan.status(),{label:s,kind:o}=C[e.openai.model],i=w[o].primary;return`Voice (OpenAI): model ${s}, voice ${e.openai[i]}, dictation ${e.shortcuts.dictationMode}, server ${n.running?n.urls.join(", "):"off"}`},async dispose(){_();r.reset();try{await t.stop({announce:!0})}finally{t.dispose()}}}}
 \ No newline at end of file
 +import { registerContextWindowPreparation } from "../../shared/pcc-bridges.js";
++import { OPENAI_VOICE_CHOICES, OPENAI_VOICE_MODEL_OPTIONS, } from "../../types.js";
 +import { resolveVoiceHelperBinary } from "./binary.js";
 +import { toOpenAIProviderConfig } from "./config-adapter.js";
 +import { CodexVoiceController } from "./controller.js";
@@ -1708,7 +1409,9 @@ index 5781d74..ff6dbd9 100644
 +        },
 +        formatStatus(config) {
 +            const server = deps.lan.status();
-+            return `Voice (OpenAI): model ${config.openai.model}, voice ${config.openai.v3Voice}, dictation ${config.shortcuts.dictationMode}, server ${server.running ? server.urls.join(", ") : "off"}`;
++            const { label, kind } = OPENAI_VOICE_MODEL_OPTIONS[config.openai.model];
++            const primary = OPENAI_VOICE_CHOICES[kind].primary;
++            return `Voice (OpenAI): model ${label}, voice ${config.openai[primary]}, dictation ${config.shortcuts.dictationMode}, server ${server.running ? server.urls.join(", ") : "off"}`;
 +        },
 +        async dispose() {
 +            unregisterWindowPrep();
@@ -1723,12 +1426,12 @@ index 5781d74..ff6dbd9 100644
 +    };
 +}
 diff --git a/node_modules/@howaboua/pi-live-voice/src/register.js b/node_modules/@howaboua/pi-live-voice/src/register.js
-index d50987c..53195fa 100644
+index 1c9ed4e..cf1ff33 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/register.js
 +++ b/node_modules/@howaboua/pi-live-voice/src/register.js
-@@ -1,2 +1,269 @@
--import{CONFIG_DIR_NAME as E,getAgentDir as A}from"@earendil-works/pi-coding-agent";import{registerVoiceCommands as b}from"./commands.js";import{getVoiceConfigPath as L,readEffectiveVoiceConfig as R,readVoiceConfig as v,writeVoiceConfig as G}from"./config/store.js";import{filterVoiceContextMessages as D}from"./context-filter.js";import{registerVoiceHandoff as I}from"./handoff-registration.js";import{createLazyVoiceLanController as M}from"./lan/lazy-controller.js";import{registerVoiceLanService as S}from"./lan-service.js";import{LazyVoiceRuntime as T}from"./lazy-runtime.js";import{LocalNativeAudio as B}from"./native-audio/local.js";import{registerNativeAudio as N}from"./native-audio/submission.js";import{parseRealtimeVoicePrompt as j,REALTIME_VOICE_PROMPT_CHANNEL as k}from"./realtime-voice.js";import{VoiceRemoteApps as z}from"./remote-app.js";import{registerVoiceRenderers as H}from"./renderers.js";import{registerVoiceShortcuts as O}from"./shortcuts.js";export function registerVoiceExtension(o){H(o);const l=()=>L(A());let i=v(l()),c;const f=N(o,()=>i.nativeAudio.retentionDays),_=()=>{i=v(l());return i},g=(e=c)=>{const t=l();i=v(t);if(!e)return i;return R({globalConfigPath:t,cwd:e.cwd,projectTrusted:e.isProjectTrusted(),projectDirName:E})},h=(e)=>{const t=G(e,l());if(t.ok){const r=e.nativeAudio.retentionDays!==i.nativeAudio.retentionDays;i=e;if(r&&c)f.cleanup(c)}return t},p=new z(o),w=(e,t)=>{f.assertSubmission(e,t);o.sendUserMessage(e,t.isIdle()?void 0:{deliverAs:"steer"})},d=M(()=>({pi:o,agentDir:A(),configPath:l(),remoteApps:p,getGlobalConfig:_,getEffectiveConfig:g,writeGlobalConfig:h,onConfigChanged:(e)=>{i=e},isAnyVoiceActive:()=>s.isAnyVoiceActive(),getActiveVoiceProvider:()=>{if(s.nativeAudio.active)return i.provider;const e=s.current();return e&&(e.isActive()||e.isBusy())?e.provider:void 0},getProviderBridge:async(e)=>{return(await s.getRuntime(e)).createLanBridge()},getProviderBridgeIfLoaded:(e)=>{const t=s.current();return t?.provider===e?t.createLanBridge():void 0},sendUserMessage:w}),()=>g().provider),s=new T({pi:o,getGlobalConfig:_,getEffectiveConfig:g,writeGlobalConfig:h,getConfigPath:l,getContext:()=>c,remoteApps:p,lan:d},new B(g,w),(e)=>{i=e;if(!d.isAudioBusy())d.setTargetProvider(e.provider)});S(o,async(e)=>{c=e;const t=await d.setEnabled(!0,e);return{running:t.running,urls:t.urls}});const P=o.events.on(k,(e)=>{const t=j(e);if(!t)return;s.current()?.handlePromptAnnouncement(t)}),C=(e)=>{c=e},y=()=>i,V=I(o,s,()=>g().provider),m=O(o,{getCachedConfig:y,getEffectiveConfig:g,setContext:C,lazyRuntime:s,lanProxy:d});b(o,{getCachedConfig:y,refreshGlobalConfig:_,getEffectiveConfig:g,saveGlobalConfig:h,setContext:C,lazyRuntime:s,lanProxy:d});o.on("context",async(e)=>({messages:D(e.messages)}));o.on("session_start",async(e,t)=>{c=t;_();m.attach(t);await d.stop(t);await f.cleanup(t);const r=s.current();if(!r)return;await r.handlePiEvent("session_start",e,t)});o.on("session_shutdown",async(e,t)=>{c=t;P();f.unregister();V();p.dispose();const r=[];try{await m.dispose()}catch(a){r.push(a)}try{await d.dispose()}catch(a){r.push(a)}const u=s.current();try{if(u)await u.handlePiEvent("session_shutdown",e,t)}catch(a){r.push(a)}try{await s.dispose()}catch(a){r.push(a)}finally{c=void 0}if(r.length===1)throw r[0];if(r.length>1)throw AggregateError(r,"Voice shutdown failed")});const n=async(e,t,r)=>{c=r;d.forwardPiEvent(e,t,r);const u=s.current();if(!u)return;await u.handlePiEvent(e,t,r)};o.on("session_tree",(e,t)=>n("session_tree",e,t));o.on("session_info_changed",(e,t)=>n("session_info_changed",e,t));o.on("session_before_compact",(e,t)=>n("session_before_compact",e,t));o.on("session_compact",(e,t)=>n("session_compact",e,t));o.on("input",async(e,t)=>{try{f.assertSubmission(e.text,t)}catch(r){const u=e.source==="interactive"&&t.hasUI;if(u){const a=t.ui.getEditorText();if(a!==e.text)t.ui.setEditorText(a?`${e.text}
--${a}`:e.text)}t.ui.notify((r instanceof Error?r.message:String(r))+(u&&m.clipsShortcut?` Manage clips with ${m.clipsShortcut}.`:""),"error");return{action:"handled"}}await n("input",e,t)});o.on("agent_start",(e,t)=>n("agent_start",e,t));o.on("agent_end",(e,t)=>n("agent_end",e,t));o.on("agent_settled",(e,t)=>n("agent_settled",e,t));o.on("turn_start",(e,t)=>n("turn_start",e,t));o.on("turn_end",(e,t)=>n("turn_end",e,t));o.on("message_start",(e,t)=>n("message_start",e,t));o.on("message_update",(e,t)=>n("message_update",e,t));o.on("message_end",(e,t)=>n("message_end",e,t));o.on("tool_call",(e,t)=>n("tool_call",e,t));o.on("tool_result",(e,t)=>n("tool_result",e,t));o.on("tool_execution_start",(e,t)=>n("tool_execution_start",e,t));o.on("tool_execution_update",(e,t)=>n("tool_execution_update",e,t));o.on("tool_execution_end",(e,t)=>n("tool_execution_end",e,t));o.on("model_select",(e,t)=>n("model_select",e,t));o.on("thinking_level_select",(e,t)=>n("thinking_level_select",e,t));o.on("ui_prompt_start",(e,t)=>n("ui_prompt_start",e,t));o.on("ui_prompt_end",(e,t)=>n("ui_prompt_end",e,t))}
+@@ -1,2 +1,275 @@
+-import{CONFIG_DIR_NAME as E,getAgentDir as A}from"@earendil-works/pi-coding-agent";import{registerVoiceCommands as b}from"./commands.js";import{getVoiceConfigPath as L,readEffectiveVoiceConfig as R,readVoiceConfig as p,writeVoiceConfig as S}from"./config/store.js";import{filterVoiceContextMessages as G}from"./context-filter.js";import{registerVoiceHandoff as D}from"./handoff-registration.js";import{createLazyVoiceLanController as I}from"./lan/lazy-controller.js";import{registerVoiceLanService as M}from"./lan-service.js";import{LazyVoiceRuntime as T}from"./lazy-runtime.js";import{LocalNativeAudio as B}from"./native-audio/local.js";import{registerNativeAudio as N}from"./native-audio/submission.js";import{parseRealtimeVoicePrompt as U,REALTIME_VOICE_PROMPT_CHANNEL as j}from"./realtime-voice.js";import{VoiceRemoteApps as k}from"./remote-app.js";import{registerVoiceRenderers as z}from"./renderers.js";import{registerVoiceShortcuts as H}from"./shortcuts.js";export function registerVoiceExtension(o){z(o);const l=()=>L(A());let i=p(l()),c;const f=N(o,()=>i.nativeAudio.retentionDays),_=()=>{i=p(l());return i},g=(e=c)=>{const t=l();i=p(t);if(!e)return i;return R({globalConfigPath:t,cwd:e.cwd,projectTrusted:e.isProjectTrusted(),projectDirName:E})},h=(e)=>{const t=S(e,l());if(t.ok){const n=e.nativeAudio.retentionDays!==i.nativeAudio.retentionDays;i=e;if(n&&c)f.cleanup(c)}return t},v=new k(o),w=(e,t)=>{f.assertSubmission(e,t);o.sendUserMessage(e,t.isIdle()?void 0:{deliverAs:"steer"})},d=I(()=>({pi:o,async startServer(e){const{startUnifiedLanVoiceServer:t}=await import("./lan/server.js");return t(e)},agentDir:A(),configPath:l(),remoteApps:v,getGlobalConfig:_,getEffectiveConfig:g,writeGlobalConfig:h,onConfigChanged:(e)=>{i=e},isAnyVoiceActive:()=>s.isAnyVoiceActive(),getActiveVoiceProvider:()=>{if(s.nativeAudio.active)return i.provider;const e=s.current();return e&&(e.isActive()||e.isBusy())?e.provider:void 0},getProviderBridge:async(e)=>{return(await s.getRuntime(e)).createLanBridge()},getProviderBridgeIfLoaded:(e)=>{const t=s.current();return t?.provider===e?t.createLanBridge():void 0},sendUserMessage:w}),()=>g().provider),s=new T({pi:o,getGlobalConfig:_,getEffectiveConfig:g,writeGlobalConfig:h,getConfigPath:l,getContext:()=>c,remoteApps:v,lan:d},new B(g,w),(e)=>{i=e;if(!d.isAudioBusy())d.setTargetProvider(e.provider)});M(o,async(e)=>{c=e;const t=await d.setEnabled(!0,e);return{running:t.running,urls:t.urls}});const V=o.events.on(j,(e)=>{const t=U(e);if(!t)return;s.current()?.handlePromptAnnouncement(t)}),C=(e)=>{c=e},y=()=>i,P=D(o,s,()=>g().provider),m=H(o,{getCachedConfig:y,getEffectiveConfig:g,setContext:C,lazyRuntime:s,lanProxy:d});b(o,{getCachedConfig:y,refreshGlobalConfig:_,getEffectiveConfig:g,saveGlobalConfig:h,setContext:C,lazyRuntime:s,lanProxy:d});o.on("context",async(e)=>({messages:G(e.messages)}));o.on("session_start",async(e,t)=>{c=t;_();m.attach(t);await d.stop(t);await f.cleanup(t);const n=s.current();if(!n)return;await n.handlePiEvent("session_start",e,t)});o.on("session_shutdown",async(e,t)=>{c=t;V();f.unregister();P();v.dispose();const n=[];try{await m.dispose()}catch(a){n.push(a)}try{await d.dispose()}catch(a){n.push(a)}const u=s.current();try{if(u)await u.handlePiEvent("session_shutdown",e,t)}catch(a){n.push(a)}try{await s.dispose()}catch(a){n.push(a)}finally{c=void 0}if(n.length===1)throw n[0];if(n.length>1)throw AggregateError(n,"Voice shutdown failed")});const r=async(e,t,n)=>{c=n;d.forwardPiEvent(e,t,n);const u=s.current();if(!u)return;await u.handlePiEvent(e,t,n)};o.on("session_tree",(e,t)=>r("session_tree",e,t));o.on("session_info_changed",(e,t)=>r("session_info_changed",e,t));o.on("session_before_compact",(e,t)=>r("session_before_compact",e,t));o.on("session_compact",(e,t)=>r("session_compact",e,t));o.on("input",async(e,t)=>{try{f.assertSubmission(e.text,t)}catch(n){const u=e.source==="interactive"&&t.hasUI;if(u){const a=t.ui.getEditorText();if(a!==e.text)t.ui.setEditorText(a?`${e.text}
+-${a}`:e.text)}t.ui.notify((n instanceof Error?n.message:String(n))+(u&&m.clipsShortcut?` Manage clips with ${m.clipsShortcut}.`:""),"error");return{action:"handled"}}await r("input",e,t)});o.on("agent_start",(e,t)=>r("agent_start",e,t));o.on("agent_end",(e,t)=>r("agent_end",e,t));o.on("agent_settled",(e,t)=>r("agent_settled",e,t));o.on("turn_start",(e,t)=>r("turn_start",e,t));o.on("turn_end",(e,t)=>r("turn_end",e,t));o.on("message_start",(e,t)=>r("message_start",e,t));o.on("message_update",(e,t)=>r("message_update",e,t));o.on("message_end",(e,t)=>r("message_end",e,t));o.on("tool_call",(e,t)=>r("tool_call",e,t));o.on("tool_result",(e,t)=>r("tool_result",e,t));o.on("tool_execution_start",(e,t)=>r("tool_execution_start",e,t));o.on("tool_execution_update",(e,t)=>r("tool_execution_update",e,t));o.on("tool_execution_end",(e,t)=>r("tool_execution_end",e,t));o.on("model_select",(e,t)=>r("model_select",e,t));o.on("thinking_level_select",(e,t)=>r("thinking_level_select",e,t));o.on("ui_prompt_start",(e,t)=>r("ui_prompt_start",e,t));o.on("ui_prompt_end",(e,t)=>r("ui_prompt_end",e,t))}
 \ No newline at end of file
 +import { registerDictationButton } from "./dictation-button.js";
 +import { CONFIG_DIR_NAME, getAgentDir, } from "@earendil-works/pi-coding-agent";
@@ -1785,6 +1488,12 @@ index d50987c..53195fa 100644
 +    };
 +    const lanProxy = createLazyVoiceLanController(() => ({
 +        pi,
++        // Keep this import in Pi's loader. The standalone LAN controller
++        // can run as native ESM, which cannot resolve the server's Pi peers.
++        async startServer(options) {
++            const { startUnifiedLanVoiceServer } = await import("./lan/server.js");
++            return startUnifiedLanVoiceServer(options);
++        },
 +        agentDir: getAgentDir(),
 +        configPath: getConfigPath(),
 +        remoteApps,
@@ -2000,52 +1709,10 @@ index d50987c..53195fa 100644
 +    pi.on("ui_prompt_end", (event, ctx) => forward("ui_prompt_end", event, ctx));
 +}
 diff --git a/node_modules/@howaboua/pi-live-voice/src/types.d.ts b/node_modules/@howaboua/pi-live-voice/src/types.d.ts
-index 0a56e29..416ddc3 100644
+index 8d1f590..4794b23 100644
 --- a/node_modules/@howaboua/pi-live-voice/src/types.d.ts
 +++ b/node_modules/@howaboua/pi-live-voice/src/types.d.ts
-@@ -3,11 +3,7 @@ import type { SettingItem } from "@earendil-works/pi-tui";
- import type { LanVoiceProviderBridge, UnifiedLanControllerHandle, UnifiedLanStatus } from "./lan/bridge.ts";
- export declare const VOICE_PROVIDERS: readonly ["openai", "grok", "gemini"];
- export type VoiceProviderId = (typeof VOICE_PROVIDERS)[number];
--export declare const VOICE_PROVIDER_LABELS: {
--    openai: string;
--    grok: string;
--    gemini: string;
--};
-+export declare const VOICE_PROVIDER_LABELS: Record<"openai" | "grok" | "gemini", string>;
- export type VoiceAudioTransport = "webrtc" | "pcm24";
- type DictationShortcutMode = "push" | "toggle";
- export interface VoiceShortcutsConfig {
-@@ -25,24 +21,10 @@ export interface VoiceLanSection {
- }
- export declare const OPENAI_VOICE_MODELS: readonly ["codex-live-1.1", "api-live-1.1", "realtime-2.1", "realtime-2.1-mini"];
- export type OpenAIVoiceModel = (typeof OPENAI_VOICE_MODELS)[number];
--export declare const OPENAI_VOICE_MODEL_OPTIONS: {
--    readonly "codex-live-1.1": {
--        readonly label: "Codex Live (OAuth)";
--        readonly kind: "codex";
--    };
--    readonly "api-live-1.1": {
--        readonly label: "GPT Live 1.1 (API)";
--        readonly kind: "live";
--    };
--    readonly "realtime-2.1": {
--        readonly label: "GPT-Realtime-2.1 (API)";
--        readonly kind: "realtime";
--    };
--    readonly "realtime-2.1-mini": {
--        readonly label: "GPT-Realtime-2.1 Mini (API)";
--        readonly kind: "realtime";
--    };
--};
-+export declare const OPENAI_VOICE_MODEL_OPTIONS: Record<"codex-live-1.1" | "api-live-1.1" | "realtime-2.1" | "realtime-2.1-mini", {
-+    label: string;
-+    kind: "codex" | "live" | "realtime";
-+}>;
- export declare const OPENAI_REALTIME_VOICES: readonly ["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"];
- export type OpenAIRealtimeVoice = (typeof OPENAI_REALTIME_VOICES)[number];
- export declare const OPENAI_V3_VOICES: readonly ["juniper", "maple", "spruce", "ember", "vale", "breeze", "arbor", "sol", "cove"];
-@@ -221,6 +203,11 @@ export interface VoiceProviderRuntimeDeps {
+@@ -112,6 +112,11 @@ export interface VoiceProviderRuntimeDeps {
      lan: UnifiedLanControllerHandle;
  }
  export interface VoiceProviderRuntime {
@@ -2057,129 +1724,3 @@ index 0a56e29..416ddc3 100644
      readonly provider: VoiceProviderId;
      readonly audioTransport: VoiceAudioTransport;
      createLanBridge(): LanVoiceProviderBridge;
-diff --git a/node_modules/@howaboua/pi-live-voice/src/types.js b/node_modules/@howaboua/pi-live-voice/src/types.js
-index 3e1d65a..7cae939 100644
---- a/node_modules/@howaboua/pi-live-voice/src/types.js
-+++ b/node_modules/@howaboua/pi-live-voice/src/types.js
-@@ -1 +1,119 @@
--export const VOICE_PROVIDERS=["openai","grok","gemini"],VOICE_PROVIDER_LABELS={openai:"OpenAI",grok:"Grok",gemini:"Gemini"},OPENAI_VOICE_MODELS=["codex-live-1.1","api-live-1.1","realtime-2.1","realtime-2.1-mini"],OPENAI_VOICE_MODEL_OPTIONS={"codex-live-1.1":{label:"Codex Live (OAuth)",kind:"codex"},"api-live-1.1":{label:"GPT Live 1.1 (API)",kind:"live"},"realtime-2.1":{label:"GPT-Realtime-2.1 (API)",kind:"realtime"},"realtime-2.1-mini":{label:"GPT-Realtime-2.1 Mini (API)",kind:"realtime"}},OPENAI_REALTIME_VOICES=["alloy","ash","ballad","coral","echo","sage","shimmer","verse","marin","cedar"],OPENAI_V3_VOICES=["juniper","maple","spruce","ember","vale","breeze","arbor","sol","cove"],VOICE_CONTEXT_REASONING_LEVELS=["off","minimal","low","medium","high","xhigh","max"],GROK_VOICES=["altair","ara","atlas","aurora","carina","castor","celeste","cosmo","eve","helios","helix","iris","kepler","leo","liora","lumen","luna","lux","naksh","orion","perseus","rex","rigel","sal","sirius","ursa","zagan","zenith"],GROK_MODELS=["grok-voice-latest","grok-voice-think-fast-2.0"],GROK_SPEEDS=[0.5,0.75,1,1.25,1.5,2],GEMINI_LIVE_MODEL="gemini-4-live",GEMINI_TRANSCRIBE_MODEL="gemini-3.5-transcribe-live",GEMINI_THINKING_LEVELS=["","MINIMAL","LOW","MEDIUM","HIGH"],GEMINI_ACTIVITY_DETECTION=["automatic","manual"],GEMINI_SPEECH_START_SENSITIVITIES=["","START_SENSITIVITY_HIGH","START_SENSITIVITY_LOW"],GEMINI_SPEECH_END_SENSITIVITIES=["","END_SENSITIVITY_HIGH","END_SENSITIVITY_LOW"],GEMINI_ACTIVITY_HANDLING=["","START_OF_ACTIVITY_INTERRUPTS","NO_INTERRUPTION"],GEMINI_TURN_COVERAGE=["","TURN_INCLUDES_ONLY_ACTIVITY","TURN_INCLUDES_ALL_INPUT","TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO"];
-\ No newline at end of file
-+export const VOICE_PROVIDERS = ["openai", "grok", "gemini"];
-+export const VOICE_PROVIDER_LABELS = {
-+    openai: "OpenAI",
-+    grok: "Grok",
-+    gemini: "Gemini",
-+};
-+export const OPENAI_VOICE_MODELS = [
-+    "codex-live-1.1",
-+    "api-live-1.1",
-+    "realtime-2.1",
-+    "realtime-2.1-mini",
-+];
-+export const OPENAI_VOICE_MODEL_OPTIONS = {
-+    "codex-live-1.1": { label: "Codex Live (OAuth)", kind: "codex" },
-+    "api-live-1.1": { label: "GPT Live 1.1 (API)", kind: "live" },
-+    "realtime-2.1": { label: "GPT-Realtime-2.1 (API)", kind: "realtime" },
-+    "realtime-2.1-mini": {
-+        label: "GPT-Realtime-2.1 Mini (API)",
-+        kind: "realtime",
-+    },
-+};
-+export const OPENAI_REALTIME_VOICES = [
-+    "alloy",
-+    "ash",
-+    "ballad",
-+    "coral",
-+    "echo",
-+    "sage",
-+    "shimmer",
-+    "verse",
-+    "marin",
-+    "cedar",
-+];
-+export const OPENAI_V3_VOICES = [
-+    "juniper",
-+    "maple",
-+    "spruce",
-+    "ember",
-+    "vale",
-+    "breeze",
-+    "arbor",
-+    "sol",
-+    "cove",
-+];
-+export const VOICE_CONTEXT_REASONING_LEVELS = [
-+    "off",
-+    "minimal",
-+    "low",
-+    "medium",
-+    "high",
-+    "xhigh",
-+    "max",
-+];
-+export const GROK_VOICES = [
-+    "altair",
-+    "ara",
-+    "atlas",
-+    "aurora",
-+    "carina",
-+    "castor",
-+    "celeste",
-+    "cosmo",
-+    "eve",
-+    "helios",
-+    "helix",
-+    "iris",
-+    "kepler",
-+    "leo",
-+    "liora",
-+    "lumen",
-+    "luna",
-+    "lux",
-+    "naksh",
-+    "orion",
-+    "perseus",
-+    "rex",
-+    "rigel",
-+    "sal",
-+    "sirius",
-+    "ursa",
-+    "zagan",
-+    "zenith",
-+];
-+export const GROK_MODELS = [
-+    "grok-voice-latest",
-+    "grok-voice-think-fast-2.0",
-+];
-+export const GROK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-+export const GEMINI_LIVE_MODEL = "gemini-4-live";
-+export const GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe-live";
-+export const GEMINI_THINKING_LEVELS = [
-+    "",
-+    "MINIMAL",
-+    "LOW",
-+    "MEDIUM",
-+    "HIGH",
-+];
-+export const GEMINI_ACTIVITY_DETECTION = ["automatic", "manual"];
-+export const GEMINI_SPEECH_START_SENSITIVITIES = [
-+    "",
-+    "START_SENSITIVITY_HIGH",
-+    "START_SENSITIVITY_LOW",
-+];
-+export const GEMINI_SPEECH_END_SENSITIVITIES = [
-+    "",
-+    "END_SENSITIVITY_HIGH",
-+    "END_SENSITIVITY_LOW",
-+];
-+export const GEMINI_ACTIVITY_HANDLING = [
-+    "",
-+    "START_OF_ACTIVITY_INTERRUPTS",
-+    "NO_INTERRUPTION",
-+];
-+export const GEMINI_TURN_COVERAGE = [
-+    "",
-+    "TURN_INCLUDES_ONLY_ACTIVITY",
-+    "TURN_INCLUDES_ALL_INPUT",
-+    "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO",
-+];

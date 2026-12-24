@@ -1,214 +1,12 @@
-diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-index 0521e04..755d35c 100644
---- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-+++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/activation.js
-@@ -1 +1,195 @@
--import{hasToolAudioHost as S}from"@howaboua/pi-codex-wire/audio";import{getCodeModeExtensionToolSnapshot as M}from"../../code-mode-extension-tools.js";import{renderCodexStatus as _}from"../../ui/status.js";import{ALL_CODEX_ADAPTER_TOOL_NAMES as A,isAdapterRuntime as w,resolveAdapterRuntimePlanForState as O}from"./runtime-plan.js";import{nestedSelectionMigration as b}from"./native-nested-selection.js";import{EXEC_TOOL_NAMES as p,NESTED_ADAPTER_TOOL_NAMES as D,READ_AUDIO_TOOL_NAME as T,REPLACED_PI_TOOL_NAMES as R,STATUS_KEY as L,VIEW_IMAGE_TOOL_NAME as f}from"./tool-set.js";export function syncAdapter(o,d,e){e.availableToolNames=o.getAllTools().map((s)=>s.name);const i=O(d,e);I(e,o.getActiveTools());const l=e.enabled||w(i)?M(o,d,{refreshGates:!0}):{tools:[],allToolNames:[]};if(w(i))C(o,d,e,i,l);else x(o,d,e,i,l);return i}function C(o,d,e,i,l){const s=P(e,i),a=e.suspendedNestedToolNames;delete e.suspendedNestedToolNames;const t=e.enabled?N(e.adapterOwnedToolNames??i.ownedToolNames,i.ownedToolNames):i.ownedToolNames;if(!e.enabled){e.previousToolNames=stripAdapterTools(o.getActiveTools(),t);e.enabled=!0}const c=E(e,o.getActiveTools(),l),u=c.includes("view_media")||l.tools.some((m)=>m.name==="view_media");let r=c;if(s){const m=[e.appliedRuntimeToolNames??[],c].some((n)=>p.every((g)=>n.includes(g))),v=!e.appliedRuntimeKind&&p.every((n)=>c.includes(n))?b(d,c):void 0;r=N(i.toolNames,i.nestedToolNames.filter((n)=>!(u&&n===f)&&e.availableToolNames?.includes(n)&&(v==="all"||v==="audio"&&n===T||(m?c.includes(n):!a||a.includes(n)))),stripAdapterTools(c,t))}if(u){r=r.filter((m)=>m!==f);e.viewImageDeferredForViewMedia=!0}else if(e.viewImageDeferredForViewMedia){delete e.viewImageDeferredForViewMedia;if(e.availableToolNames?.includes(f)&&!r.includes(f))r=N(r,[f])}if(!S(o,d)){if(r.includes(T))e.readAudioDeferred=!0;r=r.filter((m)=>m!==T)}else if(e.readAudioDeferred){delete e.readAudioDeferred;if(e.availableToolNames?.includes(T))r=N(r,[T])}e.adapterOwnedToolNames=i.ownedToolNames;e.appliedRuntimeKind=i.kind;if(s)o.setActiveTools(r);else h(o,r);e.appliedRuntimeToolNames=[...i.toolNames];e.appliedActiveToolNames=[...o.getActiveTools()];_(d,e,i)}function x(o,d,e,i,l){const s=e.adapterOwnedToolNames??i.ownedToolNames;if(e.enabled||!(i.kind==="inactive"&&i.missingToolNames)&&o.getActiveTools().some((a)=>s.includes(a))){const a=o.getActiveTools();if(e.appliedRuntimeKind||p.every((u)=>a.includes(u)))e.suspendedNestedToolNames=N(a.filter((u)=>D.includes(u)),e.readAudioDeferred?[T]:[]);const t=e.enabled?E(e,a,l):a,c=e.enabled?e.previousToolNames??[]:[];h(o,restoreTools(c,t,s))}e.enabled=!1;delete e.adapterOwnedToolNames;delete e.codeModeExtensionToolNames;delete e.activeCodeModeExtensionToolNames;delete e.appliedRuntimeKind;delete e.appliedRuntimeToolNames;delete e.appliedActiveToolNames;delete e.readAudioDeferred;delete e.hiddenCodeModeToolNames;delete e.viewImageDeferredForViewMedia;if(d.hasUI)d.ui.setStatus(L,i.kind==="inactive"&&i.modeIssue?`Codex adapter off: ${i.modeIssue}`:i.kind==="inactive"&&i.missingToolNames?`Codex adapter off: unavailable tools (${i.missingToolNames.join(", ")}); check tool allowlist`:void 0)}function E(o,d,e){const i=o.previousToolNames??[],l=new Set(e.allToolNames),s=o.codeModeExtensionToolNames??[],a=o.activeCodeModeExtensionToolNames??s.filter((n)=>i.includes(n)),t=new Set(a),c=[...new Set(e.tools.map((n)=>n.topLevelName??n.name))],u=new Set(c),r=a.filter((n)=>!l.has(n)&&i.includes(n));o.previousToolNames=i.filter((n)=>!l.has(n)||u.has(n));for(const n of c)if(!o.previousToolNames.includes(n)&&(d.includes(n)||!t.has(n)&&s.includes(n)))o.previousToolNames.push(n);o.codeModeExtensionToolNames=e.allToolNames;o.activeCodeModeExtensionToolNames=c;const m=o.previousToolNames.filter((n)=>u.has(n)),v=new Set(m);return N(d.filter((n)=>!l.has(n)||v.has(n)),r,m)}function I(o,d){if(!o.enabled||!o.appliedActiveToolNames)return;const e=new Set(d),i=new Set(o.appliedActiveToolNames),l=new Set(o.adapterOwnedToolNames??[]);o.previousToolNames=(o.previousToolNames??[]).filter((s)=>!i.has(s)||e.has(s));for(const s of d)if(!i.has(s)&&!l.has(s)&&!o.previousToolNames.includes(s))o.previousToolNames.push(s)}function P(o,d){return!o.enabled||o.appliedRuntimeKind!==d.kind||!k(o.appliedRuntimeToolNames??[],d.toolNames)}function N(...o){return[...new Set(o.flat())]}function h(o,d){const e=o.getActiveTools();if(e.length!==d.length||e.some((i,l)=>i!==d[l]))o.setActiveTools(d)}export function mergeAdapterTools(o,d,e=d){const i=new Set([...d,...e]),l=o.filter((s)=>!R.includes(s)&&!i.has(s));return[...d,...l]}export function restoreTools(o,d,e=A){const i=stripAdapterTools(o,e);for(const l of d)if(!e.includes(l)&&!i.includes(l))i.push(l);return i}export function stripAdapterTools(o,d=A){return o.filter((e)=>!d.includes(e))}function k(o,d){return o.length===d.length&&o.every((e,i)=>e===d[i])}
-\ No newline at end of file
-+import { hasToolAudioHost } from "@howaboua/pi-codex-wire/audio";
-+import { getCodeModeExtensionToolSnapshot } from "../../code-mode-extension-tools.js";
-+import { renderCodexStatus } from "../../ui/status.js";
-+import { ALL_CODEX_ADAPTER_TOOL_NAMES, isAdapterRuntime, resolveAdapterRuntimePlanForState, } from "./runtime-plan.js";
-+import { nestedSelectionMigration } from "./native-nested-selection.js";
-+import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES, STATUS_KEY, VIEW_IMAGE_TOOL_NAME, } from "./tool-set.js";
-+export function syncAdapter(pi, ctx, state) {
-+    state.availableToolNames = pi.getAllTools().map((tool) => tool.name);
-+    const plan = resolveAdapterRuntimePlanForState(ctx, state);
-+    reconcileExternalToolLoadout(state, pi.getActiveTools());
-+    const extensionTools = state.enabled || isAdapterRuntime(plan)
-+        ? getCodeModeExtensionToolSnapshot(pi, ctx, { refreshGates: true })
-+        : { tools: [], allToolNames: [] };
-+    if (isAdapterRuntime(plan))
-+        enableAdapter(pi, ctx, state, plan, extensionTools);
-+    else
-+        disableAdapter(pi, ctx, state, plan, extensionTools);
-+    return plan;
-+}
-+function enableAdapter(pi, ctx, state, plan, extensionTools) {
-+    const changed = hasRuntimePlanChanged(state, plan);
-+    const restoredNestedToolNames = state.suspendedNestedToolNames;
-+    delete state.suspendedNestedToolNames;
-+    const owned = state.enabled
-+        ? mergeToolNames(state.adapterOwnedToolNames ?? plan.ownedToolNames, plan.ownedToolNames)
-+        : plan.ownedToolNames;
-+    if (!state.enabled) {
-+        state.previousToolNames = stripAdapterTools(pi.getActiveTools(), owned);
-+        state.enabled = true;
-+    }
-+    const projectedTools = reconcileExtensionToolProjection(state, pi.getActiveTools(), extensionTools);
-+    const viewMediaActive = projectedTools.includes("view_media") ||
-+        extensionTools.tools.some((tool) => tool.name === "view_media");
-+    let tools = projectedTools;
-+    if (changed) {
-+        // A restored Code selection carries its own optional tools, even before
-+        // this instance has applied any loadout.
-+        const hadExecLoadout = [
-+            state.appliedRuntimeToolNames ?? [],
-+            projectedTools,
-+        ].some((selection) => EXEC_TOOL_NAMES.every((name) => selection.includes(name)));
-+        const migration = !state.appliedRuntimeKind &&
-+            EXEC_TOOL_NAMES.every((name) => projectedTools.includes(name))
-+            ? nestedSelectionMigration(ctx, projectedTools)
-+            : undefined;
-+        // Pi persists the admitted selection. Hide replaced declarations at request time.
-+        tools = mergeToolNames(plan.toolNames, plan.nestedToolNames.filter((name) => state.availableToolNames?.includes(name) &&
-+            ((migration === "all" && name !== READ_AUDIO_TOOL_NAME) ||
-+                (migration === "audio" && name === READ_AUDIO_TOOL_NAME) ||
-+                (hadExecLoadout
-+                    ? projectedTools.includes(name)
-+                    : !restoredNestedToolNames ||
-+                        restoredNestedToolNames.includes(name)))), stripAdapterTools(projectedTools, owned));
-+    }
-+    if (viewMediaActive) {
-+        // Restore only a tool admitted before the temporary media replacement.
-+        if (tools.includes(VIEW_IMAGE_TOOL_NAME))
-+            state.viewImageDeferredForViewMedia = true;
-+        tools = tools.filter((name) => name !== VIEW_IMAGE_TOOL_NAME);
-+    }
-+    else if (state.viewImageDeferredForViewMedia) {
-+        delete state.viewImageDeferredForViewMedia;
-+        if (state.availableToolNames?.includes(VIEW_IMAGE_TOOL_NAME) &&
-+            !tools.includes(VIEW_IMAGE_TOOL_NAME))
-+            tools = mergeToolNames(tools, [VIEW_IMAGE_TOOL_NAME]);
-+    }
-+    if (!hasToolAudioHost(pi, ctx)) {
-+        if (tools.includes(READ_AUDIO_TOOL_NAME))
-+            state.readAudioDeferred = true;
-+        tools = tools.filter((name) => name !== READ_AUDIO_TOOL_NAME);
-+    }
-+    else if (state.readAudioDeferred) {
-+        delete state.readAudioDeferred;
-+        if (state.availableToolNames?.includes(READ_AUDIO_TOOL_NAME))
-+            tools = mergeToolNames(tools, [READ_AUDIO_TOOL_NAME]);
-+    }
-+    state.adapterOwnedToolNames = plan.ownedToolNames;
-+    state.appliedRuntimeKind = plan.kind;
-+    // The prepareLoadout hook needs the new runtime kind even if Pi already selected these names.
-+    if (changed)
-+        pi.setActiveTools(tools);
-+    else
-+        setActiveTools(pi, tools);
-+    state.appliedRuntimeToolNames = [...plan.toolNames];
-+    state.appliedActiveToolNames = [...pi.getActiveTools()];
-+    renderCodexStatus(ctx, state, plan);
-+}
-+function disableAdapter(pi, ctx, state, plan, extensionTools) {
-+    const owned = state.adapterOwnedToolNames ?? plan.ownedToolNames;
-+    if (state.enabled ||
-+        (!(plan.kind === "inactive" && plan.missingToolNames) &&
-+            pi.getActiveTools().some((name) => owned.includes(name)))) {
-+        const activeTools = pi.getActiveTools();
-+        if (state.appliedRuntimeKind ||
-+            EXEC_TOOL_NAMES.every((name) => activeTools.includes(name)))
-+            state.suspendedNestedToolNames = mergeToolNames(activeTools.filter((name) => NESTED_ADAPTER_TOOL_NAMES.includes(name)), state.readAudioDeferred ? [READ_AUDIO_TOOL_NAME] : []);
-+        const currentTools = state.enabled
-+            ? reconcileExtensionToolProjection(state, activeTools, extensionTools)
-+            : activeTools;
-+        // Registration cleanup has no prior loadout to restore, even after an earlier activation.
-+        const previous = state.enabled ? (state.previousToolNames ?? []) : [];
-+        setActiveTools(pi, restoreTools(previous, currentTools, owned));
-+    }
-+    state.enabled = false;
-+    delete state.adapterOwnedToolNames;
-+    delete state.codeModeExtensionToolNames;
-+    delete state.activeCodeModeExtensionToolNames;
-+    delete state.appliedRuntimeKind;
-+    delete state.appliedRuntimeToolNames;
-+    delete state.appliedActiveToolNames;
-+    delete state.readAudioDeferred;
-+    delete state.hiddenCodeModeToolNames;
-+    delete state.viewImageDeferredForViewMedia;
-+    if (ctx.hasUI)
-+        ctx.ui.setStatus(STATUS_KEY, plan.kind === "inactive" && plan.modeIssue
-+            ? `Codex adapter off: ${plan.modeIssue}`
-+            : plan.kind === "inactive" && plan.missingToolNames
-+                ? `Codex adapter off: unavailable tools (${plan.missingToolNames.join(", ")}); check tool allowlist`
-+                : undefined);
-+}
-+function reconcileExtensionToolProjection(state, currentTools, extensionTools) {
-+    const previousTools = state.previousToolNames ?? [];
-+    const managedNames = new Set(extensionTools.allToolNames);
-+    const previousManagedNames = state.codeModeExtensionToolNames ?? [];
-+    const previousActiveNames = state.activeCodeModeExtensionToolNames ??
-+        previousManagedNames.filter((name) => previousTools.includes(name));
-+    const previousActiveNameSet = new Set(previousActiveNames);
-+    const activeNames = [
-+        ...new Set(extensionTools.tools.map((tool) => tool.topLevelName ?? tool.name)),
-+    ];
-+    const activeNameSet = new Set(activeNames);
-+    const releasedActiveNames = previousActiveNames.filter((name) => !managedNames.has(name) && previousTools.includes(name));
-+    state.previousToolNames = previousTools.filter((name) => !managedNames.has(name) || activeNameSet.has(name));
-+    for (const name of activeNames) {
-+        if (!state.previousToolNames.includes(name) &&
-+            (currentTools.includes(name) ||
-+                (!previousActiveNameSet.has(name) &&
-+                    previousManagedNames.includes(name))))
-+            state.previousToolNames.push(name);
-+    }
-+    state.codeModeExtensionToolNames = extensionTools.allToolNames;
-+    state.activeCodeModeExtensionToolNames = activeNames;
-+    // Keep nested integrations active so Pi records their admission for resume/tree.
-+    // The Code Mode loadout bridge hides their provider-facing declarations instead.
-+    const exposedActiveNames = state.previousToolNames.filter((name) => activeNameSet.has(name));
-+    const exposedActiveNameSet = new Set(exposedActiveNames);
-+    return mergeToolNames(currentTools.filter((name) => !managedNames.has(name) || exposedActiveNameSet.has(name)), releasedActiveNames, exposedActiveNames);
-+}
-+function reconcileExternalToolLoadout(state, currentTools) {
-+    if (!state.enabled || !state.appliedActiveToolNames)
-+        return;
-+    const current = new Set(currentTools);
-+    const applied = new Set(state.appliedActiveToolNames);
-+    const owned = new Set(state.adapterOwnedToolNames ?? []);
-+    state.previousToolNames = (state.previousToolNames ?? []).filter((name) => !applied.has(name) || current.has(name));
-+    for (const name of currentTools) {
-+        if (!applied.has(name) &&
-+            !owned.has(name) &&
-+            !state.previousToolNames.includes(name))
-+            state.previousToolNames.push(name);
-+    }
-+}
-+function hasRuntimePlanChanged(state, plan) {
-+    return (!state.enabled ||
-+        state.appliedRuntimeKind !== plan.kind ||
-+        !sameToolList(state.appliedRuntimeToolNames ?? [], plan.toolNames));
-+}
-+function mergeToolNames(...groups) {
-+    return [...new Set(groups.flat())];
-+}
-+function setActiveTools(pi, toolNames) {
-+    const current = pi.getActiveTools();
-+    if (current.length !== toolNames.length ||
-+        current.some((name, index) => name !== toolNames[index]))
-+        pi.setActiveTools(toolNames);
-+}
-+export function mergeAdapterTools(activeTools, adapterTools, adapterOwnedTools = adapterTools) {
-+    const owned = new Set([...adapterTools, ...adapterOwnedTools]);
-+    const preserved = activeTools.filter((name) => !REPLACED_PI_TOOL_NAMES.includes(name) && !owned.has(name));
-+    return [...adapterTools, ...preserved];
-+}
-+export function restoreTools(previousTools, activeTools, adapterOwnedTools = ALL_CODEX_ADAPTER_TOOL_NAMES) {
-+    const restored = stripAdapterTools(previousTools, adapterOwnedTools);
-+    for (const name of activeTools)
-+        if (!adapterOwnedTools.includes(name) && !restored.includes(name))
-+            restored.push(name);
-+    return restored;
-+}
-+export function stripAdapterTools(toolNames, adapterOwnedTools = ALL_CODEX_ADAPTER_TOOL_NAMES) {
-+    return toolNames.filter((name) => !adapterOwnedTools.includes(name));
-+}
-+function sameToolList(left, right) {
-+    return (left.length === right.length &&
-+        left.every((name, index) => name === right[index]));
-+}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
-index 6be62d2..b1a964e 100644
+index 5c528fd..bc2d56b 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/adapter/activation/native-nested-selection.js
-@@ -1 +1,126 @@
--import{getCurrentTools as L}from"@earendil-works/pi-ai";import{EXEC_TOOL_NAMES as g,NESTED_ADAPTER_TOOL_NAMES as c}from"./tool-set.js";const l="pi-codex-conversion-native-nested-selection",E=128,p=new WeakMap;function I(e){if(e.type!=="custom"||e.customType!==l)return;const{data:t}=e;if(t&&typeof t==="object"&&"readAudioDeferred"in t)return t.readAudioDeferred===!0?"audio-deferred":"current";return"pre-audio"}function u(e){for(let t=e.length-1;t>=0;t--){const n=I(e[t]);if(n!==void 0)return n}return}function y(e){const t=typeof e.getSessionId==="function"?e.getSessionId():void 0;let n=p.get(e);if(!n||n.sessionId!==t){n={sessionId:t,byLeafId:new Map};p.set(e,n)}return n}function f(e,t,n){e.byLeafId.delete(t);e.byLeafId.set(t,n);if(e.byLeafId.size>E){const o=e.byLeafId.keys().next().value;if(o!==void 0)e.byLeafId.delete(o)}}function m(e){if(typeof e.getLeafId!=="function")return u(e.getBranch());const t=e.getLeafId();if(t===null)return u(e.getBranch());const n=y(e);if(n.byLeafId.has(t))return n.byLeafId.get(t);if(typeof e.getEntry==="function"){let i=t;const d=new Set;while(i!==null){if(d.has(i))break;d.add(i);if(n.byLeafId.has(i)){const s=n.byLeafId.get(i);f(n,t,s);return s}const r=e.getEntry(i);if(!r)break;const a=I(r);if(a!==void 0){f(n,t,a);return a}i=r.parentId}if(i===null){f(n,t,void 0);return}}const o=u(e.getBranch());f(n,t,o);return o}export function nestedSelectionMigration(e,t){const n=m(e.sessionManager);if(n==="current")return;if(n==="audio-deferred")return"audio";const o=c.some((r)=>t.includes(r));if(n==="pre-audio")return o?"audio":void 0;const i=e.sessionManager.getBranch(),d=L(i.flatMap((r)=>r.type==="message"?[r.message]:[])).map(({name:r})=>r);if(!g.every((r)=>d.includes(r)))return;if(o)return"audio";if(!c.some((r)=>d.includes(r)))return"all"}export function recordNativeNestedSelection(e,t,n=!1){const o=n?"audio-deferred":"current";if(m(t.sessionManager)!==o){e.appendEntry(l,{readAudioDeferred:n});if(typeof t.sessionManager.getLeafId==="function"){const i=t.sessionManager.getLeafId();if(i!==null)f(y(t.sessionManager),i,o)}}}
+@@ -1 +1,121 @@
+-import{getCurrentTools as L}from"@earendil-works/pi-ai";import{EXEC_TOOL_NAMES as g,NESTED_ADAPTER_TOOL_NAMES as s}from"./tool-set.js";const l="pi-codex-conversion-native-nested-selection",E=128,m=new WeakMap;function I(e){if(e.type!=="custom"||e.customType!==l)return;const{data:t}=e;return t&&typeof t==="object"&&"viewMedia"in t?"current":"before-media"}function u(e){for(let t=e.length-1;t>=0;t--){const n=I(e[t]);if(n!==void 0)return n}return}function p(e){const t=typeof e.getSessionId==="function"?e.getSessionId():void 0;let n=m.get(e);if(!n||n.sessionId!==t){n={sessionId:t,byLeafId:new Map};m.set(e,n)}return n}function d(e,t,n){e.byLeafId.delete(t);e.byLeafId.set(t,n);if(e.byLeafId.size>E){const r=e.byLeafId.keys().next().value;if(r!==void 0)e.byLeafId.delete(r)}}function y(e){if(typeof e.getLeafId!=="function")return u(e.getBranch());const t=e.getLeafId();if(t===null)return u(e.getBranch());const n=p(e);if(n.byLeafId.has(t))return n.byLeafId.get(t);if(typeof e.getEntry==="function"){let o=t;const f=new Set;while(o!==null){if(f.has(o))break;f.add(o);if(n.byLeafId.has(o)){const c=n.byLeafId.get(o);d(n,t,c);return c}const i=e.getEntry(o);if(!i)break;const a=I(i);if(a!==void 0){d(n,t,a);return a}o=i.parentId}if(o===null){d(n,t,void 0);return}}const r=u(e.getBranch());d(n,t,r);return r}export function nestedSelectionMigration(e,t){const n=y(e.sessionManager);if(n==="current")return;const r=s.some((i)=>t.includes(i));if(n==="before-media")return r?"media":void 0;const o=e.sessionManager.getBranch(),f=L(o.flatMap((i)=>i.type==="message"?[i.message]:[])).map(({name:i})=>i);if(!g.every((i)=>f.includes(i)))return;if(r)return"media";if(!s.some((i)=>f.includes(i)))return"all"}export function recordNativeNestedSelection(e,t){const n="current";if(y(t.sessionManager)!==n){e.appendEntry(l,{viewMedia:!0});if(typeof t.sessionManager.getLeafId==="function"){const r=t.sessionManager.getLeafId();if(r!==null)d(p(t.sessionManager),r,n)}}}
 \ No newline at end of file
 +import { getCurrentTools } from "@earendil-works/pi-ai";
-+import { EXEC_TOOL_NAMES, NESTED_ADAPTER_TOOL_NAMES, READ_AUDIO_TOOL_NAME, REPLACED_PI_TOOL_NAMES } from "./tool-set.js";
++import { NESTED_ADAPTER_TOOL_NAMES, VIEW_MEDIA_TOOL_NAME, REPLACED_PI_TOOL_NAMES } from "./tool-set.js";
 +const NATIVE_NESTED_SELECTION_ENTRY = "pi-codex-conversion-native-nested-selection";
 +const MAX_CACHED_LEAVES = 128;
 +const nativeSelectionCacheBySessionManager = new WeakMap();
@@ -217,9 +15,9 @@ index 6be62d2..b1a964e 100644
 +        entry.customType !== NATIVE_NESTED_SELECTION_ENTRY)
 +        return undefined;
 +    const { data } = entry;
-+    if (data && typeof data === "object" && "readAudioDeferred" in data)
-+        return data.readAudioDeferred === true ? "audio-deferred" : "current";
-+    return "pre-audio";
++    return data && typeof data === "object" && "viewMedia" in data
++        ? "current"
++        : "before-media";
 +}
 +function nativeSelectionFormat(branch) {
 +    for (let index = branch.length - 1; index >= 0; index--) {
@@ -296,35 +94,30 @@ index 6be62d2..b1a964e 100644
 + * selections are deliberate; before native dispatch Pi saved no nested names. */
 +export function nestedSelectionMigration(ctx, selected) {
 +    const format = getNativeSelectionFormat(ctx.sessionManager);
-+    if (format === "current")
++    if (format !== "before-media")
 +        return;
-+    if (format === "audio-deferred")
-+        return "audio";
-+    const hasNested = NESTED_ADAPTER_TOOL_NAMES.some((name) => selected.includes(name));
-+    // Only the complete old effective default identifies an audio-default migration.
-+    // A nonempty subset may be an explicit restriction; an opaque legacy list is ambiguous.
-+    const hadOldDefault = [...NESTED_ADAPTER_TOOL_NAMES, ...REPLACED_PI_TOOL_NAMES]
-+        .filter((name) => name !== READ_AUDIO_TOOL_NAME)
-+        .every((name) => selected.includes(name));
-+    if (format === "pre-audio")
-+        return hadOldDefault ? "audio" : undefined;
 +    const branch = ctx.sessionManager.getBranch();
-+    const recordedNames = getCurrentTools(branch.flatMap((entry) => entry.type === "message" ? [entry.message] : [])).map(({ name }) => name);
-+    if (!EXEC_TOOL_NAMES.every((name) => recordedNames.includes(name)))
-+        return;
-+    if (hasNested)
-+        return hadOldDefault ? "audio" : undefined;
-+    if (!NESTED_ADAPTER_TOOL_NAMES.some((name) => recordedNames.includes(name)))
-+        return "all";
++    const recorded = getCurrentTools(branch.flatMap(entry =>
++        entry.type === "message" ? [entry.message] : [])).map(tool => tool.name);
++    // Pi may have filtered retired tools out of the live selection. Never
++    // infer a combined media grant from only one old tool or an opaque list.
++    const marker = branch.findLast(entry => entry.type === "custom" &&
++        entry.customType === NATIVE_NESTED_SELECTION_ENTRY)?.data;
++    const had = name => recorded.includes(name) || selected.includes(name);
++    if (!had("view_image")) return;
++    if (had("read_audio") || marker?.readAudioDeferred === true) return "media";
++    if (!marker || typeof marker !== "object" ||
++        "readAudioDeferred" in marker) return;
++    const full = [...NESTED_ADAPTER_TOOL_NAMES, ...REPLACED_PI_TOOL_NAMES]
++        .every(name => name === VIEW_MEDIA_TOOL_NAME || selected.includes(name));
++    if (full) return "media";
 +}
-+/** Pi owns the selected names. Record only when a missing read_audio means
-+ * host suppression rather than deselection, including after model changes. */
-+export function recordNativeNestedSelection(pi, ctx, readAudioDeferred = false) {
-+    const format = readAudioDeferred
-+        ? "audio-deferred"
-+        : "current";
++/** Pi owns the selected names. Record that a missing view_media means it was
++ * deselected, not that the selection predates it. */
++export function recordNativeNestedSelection(pi, ctx) {
++    const format = "current";
 +    if (getNativeSelectionFormat(ctx.sessionManager) !== format) {
-+        pi.appendEntry(NATIVE_NESTED_SELECTION_ENTRY, { readAudioDeferred });
++        pi.appendEntry(NATIVE_NESTED_SELECTION_ENTRY, { viewMedia: true });
 +        if (typeof ctx.sessionManager.getLeafId === "function") {
 +            const updatedLeafId = ctx.sessionManager.getLeafId();
 +            if (updatedLeafId !== null) {
@@ -703,28 +496,29 @@ index 0000000..9c202a1
 +    }));
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
-index dd347c8..576e072 100644
+index ffb922b..8332b9e 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/apply-patch/tool.js
-@@ -1 +1,232 @@
--import{obj as C,str as D}from"@earendil-works/pi-schema";import{withFileMutationQueue as j}from"@earendil-works/pi-coding-agent";import{Container as S,Text as c}from"@earendil-works/pi-tui";import{parsePatchActions as k}from"../../patch/parser.js";import{resolvePatchPath as U}from"../../patch/paths.js";import{ExecutePatchError as q}from"../../patch/types.js";import{getExperimentalToolSampling as O}from"../tool-sampling.js";import{recordApplyPatchDisplayInput as z,recordApplyPatchDisplayOutcome as d,shouldCompactApplyPatchDisplay as B}from"./display-broker.js";import{formatPatchTarget as W}from"./rendering.js";import{executePatchWithRust as H}from"./executor.js";import{addContextRecovery as N,buildPartialFailureMessage as Q,diagnosePatchCause as K}from"./failure-diagnostics.js";import{isApplyPatchToolDetails as R,markApplyPatchFailure as _,markApplyPatchPartialFailure as L,renderApplyPatchCallFromState as Y,setApplyPatchRenderState as G}from"./render-state.js";const J=C({input:D({description:"*** Begin Patch / *** End Patch; Add (+ on every line)/Update/Delete File sections. *** Move to: path immediately follows its Update File header; requires a nonempty @@ hunk (one unchanged context line for pure moves). Hunks MUST follow file order and MUST NOT overlap, including context; merge overlapping hunks. Indentation is literal"})},{open:!0});function V(t){if(!t||typeof t!=="object"||!("input"in t)||typeof t.input!=="string")throw Error("apply_patch requires a string 'input' parameter");return{patchText:t.input}}function X(t){if(t&&typeof t==="object"){if("input"in t&&typeof t.input==="string")return{input:t.input};if("patchText"in t&&typeof t.patchText==="string")return{input:t.patchText};if("patch"in t&&typeof t.patch==="string")return{input:t.patch}}return t}function Z(t){return[`changed ${t.changedFiles.length} file${t.changedFiles.length===1?"":"s"}`,`created ${t.createdFiles.length}`,`deleted ${t.deletedFiles.length}`,`moved ${t.movedFiles.length}`].join(", ")}function I(t){return Array.from(new Set(t.filter((r)=>typeof r==="string"&&r.length>0)))}function tt(t){try{return k({text:t})}catch{return}}function et(t,r){if(!r)return[];try{const a=r.flatMap((n)=>[n.path,n.movePath]);return[...new Set(a.filter((n)=>!!n).map((n)=>U({cwd:t,patchPath:n})))].sort()}catch{return[]}}async function rt(t,r,a){const n=et(t,r),f=(e)=>e>=n.length?a():j(n[e],()=>f(e+1));return f(0)}function nt(t,r){return I(t.failures.map(({action:a})=>W(a.path,a.type==="update"?a.movePath:void 0,r)))}export{clearApplyPatchRenderState,isApplyPatchToolDetails}from"./render-state.js";const at=(t,r,a,n={})=>new c(Y(t&&typeof t==="object"&&"input"in t?{input:t.input}:{},r,{...a,showCollapsedDiff:n.showDiffWhenCollapsed}),0,0);function F(t){return new c(`${t.fg("dim","•")} ${t.bold("Patching")}`,0,0)}export function createApplyPatchTool(t={}){const r=O("apply_patch"),a=(e)=>B(e?.toolCallId,e?.executionStarted),n=(e,o,i)=>a(i)?F(o):at(e,o,i,t),f=(e,{isPartial:o},i,m)=>{if(a(m)){if(o)return F(i);if(R(e.details)){if(e.details.status==="partial_failure")return new c(i.fg("error","• Patch partially failed"),0,0);return new c(i.fg("dim",`• Applied patch (${Z(e.details.result)})`),0,0)}if(m.isError)return new c(i.fg("error","• Patch failed"),0,0);return new S}if(o)return new c(`${i.fg("dim","•")} ${i.bold("Patching")}`,0,0);return new S};return{name:"apply_patch",label:"apply_patch",description:"Patch files",...t.promptSnippet===!1?{}:{promptSnippet:"Edit files with patch"},parameters:J,...r?{constrainedSampling:r}:{},executionMode:"sequential",prepareArguments:X,async execute(e,o,i,m,s){if(i?.aborted)throw Error("apply_patch aborted");const l=V(o),y=tt(l.patchText);z(e,l.patchText);G(e,l.patchText,s.cwd,"pending",void 0,y);let P;try{P=await rt(s.cwd,y,()=>H({cwd:s.cwd,patchText:l.patchText,signal:i,customRustBinariesDir:t.customRustBinariesDir,parsedActions:y}))}catch(p){if(p instanceof q){const b=p.hasPartialSuccess(),u=nt(p,s.cwd),g=u.join(", "),{cause:w,hasActualSnippet:M}=await K({cwd:s.cwd,patchText:l.patchText,cause:p.message,failedPaths:p.failures.map(({action:h})=>h.path)});if(b){const h=Q(p.result,g,w);L(e,u);const E={status:"partial_failure",result:p.result,failedTargets:u};d(e,{content:h,details:E,error:h,isError:!0});return{isError:!0,content:[{type:"text",text:h}],details:E}}const v=g?`apply_patch failed while patching ${g}: ${w}`:`apply_patch failed: ${w}`,x=N(v,p.message,u,M);_(e,"failed",u);d(e,{error:x,isError:!0});throw Error(x)}_(e,"failed");d(e,{error:p instanceof Error?p.message:String(p),isError:!0});throw p}const A=P.fuzz>0?"Applied patch. Change details may be incomplete. Inspect the affected paths":"OK",T={status:"success",result:P};d(e,{content:A,details:T,isError:!1});return{content:[{type:"text",text:A}],details:T}},renderCall:t.renderCall??n,renderResult:t.renderResult??f}}export function registerApplyPatchResultEvent(t){t.on("tool_result",(r)=>{if(r.toolName==="apply_patch"&&R(r.details)&&r.details.status==="partial_failure")return{isError:!0};return})}
+@@ -1 +1,216 @@
+-import{PATCH_DESCRIPTION as b,PATCH_SYNTAX as C}from"../../shared/tool-copy.js";import{obj as F,str as D}from"@earendil-works/pi-schema";import{withFileMutationQueue as j}from"@earendil-works/pi-coding-agent";import{Container as g,Text as c}from"@earendil-works/pi-tui";import{parsePatchActions as v}from"../../patch/parser.js";import{resolvePatchPath as M}from"../../patch/paths.js";import{executePatch as O}from"../../shared/patch/executor.js";import{describeFailure as H}from"../../shared/patch/failure-diagnostics.js";import{ExecutePatchError as N}from"../../shared/patch/patch-outcome.js";import{getExperimentalToolSampling as k}from"../tool-sampling.js";import{recordApplyPatchDisplayInput as q,recordApplyPatchDisplayOutcome as f,shouldCompactApplyPatchDisplay as Q}from"./display-broker.js";import{patchEnvironment as W}from"./environment.js";import{isApplyPatchToolDetails as x,markApplyPatchFailure as _,markApplyPatchPartialFailure as Y,renderApplyPatchCallFromState as z,setApplyPatchRenderState as K}from"./render-state.js";const L=F({input:D({description:C})},{open:!0});function U(t){if(!t||typeof t!=="object"||!("input"in t)||typeof t.input!=="string")throw Error("apply_patch requires a string 'input' parameter");return{patchText:t.input}}function X(t){if(t&&typeof t==="object"){if("input"in t&&typeof t.input==="string")return{input:t.input};if("patchText"in t&&typeof t.patchText==="string")return{input:t.patchText};if("patch"in t&&typeof t.patch==="string")return{input:t.patch}}return t}function B(t){return[`changed ${t.changedFiles.length} file${t.changedFiles.length===1?"":"s"}`,`created ${t.createdFiles.length}`,`deleted ${t.deletedFiles.length}`,`moved ${t.movedFiles.length}`].join(", ")}function G(t){try{return v({text:t})}catch{return}}function J(t,r){if(!r)return[];try{const p=r.flatMap((n)=>[n.path,n.movePath]);return[...new Set(p.filter((n)=>!!n).map((n)=>M({cwd:t,patchPath:n})))].sort()}catch{return[]}}async function V(t,r,p){const n=J(t,r),l=(e)=>e>=n.length?p():j(n[e],()=>l(e+1));return l(0)}export{clearApplyPatchRenderState,isApplyPatchToolDetails}from"./render-state.js";const Z=(t,r,p,n={})=>new c(z(t&&typeof t==="object"&&"input"in t?{input:t.input}:{},r,{...p,showCollapsedDiff:n.showDiffWhenCollapsed}),0,0);function S(t){return new c(`${t.fg("dim","•")} ${t.bold("Patching")}`,0,0)}export function createApplyPatchTool(t={}){const r=k("apply_patch"),p=(e)=>Q(e?.toolCallId,e?.executionStarted),n=(e,o,i)=>p(i)?S(o):Z(e,o,i,t),l=(e,{isPartial:o},i,h)=>{if(p(h)){if(o)return S(i);if(x(e.details)){if(e.details.status==="partial_failure")return new c(i.fg("error","• Patch partially failed"),0,0);return new c(i.fg("dim",`• Applied patch (${B(e.details.result)})`),0,0)}if(h.isError)return new c(i.fg("error","• Patch failed"),0,0);return new g}if(o)return new c(`${i.fg("dim","•")} ${i.bold("Patching")}`,0,0);return new g};return{name:"apply_patch",label:"apply_patch",description:b,...t.promptSnippet===!1?{}:{promptSnippet:"Edit files with patch"},parameters:L,...r?{constrainedSampling:r}:{},executionMode:"sequential",prepareArguments:X,async execute(e,o,i,h,d){if(i?.aborted)throw Error("apply_patch aborted");const s=U(o),P=G(s.patchText);q(e,s.patchText);K(e,s.patchText,d.cwd,"pending",void 0,P);const A=W(d.cwd,i);let m;try{m=await V(d.cwd,P,()=>O(A,s.patchText))}catch(a){if(a instanceof N){const{message:u,failedTargets:y}=H(A,a);if(a.hasPartialSuccess()){Y(e,y);const E={status:"partial_failure",result:a.result,failedTargets:y};f(e,{content:u,details:E,error:u,isError:!0});return{isError:!0,content:[{type:"text",text:u}],details:E}}_(e,"failed",y);f(e,{error:u,isError:!0});throw Error(u)}_(e,"failed");f(e,{error:a instanceof Error?a.message:String(a),isError:!0});throw a}const{result:R}=m,w=m.exact?"OK":"Applied patch. Change details may be incomplete. Inspect the affected paths",T={status:"success",result:R};f(e,{content:w,details:T,isError:!1});return{content:[{type:"text",text:w}],details:T}},renderCall:t.renderCall??n,renderResult:t.renderResult??l}}export function registerApplyPatchResultEvent(t){t.on("tool_result",(r)=>{if(r.toolName==="apply_patch"&&x(r.details)&&r.details.status==="partial_failure")return{isError:!0};return})}
 \ No newline at end of file
++import { PATCH_DESCRIPTION, PATCH_SYNTAX } from "../../shared/tool-copy.js";
 +import { obj, str } from "@earendil-works/pi-schema";
 +import { captureDisplayFiles, pairDisplayFiles } from "./display-snapshots.js";
 +import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 +import { Container, Text } from "@earendil-works/pi-tui";
 +import { parsePatchActions } from "../../patch/parser.js";
 +import { resolvePatchPath } from "../../patch/paths.js";
-+import { ExecutePatchError, } from "../../patch/types.js";
++import { executePatch } from "../../shared/patch/executor.js";
++import { describeFailure } from "../../shared/patch/failure-diagnostics.js";
++import { ExecutePatchError, } from "../../shared/patch/patch-outcome.js";
 +import { getExperimentalToolSampling } from "../tool-sampling.js";
 +import { recordApplyPatchDisplayInput, recordApplyPatchDisplayOutcome, shouldCompactApplyPatchDisplay, } from "./display-broker.js";
-+import { formatPatchTarget } from "./rendering.js";
-+import { executePatchWithRust } from "./executor.js";
-+import { addContextRecovery, buildPartialFailureMessage, diagnosePatchCause, } from "./failure-diagnostics.js";
++import { patchEnvironment } from "./environment.js";
 +import { isApplyPatchToolDetails, markApplyPatchFailure, markApplyPatchPartialFailure, renderApplyPatchCallFromState, setApplyPatchRenderState, } from "./render-state.js";
 +const APPLY_PATCH_PARAMETERS = obj({
 +    input: str({
-+        description: "*** Begin Patch / *** End Patch; Add (+ on every line)/Update/Delete File sections. *** Move to: path immediately follows its Update File header; requires a nonempty @@ hunk (one unchanged context line for pure moves). Hunks MUST follow file order and MUST NOT overlap, including context; merge overlapping hunks. Indentation is literal",
++        description: PATCH_SYNTAX,
 +    }),
 +}, { open: true });
 +function parseApplyPatchParams(params) {
@@ -755,15 +549,12 @@ index dd347c8..576e072 100644
 +        `moved ${result.movedFiles.length}`,
 +    ].join(", ");
 +}
-+function uniqueStrings(values) {
-+    return Array.from(new Set(values.filter((value) => typeof value === "string" && value.length > 0)));
-+}
 +function tryParsePatchActions(patchText) {
 +    try {
 +        return parsePatchActions({ text: patchText });
 +    }
 +    catch {
-+        // The Rust helper remains authoritative for malformed patch errors.
++        // The engine remains authoritative for malformed patch errors.
 +        return undefined;
 +    }
 +}
@@ -782,7 +573,7 @@ index dd347c8..576e072 100644
 +        ].sort();
 +    }
 +    catch {
-+        // The Rust helper remains authoritative for malformed patch errors.
++        // The engine remains authoritative for malformed patch errors.
 +        return [];
 +    }
 +}
@@ -792,9 +583,6 @@ index dd347c8..576e072 100644
 +        ? fn()
 +        : withFileMutationQueue(paths[index], () => run(index + 1));
 +    return run(0);
-+}
-+function describeFailedActions(error, cwd) {
-+    return uniqueStrings(error.failures.map(({ action }) => formatPatchTarget(action.path, action.type === "update" ? action.movePath : undefined, cwd)));
 +}
 +export { clearApplyPatchRenderState, isApplyPatchToolDetails, } from "./render-state.js";
 +const renderApplyPatchCallWithOptionalContext = (args, theme, context, options = {}) => new Text(renderApplyPatchCallFromState(args && typeof args === "object" && "input" in args
@@ -829,7 +617,7 @@ index dd347c8..576e072 100644
 +    return {
 +        name: "apply_patch",
 +        label: "apply_patch",
-+        description: "Patch files",
++        description: PATCH_DESCRIPTION,
 +        ...(options.promptSnippet === false
 +            ? {}
 +            : { promptSnippet: "Edit files with patch" }),
@@ -844,9 +632,10 @@ index dd347c8..576e072 100644
 +            const parsedActions = tryParsePatchActions(typedParams.patchText);
 +            recordApplyPatchDisplayInput(toolCallId, typedParams.patchText);
 +            setApplyPatchRenderState(toolCallId, typedParams.patchText, ctx.cwd, "pending", undefined, parsedActions);
-+            let result;
++            const env = patchEnvironment(ctx.cwd, signal);
++            let outcome;
 +            try {
-+                result = await withTouchedFileMutationQueues(ctx.cwd, parsedActions, async () => {
++                outcome = await withTouchedFileMutationQueues(ctx.cwd, parsedActions, async () => {
 +                    // Capture inside the existing mutation queue, before another nested
 +                    // patch can overwrite this call's result. Tool results stay unchanged.
 +                    const paths = shouldCompactApplyPatchDisplay(toolCallId, true)
@@ -854,7 +643,7 @@ index dd347c8..576e072 100644
 +                    let before;
 +                    try { before = await captureDisplayFiles(paths); } catch { /* display only */ }
 +                    try {
-+                        return await executePatchWithRust({ cwd: ctx.cwd, patchText: typedParams.patchText, signal, customRustBinariesDir: options.customRustBinariesDir, parsedActions });
++                        return await executePatch(env, typedParams.patchText);
 +                    } finally {
 +                        try {
 +                            if (before?.length) recordApplyPatchDisplayOutcome(toolCallId, {
@@ -866,17 +655,8 @@ index dd347c8..576e072 100644
 +            }
 +            catch (error) {
 +                if (error instanceof ExecutePatchError) {
-+                    const partial = error.hasPartialSuccess();
-+                    const failedTargets = describeFailedActions(error, ctx.cwd);
-+                    const failedTargetSummary = failedTargets.join(", ");
-+                    const { cause, hasActualSnippet } = await diagnosePatchCause({
-+                        cwd: ctx.cwd,
-+                        patchText: typedParams.patchText,
-+                        cause: error.message,
-+                        failedPaths: error.failures.map(({ action }) => action.path),
-+                    });
-+                    if (partial) {
-+                        const recoveryMessage = buildPartialFailureMessage(error.result, failedTargetSummary, cause);
++                    const { message, failedTargets } = describeFailure(env, error);
++                    if (error.hasPartialSuccess()) {
 +                        markApplyPatchPartialFailure(toolCallId, failedTargets);
 +                        const details = {
 +                            status: "partial_failure",
@@ -884,21 +664,17 @@ index dd347c8..576e072 100644
 +                            failedTargets,
 +                        };
 +                        recordApplyPatchDisplayOutcome(toolCallId, {
-+                            content: recoveryMessage,
++                            content: message,
 +                            details,
-+                            error: recoveryMessage,
++                            error: message,
 +                            isError: true,
 +                        });
 +                        return {
 +                            isError: true,
-+                            content: [{ type: "text", text: recoveryMessage }],
++                            content: [{ type: "text", text: message }],
 +                            details,
 +                        };
 +                    }
-+                    const rawMessage = failedTargetSummary
-+                        ? `apply_patch failed while patching ${failedTargetSummary}: ${cause}`
-+                        : `apply_patch failed: ${cause}`;
-+                    const message = addContextRecovery(rawMessage, error.message, failedTargets, hasActualSnippet);
 +                    markApplyPatchFailure(toolCallId, "failed", failedTargets);
 +                    recordApplyPatchDisplayOutcome(toolCallId, {
 +                        error: message,
@@ -913,9 +689,10 @@ index dd347c8..576e072 100644
 +                });
 +                throw error;
 +            }
-+            const summary = result.fuzz > 0
-+                ? "Applied patch. Change details may be incomplete. Inspect the affected paths"
-+                : "OK";
++            const { result } = outcome;
++            const summary = outcome.exact
++                ? "OK"
++                : "Applied patch. Change details may be incomplete. Inspect the affected paths";
 +            const details = {
 +                status: "success",
 +                result,
@@ -1037,31 +814,29 @@ index eacaa20..c50759d 100644
 +    });
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-index 792f1f5..ebff96b 100644
+index 802f3fc..0a91730 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/code-mode/public-tools.js
-@@ -1 +1,228 @@
--import{bool as q,int as M,obj as R,opt as g,str as A}from"@earendil-works/pi-schema";import{isNotebookExecutionMode as I}from"../../adapter/activation/execution-mode.js";import{hasToolAudioHost as h}from"@howaboua/pi-codex-wire/audio";import{getExperimentalToolSampling as k}from"../tool-sampling.js";import{DEFAULT_EXEC_OUTPUT_TOKENS as D,execDescription as O,MAX_EXEC_OUTPUT_TOKENS as P,WAIT_DESCRIPTION as W}from"./exec-contract.js";import{createCodeModeRenderTracker as N}from"./render-tracker.js";import{renderExecCall as L,renderWaitCall as U}from"./call-rendering.js";import{renderTrackedCodeModeResult as X}from"./result-rendering.js";import{toCodeModeToolResult as E}from"./tool-result.js";import{CODE_MODE_EXEC_CONSTRAINED_SAMPLING as G}from"./exec-contract.js";import{registerCodeModePreflightBroker as K}from"./nested-tool-preflight.js";import{continueExecSessionFromMistakenWait as z}from"./wait-session-recovery.js";import{registerNotebookTool as V}from"../ts-mode/notebook-tool.js";import{PiToolCallScope as b}from"./pi-tool-call-scope.js";const v=1e4,F=5000,J=1800000,j=R({code:A()},{open:!0}),B=R({cell_id:A(),yield_time_ms:g(M({minimum:0,default:v})),max_tokens:g(M({minimum:1,maximum:P,default:D})),terminate:g(q())},{open:!0});export function registerPublicCodeModeTools(t,e){const i=N(),u=new Map,d=Z(e,i),l=K(t),f={preflight:l.run,completion:l.complete},a=H(t,e,i,d,f),o=Q(t,e,i,d,u,f);t.registerTool(a);t.registerTool(o);V(t,e);let n=a;return{prepare:(m,r)=>{const c=e.executionKind(m),p=I(c),T=p?"TypeScript":"JavaScript",s=O(c,h(t,m)),_=p?"parallel":"sequential",w=`Run ${T} cells`;if(n.description!==s||n.executionMode!==_){if(n.executionMode!==_)t.registerTool({...o,executionMode:_});n={...a,description:s,executionMode:_,promptSnippet:w};t.registerTool(n)}r.exec=w},clearWaitAttempts:()=>{u.clear()}}}function H(t,e,i,u,d){return{name:"exec",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Exec",description:O("code",!1),promptSnippet:"Run JavaScript cells",parameters:j,constrainedSampling:G,prepareLoadout:(l)=>e.prepareLoadout(l),reachesTools:({code:l})=>{if(typeof l!=="string")return[];return/\bALL_TOOLS\b/.test(l)?"all":l.match(/\w+/g)??[]},async execute(l,f,a,o,n){i.start(l);const m=new b(n,a);try{if(e.executionKind(n)==="code")m.observeSteering(t);const r=e.collectTools(n),c=r.some((s)=>("invoke"in s)&&s.opaqueResult)?await e.opaqueContextGuard(n):void 0,p=await(await e.getClient(n)).execute(f.code,{cwd:n.cwd,toolCallId:l,originalExecCallId:l,extensionContext:n,piToolScope:m,...d,onUpdate:o,opaqueScope:c?.scope,opaqueContextGeneration:c?.generation,opaqueContextValid:c?.valid,resolveOpaqueScope:c?.lazy?c.resolveScope:void 0},a,r);if(c?.lazy&&p.opaqueOutputs?.length)await c.resolveScope();if(c&&!await c.valid())throw Error("Remote context changed after execution; check completed results before retrying");const T=e.deliverOpaqueResponse(p,l,c);await m.close();i.finish(l,T.kind==="yielded"?"yielded":"done");return E(T,h(t,n),e.heavySystemPromptOverwrite(n))}catch(r){i.finish(l);throw r}finally{await m.close()}},renderCall:(l,f,a)=>L(l,f,a,i,e.toolDetails()),renderResult:u}}function Q(t,e,i,u,d,l){const f=k("wait");return{name:"wait",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Wait",description:W,promptSnippet:"Resume or terminate an exec cell",parameters:B,...f?{constrainedSampling:f}:{},async execute(a,o,n,m,r){i.start(a);const c=new b(r,n);try{if(!o.terminate&&e.executionKind(r)==="code")c.observeSteering(t);n?.throwIfAborted();const p=await e.completedCell(o.cell_id,r);if(p){d.delete(o.cell_id);i.finish(a,"done");return E(p,h(t,r),e.heavySystemPromptOverwrite(r),o.max_tokens)}const T=await e.getClient(r),s=e.collectTools(r).some((x)=>("invoke"in x)&&x.opaqueResult)?await e.opaqueContextGuard(r):void 0,_={cwd:r.cwd,toolCallId:a,extensionContext:r,piToolScope:c,...l,onUpdate:m,opaqueScope:s?.scope,opaqueContextGeneration:s?.generation,opaqueContextValid:s?.valid,resolveOpaqueScope:s?.lazy?s.resolveScope:void 0},w=d.get(o.cell_id)??0,y=o.terminate?await T.terminate(o.cell_id,_,n):await T.wait(o.cell_id,Y(o.yield_time_ms??v,w),_,n);if(s?.lazy&&y.opaqueOutputs?.length)await s.resolveScope();if(s&&!await s.valid())throw Error("Remote context changed after execution; check completed results before retrying");if(y.missingCell&&s)throw Error("Remote cell unavailable. Operations may have executed. Check completed results before retrying."+(/^\d+$/.test(o.cell_id)?" An exec_command process ID is not a cell ID; its exit is reported automatically.":""));const S=e.deliverOpaqueResponse(y,a,s),C=!o.terminate&&S.missingCell===!0?await z(o.cell_id,o.yield_time_ms??v,o.max_tokens,e,_,n):void 0;if(C){d.delete(o.cell_id);await c.close();i.finish(a,C.running?"yielded":"done");return C.result}if(S.kind==="yielded")d.set(o.cell_id,w+1);else d.delete(o.cell_id);await c.close();i.finish(a,S.kind==="yielded"?"yielded":"done");return E(S,h(t,r),e.heavySystemPromptOverwrite(r),o.max_tokens)}catch(p){d.delete(o.cell_id);i.finish(a);throw p}finally{await c.close()}},renderCall:(a,o,n)=>U(a,o,n,i,e.toolDetails()),renderResult:u}}function Y(t,e){const i=2**e,u=t*i*2,d=Math.min(J,Math.max(F*i,u));return Math.max(t,d)}function Z(t,e){return(i,u,d,l)=>X(i,u,d,l,e,t.renderStore,t.collectRenderTools(),t.toolDetails())}
+@@ -1 +1,204 @@
+-import{adaptiveWaitMs as k,DEFAULT_WAIT_MS as S}from"../../shared/exec-source.js";import{EXEC_CODE_DESCRIPTION as D,EXEC_CONSTRAINED_SAMPLING as P}from"../../shared/exec-call.js";import{WAIT_DESCRIPTION as L}from"../../shared/tool-copy.js";import{bool as W,int as v,obj as q,opt as g,str as O}from"@earendil-works/pi-schema";import{availableExecutionMode as M}from"../../adapter/activation/execution-mode.js";import{hasToolAudioHost as w}from"@howaboua/pi-codex-wire/audio";import{getExperimentalToolSampling as N}from"../tool-sampling.js";import{DEFAULT_EXEC_OUTPUT_TOKENS as U,cellLanguage as b,execDescription as A,MAX_EXEC_OUTPUT_TOKENS as X}from"./exec-contract.js";import{createCodeModeRenderTracker as G}from"./render-tracker.js";import{renderExecCall as z,renderWaitCall as F}from"./call-rendering.js";import{renderTrackedCodeModeResult as K}from"./result-rendering.js";import{toCodeModeToolResult as h}from"./tool-result.js";import{registerCodeModePreflightBroker as V}from"./nested-tool-preflight.js";import{continueExecSessionFromMistakenWait as j}from"./wait-session-recovery.js";import{PiToolCallScope as I}from"./pi-tool-call-scope.js";const B=q({code:O({description:D})},{open:!0}),H=q({cell_id:O(),yield_time_ms:g(v({minimum:0,default:S})),max_tokens:g(v({minimum:1,maximum:X,default:U})),terminate:g(W())},{open:!0});export function registerPublicCodeModeTools(c,o){const r=G(),f=new Map,d=Y(o,r),t=V(c),p={preflight:t.run,completion:t.complete},n=J(c,o,r,d,p),e=Q(c,o,r,d,f,p);c.registerTool(n);c.registerTool(e);let l=n;return{prepare:(_,a)=>{const i=o.executionKind(),u=A(i,w(c,_)),m=`Run ${b(i)} cells`;if(l.description!==u){l={...n,description:u,promptSnippet:m};c.registerTool(l)}a.exec=m},clearWaitAttempts:()=>{f.clear()}}}function J(c,o,r,f,d){return{name:"exec",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Exec",description:A(M(),!1),promptSnippet:`Run ${b(M())} cells`,parameters:B,constrainedSampling:P,prepareLoadout:(t)=>o.prepareLoadout(t),reachesTools:({code:t})=>{if(typeof t!=="string")return[];return/\bALL_TOOLS\b/.test(t)?"all":t.match(/\w+/g)??[]},async execute(t,p,n,e,l){r.start(t);const _=new I(l,n);try{const a=o.collectTools(l),i=a.some((s)=>"invoke"in s&&s.opaqueResult)?await o.opaqueContextGuard(l):void 0,u=await(await o.getClient(l)).execute(p.code,{cwd:l.cwd,toolCallId:t,originalExecCallId:t,extensionContext:l,piToolScope:_,...d,onUpdate:e,opaqueScope:i?.scope,opaqueContextGeneration:i?.generation,opaqueContextValid:i?.valid,resolveOpaqueScope:i?.lazy?i.resolveScope:void 0},n,a);if(i?.lazy&&u.opaqueOutputs?.length)await i.resolveScope();if(i&&!await i.valid())throw Error("Remote context changed after execution; check completed results before retrying");const m=o.deliverOpaqueResponse(u,t,i);await _.close();r.finish(t,m.kind==="yielded"?"yielded":"done");return h(m,w(c,l))}catch(a){r.finish(t);throw a}finally{await _.close()}},renderCall:(t,p,n)=>z(t,p,n,r,o.toolDetails()),renderResult:f}}function Q(c,o,r,f,d,t){const p=N("wait");return{name:"wait",defaultActive:!1,exposure:"model-only",executionMode:"sequential",label:"Wait",description:L,promptSnippet:"Resume or terminate an exec cell",parameters:H,...p?{constrainedSampling:p}:{},async execute(n,e,l,_,a){r.start(n);const i=new I(a,l);try{l?.throwIfAborted();const u=await o.completedCell(e.cell_id,a);if(u){d.delete(e.cell_id);r.finish(n,"done");return h(u,w(c,a),e.max_tokens)}const m=await o.getClient(a),s=o.collectTools(a).some((R)=>"invoke"in R&&R.opaqueResult)?await o.opaqueContextGuard(a):void 0,T={cwd:a.cwd,toolCallId:n,extensionContext:a,piToolScope:i,...t,onUpdate:_,opaqueScope:s?.scope,opaqueContextGeneration:s?.generation,opaqueContextValid:s?.valid,resolveOpaqueScope:s?.lazy?s.resolveScope:void 0},y=d.get(e.cell_id)??0,E=e.terminate?await m.terminate(e.cell_id,T,l):await m.wait(e.cell_id,k(e.yield_time_ms??S,y),T,l);if(s?.lazy&&E.opaqueOutputs?.length)await s.resolveScope();if(s&&!await s.valid())throw Error("Remote context changed after execution; check completed results before retrying");if(E.missingCell&&s)throw Error("Remote cell unavailable. Operations may have executed. Check completed results before retrying."+(/^\d+$/.test(e.cell_id)?" An exec_command process ID is not a cell ID; its exit is reported automatically.":""));const C=o.deliverOpaqueResponse(E,n,s),x=!e.terminate&&C.missingCell===!0?await j(e.cell_id,e.yield_time_ms??S,e.max_tokens,o,T,l):void 0;if(x){d.delete(e.cell_id);await i.close();r.finish(n,x.running?"yielded":"done");return x.result}if(C.kind==="yielded")d.set(e.cell_id,y+1);else d.delete(e.cell_id);await i.close();r.finish(n,C.kind==="yielded"?"yielded":"done");return h(C,w(c,a),e.max_tokens)}catch(u){d.delete(e.cell_id);r.finish(n);throw u}finally{await i.close()}},renderCall:(n,e,l)=>F(n,e,l,r,o.toolDetails()),renderResult:f}}function Y(c,o){return(r,f,d,t)=>K(r,f,d,t,o,c.renderStore,c.collectRenderTools(),c.toolDetails())}
 \ No newline at end of file
++import { adaptiveWaitMs, DEFAULT_WAIT_MS } from "../../shared/exec-source.js";
++import { EXEC_CODE_DESCRIPTION, EXEC_CONSTRAINED_SAMPLING, } from "../../shared/exec-call.js";
++import { WAIT_DESCRIPTION } from "../../shared/tool-copy.js";
 +import { bool, int, obj, opt, str, } from "@earendil-works/pi-schema";
-+import { isNotebookExecutionMode } from "../../adapter/activation/execution-mode.js";
++import { availableExecutionMode } from "../../adapter/activation/execution-mode.js";
 +import { hasToolAudioHost } from "@howaboua/pi-codex-wire/audio";
 +import { getExperimentalToolSampling } from "../tool-sampling.js";
-+import { DEFAULT_EXEC_OUTPUT_TOKENS, execDescription, MAX_EXEC_OUTPUT_TOKENS, WAIT_DESCRIPTION, } from "./exec-contract.js";
++import { DEFAULT_EXEC_OUTPUT_TOKENS, cellLanguage, execDescription, MAX_EXEC_OUTPUT_TOKENS, } from "./exec-contract.js";
 +import { createCodeModeRenderTracker } from "./render-tracker.js";
 +import { renderExecCall, renderWaitCall } from "./call-rendering.js";
 +import { renderTrackedCodeModeResult } from "./result-rendering.js";
 +import { toCodeModeToolResult } from "./tool-result.js";
-+import { CODE_MODE_EXEC_CONSTRAINED_SAMPLING } from "./exec-contract.js";
 +import { registerCodeModePreflightBroker } from "./nested-tool-preflight.js";
 +import { continueExecSessionFromMistakenWait } from "./wait-session-recovery.js";
-+import { registerNotebookTool } from "../ts-mode/notebook-tool.js";
 +import { PiToolCallScope } from "./pi-tool-call-scope.js";
-+const DEFAULT_WAIT_MS = 10_000;
-+const MIN_ADAPTIVE_WAIT_MS = 5_000;
-+const MAX_ADAPTIVE_WAIT_MS = 1_800_000;
 +const EXEC_PARAMETERS = obj({
-+    code: str(),
++    code: str({ description: EXEC_CODE_DESCRIPTION }),
 +}, { open: true });
 +const WAIT_PARAMETERS = obj({
 +    cell_id: str(),
@@ -1086,26 +861,14 @@ index 792f1f5..ebff96b 100644
 +    const wait = createWaitTool(pi, runtime, tracker, renderResult, waitAttempts, hooks);
 +    pi.registerTool(exec);
 +    pi.registerTool(wait);
-+    registerNotebookTool(pi, runtime);
 +    let currentExec = exec;
 +    return {
 +        prepare: (context, toolSnippets) => {
-+            const kind = runtime.executionKind(context);
-+            const notebook = isNotebookExecutionMode(kind);
-+            const language = notebook ? "TypeScript" : "JavaScript";
++            const kind = runtime.executionKind();
 +            const description = execDescription(kind, hasToolAudioHost(pi, context));
-+            const executionMode = notebook ? "parallel" : "sequential";
-+            const promptSnippet = `Run ${language} cells`;
-+            if (currentExec.description !== description ||
-+                currentExec.executionMode !== executionMode) {
-+                if (currentExec.executionMode !== executionMode)
-+                    pi.registerTool({ ...wait, executionMode });
-+                currentExec = {
-+                    ...exec,
-+                    description,
-+                    executionMode,
-+                    promptSnippet,
-+                };
++            const promptSnippet = `Run ${cellLanguage(kind)} cells`;
++            if (currentExec.description !== description) {
++                currentExec = { ...exec, description, promptSnippet };
 +                pi.registerTool(currentExec);
 +            }
 +            // Pi has already cloned prompt options for this kickoff.
@@ -1123,10 +886,10 @@ index 792f1f5..ebff96b 100644
 +        exposure: "model-only",
 +        executionMode: "sequential",
 +        label: "Exec",
-+        description: execDescription("code", false),
-+        promptSnippet: "Run JavaScript cells",
++        description: execDescription(availableExecutionMode(), false),
++        promptSnippet: `Run ${cellLanguage(availableExecutionMode())} cells`,
 +        parameters: EXEC_PARAMETERS,
-+        constrainedSampling: CODE_MODE_EXEC_CONSTRAINED_SAMPLING,
++        constrainedSampling: EXEC_CONSTRAINED_SAMPLING,
 +        prepareLoadout: (loadout) => runtime.prepareLoadout(loadout),
 +        // Computed tool names and discovery can reach any admitted MCP server.
 +        reachesTools: () => "all",
@@ -1134,8 +897,6 @@ index 792f1f5..ebff96b 100644
 +            tracker.start(id);
 +            const piToolScope = new PiToolCallScope(ctx, signal);
 +            try {
-+                if (runtime.executionKind(ctx) === "code")
-+                    piToolScope.observeSteering(pi);
 +                const tools = runtime.collectTools(ctx);
 +                const guard = tools.some((tool) => "invoke" in tool && tool.opaqueResult)
 +                    ? await runtime.opaqueContextGuard(ctx)
@@ -1160,7 +921,7 @@ index 792f1f5..ebff96b 100644
 +                const visible = runtime.deliverOpaqueResponse(response, id, guard);
 +                await piToolScope.close();
 +                tracker.finish(id, visible.kind === "yielded" ? "yielded" : "done");
-+                return toCodeModeToolResult(visible, hasToolAudioHost(pi, ctx), runtime.heavySystemPromptOverwrite(ctx));
++                return toCodeModeToolResult(visible, hasToolAudioHost(pi, ctx));
 +            }
 +            catch (error) {
 +                tracker.finish(id);
@@ -1191,14 +952,12 @@ index 792f1f5..ebff96b 100644
 +            tracker.start(id);
 +            const piToolScope = new PiToolCallScope(ctx, signal);
 +            try {
-+                if (!params.terminate && runtime.executionKind(ctx) === "code")
-+                    piToolScope.observeSteering(pi);
 +                signal?.throwIfAborted();
 +                const completed = await runtime.completedCell(params.cell_id, ctx);
 +                if (completed) {
 +                    waitAttempts.delete(params.cell_id);
 +                    tracker.finish(id, "done");
-+                    return toCodeModeToolResult(completed, hasToolAudioHost(pi, ctx), runtime.heavySystemPromptOverwrite(ctx), params.max_tokens);
++                    return toCodeModeToolResult(completed, hasToolAudioHost(pi, ctx), params.max_tokens);
 +                }
 +                const client = await runtime.getClient(ctx);
 +                const guard = runtime
@@ -1247,7 +1006,7 @@ index 792f1f5..ebff96b 100644
 +                    waitAttempts.delete(params.cell_id);
 +                await piToolScope.close();
 +                tracker.finish(id, response.kind === "yielded" ? "yielded" : "done");
-+                return toCodeModeToolResult(response, hasToolAudioHost(pi, ctx), runtime.heavySystemPromptOverwrite(ctx), params.max_tokens);
++                return toCodeModeToolResult(response, hasToolAudioHost(pi, ctx), params.max_tokens);
 +            }
 +            catch (error) {
 +                waitAttempts.delete(params.cell_id);
@@ -1262,25 +1021,19 @@ index 792f1f5..ebff96b 100644
 +        renderResult: renderResult,
 +    };
 +}
-+function adaptiveWaitMs(requestedMs, previousIncompleteWaits) {
-+    const multiplier = 2 ** previousIncompleteWaits;
-+    const grown = requestedMs * multiplier * 2;
-+    const adaptive = Math.min(MAX_ADAPTIVE_WAIT_MS, Math.max(MIN_ADAPTIVE_WAIT_MS * multiplier, grown));
-+    return Math.max(requestedMs, adaptive);
-+}
 +function createResultRenderer(runtime, tracker) {
 +    return (result, options, theme, context) => renderTrackedCodeModeResult(result, options, theme, context, tracker, runtime.renderStore, runtime.collectRenderTools(), runtime.toolDetails());
 +}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
-index 6f8196e..de538ac 100644
+index 97f27a5..4f74851 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/command-tool.js
-@@ -1,5 +1,310 @@
--import{truncateToVisualLines as b}from"@earendil-works/pi-coding-agent";import{Container as w,Text as g,truncateToWidth as I}from"@earendil-works/pi-tui";import{bool as E,num as S,obj as P,opt as h,str as C}from"@earendil-works/pi-schema";import{getPiConfiguredShellPath as R}from"../../adapter/prompt/runtime-shell.js";import{renderExecCommandCall as M,renderExecOutcome as v,renderGroupedExecCommandCall as U}from"../../ui/tool-rendering/exec-rendering.js";import{getExperimentalToolSampling as j}from"../tool-sampling.js";import{getExecOutcome as O}from"./command-state.js";import{formatUnifiedExecResult as X}from"./format.js";import{renderTerminalOutput as k,sliceTailLines as D}from"./output.js";import{MAX_EXEC_YIELD_TIME_MS as q}from"./shell.js";const B=P({cmd:C({description:"Shell command; do not quote the entire command"}),workdir:h(C({description:"Cwd"})),shell:h(C()),tty:h(E({description:"Keep stdin open for input or interruption"})),yield_time_ms:h(S({description:"Wait ms"})),max_output_tokens:h(S({description:"Truncate"})),login:h(E())},{open:!0});function N(e){if(!e||typeof e!=="object")return e;const t={...e};if(!("cmd"in t)&&"command"in t)t.cmd=t.command;if(!("workdir"in t)){if("cwd"in t)t.workdir=t.cwd;else if("working_directory"in t)t.workdir=t.working_directory}return t}function W(e){if(!e||typeof e!=="object")throw Error("exec_command requires an object parameter");const t="cmd"in e?e.cmd:void 0;if(typeof t!=="string")throw Error("exec_command requires a string 'cmd' parameter");return{cmd:t,workdir:"workdir"in e&&typeof e.workdir==="string"?e.workdir:void 0,shell:"shell"in e&&typeof e.shell==="string"?e.shell:void 0,tty:"tty"in e&&typeof e.tty==="boolean"?e.tty:void 0,yield_time_ms:"yield_time_ms"in e&&typeof e.yield_time_ms==="number"?e.yield_time_ms:void 0,max_output_tokens:"max_output_tokens"in e&&typeof e.max_output_tokens==="number"?e.max_output_tokens:void 0,login:"login"in e&&typeof e.login==="boolean"?e.login:void 0}}function H(e){return typeof e==="object"&&e!==null&&typeof e.output==="string"}const V=5,F=16000,G=160;function K(e,t){if(e.length<=t)return{text:e,truncated:!1};let n=e.length-t;const o=e.charCodeAt(n);if(o>=56320&&o<=57343)n+=1;let s=e.slice(n);const i=s.indexOf(`
--`);if(i!==-1)s=s.slice(i+1);return{text:s,truncated:!0}}function Y(e,t){const n=K(k(e.output).trimEnd(),F),o=D(n.text,G),s=n.truncated||o.truncated,i=[o.text];if(e.session_id!==void 0)i.push(t.fg("accent",`Session ${e.session_id} still running`));if(typeof e.wall_time_seconds==="number"&&i.some(Boolean))i.push(t.fg("muted",`Took ${e.wall_time_seconds.toFixed(1)}s`));return{text:i.filter(Boolean).join(`
--`),truncated:s}}class A{result;theme;context;cached;constructor(e,t,n){this.result=e;this.theme=t;this.context=n}update(e,t,n){const o=this.theme===t&&this.result.output===e.output&&this.result.session_id===e.session_id&&this.result.wall_time_seconds===e.wall_time_seconds;this.result=e;this.theme=t;this.context=n;if(!o)this.cached=void 0}render(e){if(this.cached&&this.cached.width===e)return this.cached.lines;const t=Y(this.result,this.theme),n=t.text?b(this.theme.fg("dim",t.text),V,e,4):{visualLines:[],skippedCount:0};let o;if(!t.truncated&&n.skippedCount<=0)o=[...n.visualLines];else{const s=t.truncated?"... (earlier output hidden,":`... (${n.skippedCount} earlier lines,`;o=[I(`    ${this.theme.fg("muted",s)} ${this.context?.keyHint?.("app.tools.expand","to expand")??"expand tool details"}${this.theme.fg("muted",")")}`,e,"..."),...n.visualLines]}this.cached={width:e,lines:o};return o}invalidate(){this.cached=void 0}}class y extends w{outcomeText;collapsedOutput}class T extends g{cachedOutput;cachedSessionId;cachedExitCode;cachedTheme;constructor(){super("",4,0)}invalidate(){super.invalidate();this.cachedTheme=void 0}update(e,t,n,o){if(this.cachedTheme===o&&this.cachedOutput===e&&this.cachedSessionId===t&&this.cachedExitCode===n)return;this.cachedOutput=e;this.cachedSessionId=t;this.cachedExitCode=n;this.cachedTheme=o;let s=o.fg("dim",k(e)||"(no output)");if(t!==void 0)s+=`
--${o.fg("accent",`Session ${t} still running`)}`;if(n!==void 0)s+=`
--${o.fg("muted",`Exit code: ${n}`)}`;this.setText(s)}}function z(e,t,n){return new A(e,t,n)}function J(e,t,n,o){const s=typeof e.cmd==="string"?e.cmd:"";o.registerRenderContext(n?.toolCallId,n?.invalidate??(()=>{}));const i=o.getRenderInfo(n?.toolCallId,s);let r="";if(!i.hidden){const u=n?.expanded===!0;r=i.exploration?U(i.exploration,i.status,t,u):M(s,i.status,t,u,i.outcome,i.summary)}if(n?.lastComponent instanceof g){n.lastComponent.setText(r);return n.lastComponent}return new g(r,0,0)}function Q(e,t,n,o,s,i){const r=typeof o?.args?.cmd==="string"?o.args.cmd:"",u=s.getRenderInfo(o?.toolCallId,r);if(u.hidden)return new w;const c=H(e.details)?e.details:void 0,f=e.content.find((d)=>d.type==="text")?.text??"";if(!t.expanded){const d=o?.lastComponent instanceof y?o.lastComponent:new y,x=!u.outcome&&!t.isPartial&&c?O(r,c):void 0;if(x){const p=v(x,n);if(d.outcomeText)d.outcomeText.setText(p);else d.outcomeText=new g(p,4,0)}else d.outcomeText=void 0;const a=c&&t.isPartial?{output:c.output,session_id:c.session_id}:c??(f?{output:f}:void 0);if(i.showOutputWhenCollapsed&&a)if(d.collapsedOutput)d.collapsedOutput.update(a,n,o);else d.collapsedOutput=z(a,n,o);else d.collapsedOutput=void 0;const l=[];if(d.outcomeText)l.push(d.outcomeText);if(d.collapsedOutput)l.push(d.collapsedOutput);if(!(d.children.length===l.length&&d.children.every((p,L)=>p===l[L]))){d.clear();for(const p of l)d.addChild(p)}return d}const m=o?.lastComponent instanceof T?o.lastComponent:new T;m.update(c?.output??f,c?.session_id,c?.exit_code,n);return m}export function createExecCommandTool(e,t,n={}){const o=j("exec_command");return{name:"exec_command",label:"exec_command",description:"Run shell commands",...n.promptSnippet===!1?{}:{promptSnippet:"Run command"},parameters:B,...o?{constrainedSampling:o}:{},prepareArguments:N,async execute(i,r,u,c,_){if(u?.aborted)throw Error("exec_command aborted");const f=W(r),m={...f,ownerSessionId:_.sessionManager.getSessionId(),...f.shell===void 0?{defaultShell:R(_)}:{}},d=(l)=>({content:[{type:"text",text:X(l,n.compact)}],details:l}),x=m.tty?m:{...m,max_yield_time_ms:q},a=await t.exec(x,_.cwd,u,c?(l)=>c(d(l)):void 0);if(a.session_id!==void 0)e.recordPersistentSession(i,a.session_id);else e.recordOutcome(i,O(m.cmd,a));return d(a)},...n.customRendering===!1?{}:{renderCall:(i,r,u)=>J(i,r,u,e),renderResult:(i,r,u,c)=>Q(i,r,u,c,e,n)}}}
+@@ -1,5 +1,294 @@
+-import{truncateToVisualLines as O}from"@earendil-works/pi-coding-agent";import{Container as T,Text as x,truncateToWidth as A}from"@earendil-works/pi-tui";import{bool as L,num as b,obj as P,opt as I,str as R}from"@earendil-works/pi-schema";import{getPiConfiguredShellPath as M}from"../../adapter/prompt/runtime-shell.js";import{renderExecCommandCall as k,renderExecOutcome as v,renderGroupedExecCommandCall as U}from"../../ui/tool-rendering/exec-rendering.js";import{getExperimentalToolSampling as j}from"../tool-sampling.js";import{getExecOutcome as y}from"./command-state.js";import{formatUnifiedExecResult as X}from"./format.js";import{renderTerminalOutput as E,sliceTailLines as D}from"./output.js";import{MAX_EXEC_YIELD_TIME_MS as B}from"../../shared/shell-wait.js";import{execParameters as N,normalizeExecArguments as q}from"../../shared/shell-contract.js";const H=N({bool:L,num:b,obj:P,opt:I,str:R});function V(e){return e&&typeof e==="object"?q({...e}):e}function W(e){if(!e||typeof e!=="object")throw Error("exec_command requires an object parameter");const n="cmd"in e?e.cmd:void 0;if(typeof n!=="string")throw Error("exec_command requires a string 'cmd' parameter");return{cmd:n,workdir:"workdir"in e&&typeof e.workdir==="string"?e.workdir:void 0,shell:"shell"in e&&typeof e.shell==="string"?e.shell:void 0,tty:"tty"in e&&typeof e.tty==="boolean"?e.tty:void 0,yield_time_ms:"yield_time_ms"in e&&typeof e.yield_time_ms==="number"?e.yield_time_ms:void 0,max_output_tokens:"max_output_tokens"in e&&typeof e.max_output_tokens==="number"?e.max_output_tokens:void 0,login:"login"in e&&typeof e.login==="boolean"?e.login:void 0}}function z(e){return typeof e==="object"&&e!==null&&typeof e.output==="string"}const F=5,G=16e3,Y=160;function J(e,n){if(e.length<=n)return{text:e,truncated:!1};let t=e.length-n;const o=e.charCodeAt(t);if(o>=56320&&o<=57343)t+=1;let d=e.slice(t);const i=d.indexOf(`
+-`);if(i!==-1)d=d.slice(i+1);return{text:d,truncated:!0}}function K(e,n){const t=J(E(e.output).trimEnd(),G),o=D(t.text,Y),d=t.truncated||o.truncated,i=[o.text];if(e.session_id!==void 0)i.push(n.fg("accent",`Session ${e.session_id} still running`));if(typeof e.wall_time_seconds==="number"&&i.some(Boolean))i.push(n.fg("muted",`Took ${e.wall_time_seconds.toFixed(1)}s`));return{text:i.filter(Boolean).join(`
+-`),truncated:d}}class S{result;theme;context;cached;constructor(e,n,t){this.result=e;this.theme=n;this.context=t}update(e,n,t){const o=this.theme===n&&this.result.output===e.output&&this.result.session_id===e.session_id&&this.result.wall_time_seconds===e.wall_time_seconds;this.result=e;this.theme=n;this.context=t;if(!o)this.cached=void 0}render(e){if(this.cached&&this.cached.width===e)return this.cached.lines;const n=K(this.result,this.theme),t=n.text?O(this.theme.fg("dim",n.text),F,e,4):{visualLines:[],skippedCount:0};let o;if(!n.truncated&&t.skippedCount<=0)o=[...t.visualLines];else{const d=n.truncated?"... (earlier output hidden,":`... (${t.skippedCount} earlier lines,`;o=[A(`    ${this.theme.fg("muted",d)} ${this.context?.keyHint?.("app.tools.expand","to expand")??"expand tool details"}${this.theme.fg("muted",")")}`,e,"..."),...t.visualLines]}this.cached={width:e,lines:o};return o}invalidate(){this.cached=void 0}}class C extends T{outcomeText;collapsedOutput}class g extends x{cachedOutput;cachedSessionId;cachedExitCode;cachedTheme;constructor(){super("",4,0)}invalidate(){super.invalidate();this.cachedTheme=void 0}update(e,n,t,o){if(this.cachedTheme===o&&this.cachedOutput===e&&this.cachedSessionId===n&&this.cachedExitCode===t)return;this.cachedOutput=e;this.cachedSessionId=n;this.cachedExitCode=t;this.cachedTheme=o;let d=o.fg("dim",E(e)||"(no output)");if(n!==void 0)d+=`
+-${o.fg("accent",`Session ${n} still running`)}`;if(t!==void 0)d+=`
+-${o.fg("muted",`Exit code: ${t}`)}`;this.setText(d)}}function Q(e,n,t){return new S(e,n,t)}function Z(e,n,t,o){const d=typeof e.cmd==="string"?e.cmd:"";o.registerRenderContext(t?.toolCallId,t?.invalidate??(()=>{}));const i=o.getRenderInfo(t?.toolCallId,d);let u="";if(!i.hidden){const r=t?.expanded===!0;u=i.exploration?U(i.exploration,i.status,n,r):k(d,i.status,n,r,i.outcome,i.summary)}if(t?.lastComponent instanceof x){t.lastComponent.setText(u);return t.lastComponent}return new x(u,0,0)}function ee(e,n,t,o,d,i){const u=typeof o?.args?.cmd==="string"?o.args.cmd:"",r=d.getRenderInfo(o?.toolCallId,u);if(r.hidden)return new T;const c=z(e.details)?e.details:void 0,m=e.content.find((s)=>s.type==="text")?.text??"";if(!n.expanded){const s=o?.lastComponent instanceof C?o.lastComponent:new C,_=!r.outcome&&!n.isPartial&&c?y(u,c):void 0;if(_){const p=v(_,t);if(s.outcomeText)s.outcomeText.setText(p);else s.outcomeText=new x(p,4,0)}else s.outcomeText=void 0;const a=c&&n.isPartial?{output:c.output,session_id:c.session_id}:c??(m?{output:m}:void 0);if(i.showOutputWhenCollapsed&&a)if(s.collapsedOutput)s.collapsedOutput.update(a,t,o);else s.collapsedOutput=Q(a,t,o);else s.collapsedOutput=void 0;const l=[];if(s.outcomeText)l.push(s.outcomeText);if(s.collapsedOutput)l.push(s.collapsedOutput);if(!(s.children.length===l.length&&s.children.every((p,w)=>p===l[w]))){s.clear();for(const p of l)s.addChild(p)}return s}const f=o?.lastComponent instanceof g?o.lastComponent:new g;f.update(c?.output??m,c?.session_id,c?.exit_code,t);return f}export function createExecCommandTool(e,n,t={}){const o=j("exec_command");return{name:"exec_command",label:"exec_command",description:"Run a shell process",...t.promptSnippet===!1?{}:{promptSnippet:"Run a shell process"},parameters:H,...o?{constrainedSampling:o}:{},prepareArguments:V,async execute(i,u,r,c,h){if(r?.aborted)throw Error("exec_command aborted");const m=W(u),f={...m,ownerSessionId:h.sessionManager.getSessionId(),...m.shell===void 0?{defaultShell:M(h)}:{}},s=(l)=>({content:[{type:"text",text:X(l)}],details:l}),_=f.tty?f:{...f,max_yield_time_ms:B},a=await n.exec(_,h.cwd,r,c?(l)=>c(s(l)):void 0);if(a.session_id!==void 0)e.recordPersistentSession(i,a.session_id);else e.recordOutcome(i,y(f.cmd,a));return s(a)},...t.customRendering===!1?{}:{renderCall:(i,u,r)=>Z(i,u,r,e),renderResult:(i,u,r,c)=>ee(i,u,r,c,e,t)}}}
 \ No newline at end of file
 +import { truncateToVisualLines } from "@earendil-works/pi-coding-agent";
 +import { Container, Text, truncateToWidth, } from "@earendil-works/pi-tui";
@@ -1292,29 +1045,13 @@ index 6f8196e..de538ac 100644
 +import { formatUnifiedExecResult } from "./format.js";
 +import { renderTerminalOutput, sliceTailLines } from "./output.js";
 +import { getPiSessionEnv } from "./session-env.js";
-+import { MAX_EXEC_YIELD_TIME_MS } from "./shell.js";
-+const EXEC_COMMAND_PARAMETERS = obj({
-+    cmd: str({ description: "Shell command; do not quote the entire command" }),
-+    workdir: opt(str({ description: "Cwd" })),
-+    shell: opt(str()),
-+    tty: opt(bool({ description: "Keep stdin open for input or interruption" })),
-+    yield_time_ms: opt(num({ description: "Wait ms" })),
-+    max_output_tokens: opt(num({ description: "Truncate" })),
-+    login: opt(bool()),
-+}, { open: true });
++import { MAX_EXEC_YIELD_TIME_MS } from "../../shared/shell-wait.js";
++import { execParameters, normalizeExecArguments, } from "../../shared/shell-contract.js";
++const EXEC_COMMAND_PARAMETERS = execParameters({ bool, num, obj, opt, str });
 +function prepareExecCommandArguments(args) {
-+    if (!args || typeof args !== "object")
-+        return args;
-+    const prepared = { ...args };
-+    if (!("cmd" in prepared) && "command" in prepared)
-+        prepared["cmd"] = prepared["command"];
-+    if (!("workdir" in prepared)) {
-+        if ("cwd" in prepared)
-+            prepared["workdir"] = prepared["cwd"];
-+        else if ("working_directory" in prepared)
-+            prepared["workdir"] = prepared["working_directory"];
-+    }
-+    return prepared;
++    return args && typeof args === "object"
++        ? normalizeExecArguments({ ...args })
++        : args;
 +}
 +function parseExecCommandParams(params) {
 +    if (!params || typeof params !== "object")
@@ -1545,10 +1282,10 @@ index 6f8196e..de538ac 100644
 +    const tool = {
 +        name: "exec_command",
 +        label: "exec_command",
-+        description: "Run shell commands",
++        description: "Run a shell process",
 +        ...(options.promptSnippet === false
 +            ? {}
-+            : { promptSnippet: "Run command" }),
++            : { promptSnippet: "Run a shell process" }),
 +        parameters: EXEC_COMMAND_PARAMETERS,
 +        ...(constrainedSampling ? { constrainedSampling } : {}),
 +        prepareArguments: prepareExecCommandArguments,
@@ -1568,7 +1305,7 @@ index 6f8196e..de538ac 100644
 +                content: [
 +                    {
 +                        type: "text",
-+                        text: formatUnifiedExecResult(partial, options.compact),
++                        text: formatUnifiedExecResult(partial),
 +                    },
 +                ],
 +                details: partial,
@@ -1654,16 +1391,17 @@ index 572638b..fd0b6b7 100644
      yield_time_ms?: number | undefined;
      max_yield_time_ms?: number | undefined;
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
-index 1f94ce3..2737ea6 100644
+index 4698bcb..8e14d78 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/exec/session-manager.js
-@@ -1,2 +1,452 @@
--import{normalizePipeOutput as ie,truncateOutput as oe,truncateToTail as A}from"./output.js";import{createBridgeSessionRuntime as re}from"./bridge-session.js";import{DEFAULT_EXEC_YIELD_TIME_MS as de,DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS as ae,DEFAULT_WRITE_YIELD_TIME_MS as le,clampExecYieldTime as ue,clampWriteYieldTime as ce,normalizeMinEmptyWriteYieldTime as se,normalizeMinNonInteractiveExecYieldTime as fe,resolveExecution as me,resolveShell as _e,resolveWorkdir as xe}from"./shell.js";import{registerAbortHandler as we,waitForExitOrInactivity as N}from"./wait.js";import{makeExecResult as he,makeSnapshotResult as p,makeSnapshotSince as B,snapshotSession as F}from"./results.js";const Se=256,D=32,z=65536,Ee=z/4,pe=1048576,ge=268435456,Me=2000,ye=5000;export function createExecSessionManager(u={}){let g=1;const d=new Map,m=new Map,f=new Map,M=new Set,y=new Set,c=re(u.bridgeBinaryPath),s=new AbortController;let W,Y={...u.env??process.env};const U=u.defaultExecYieldTimeMs??de,H=u.defaultWriteYieldTimeMs??le,X=fe(u.minNonInteractiveExecYieldTimeMs),k=se(u.minEmptyWriteYieldTimeMs),C=Math.max(k,u.maxEmptyWriteYieldTimeMs??ae),q=u.maxSessionBufferChars===void 0?void 0:Math.max(1024,u.maxSessionBufferChars);function G(e,t){m.set(e,t);if(m.size<=Se)return;const n=m.keys().next().value;if(n!==void 0)m.delete(n)}function K(e,t){const n=A(t.output,z);f.set(e.id,{ownerSessionId:e.ownerSessionId,result:{...t,output:n.removed>0?`[Earlier completed output omitted]
--${n.output}`:n.output,...n.removed>0?{truncated:!0}:{}}});if(f.size<=D)return;const o=f.keys().next().value;if(o!==void 0)f.delete(o)}function V(e,t){const n=!e.truncated?e.output.length:e.original_token_count===void 0?null:e.original_token_count*4;return{...e,...oe(e.output,t,n)}}function E(e,t,n){_(e);const i=e.exitCode!==void 0&&e.exitCode!==null?p(e,t,Ee,!0):void 0,a=he(e,t,n,Q,(x)=>d.delete(x));if(!i||d.has(e.id))return a;K(e,{...i,chunk_id:a.chunk_id,wall_time_seconds:a.wall_time_seconds});return a}function h(e,t="output"){e.updatedAt=Date.now();for(const n of e.listeners)n();if(e.exposed)T(t)}function T(e){for(const t of M)t(e)}function j(e,t="exit"){if(e.finalized)return;e.finalized=!0;_(e);for(const n of y)n(e.id,e.command);h(e,t);if(e.abandoned||e.termination?.delivery==="silent")d.delete(e.id)}function J(){const e=[];for(const t of d.values())if(t.finalized&&t.completionNotified)e.push(t);while(e.length>D){const t=e.shift();if(!t)break;E(t,0,2000)}}function Q(e){if(e.exposed||e.exitCode!==void 0&&e.exitCode!==null)return;e.exposed=!0;T("start")}function O(e){return q??(e.tty?pe:ge)}function _(e){const t=O(e);if(e.buffer.length<=t)return;const n=A(e.buffer,t);e.buffer=n.output;e.bufferStartOffset+=n.removed}function Z(e,t){if(t.length===0)return;const n=e.tty?t:ie(t);e.buffer+=n;e.outputVersion+=1;const o=O(e),i=o+Math.min(o,1048576);if(e.buffer.length>i){const a=A(e.buffer,o);e.buffer=a.output;e.bufferStartOffset+=a.removed}h(e)}function ee(e){Y={...e}}function P(e){return e?AbortSignal.any([e,s.signal]):s.signal}function b(e,t){if(e.termination){if(t==="report")e.termination.delivery=t;return e.termination.request}e.terminating=!0;const n=(e.started?Promise.resolve():e.startup).then(()=>{if(e.exitCode!=null)return!1;return c.terminate(e)}).then((o)=>{if(!o){e.terminating=!1;e.termination=void 0;h(e,"terminate");return"already-exited"}setTimeout(()=>{if(!s.signal.aborted&&e.exitCode==null)c.terminate(e).catch(()=>{})},Me).unref?.();return"requested"},(o)=>{e.terminating=!1;e.termination=void 0;h(e,"terminate");throw o});e.termination={delivery:t,request:n};h(e,"terminate");return n}const v={isOwned:(e)=>!s.signal.aborted&&d.get(e.id)===e,onOutput:(e,t)=>Z(e,t),onExit:(e)=>j(e)};return{setBaseEnv:ee,exec:async(e,t,n,o)=>{const i=P(n);i.throwIfAborted();const a=e.shell??e.defaultShell,x=_e(a),w=xe(t,e.workdir),S=me(a,e.cmd,e.env,Y),r=c.create({id:g++,input:{command:e.cmd,executionCommand:S.command,executionEnv:S.env,...e.tty===void 0?{}:{tty:e.tty},...e.login===void 0?{}:{login:e.login}},workdir:w,shell:x,hooks:v});r.ownerSessionId=e.ownerSessionId;d.set(r.id,r);G(r.id,r.command);const I=we(n,()=>{if(r.exitCode==null)b(r,"silent").catch(()=>{})});try{o?.(p(r,0,e.max_output_tokens,!0));const l=ue(e.yield_time_ms,U,r.interactive,X,e.max_yield_time_ms),te=Math.max(l,e.max_yield_time_ms??l),R=await N(r,l,te,i,o?(ne)=>{_(r);o(p(r,ne,e.max_output_tokens,!0))}:void 0);i.throwIfAborted();await c.waitForStartup(r,i);if(r.started)await c.poll(r,v,0);i.throwIfAborted();if(r.exitCode===void 0||r.exitCode===null)r.nextEmptyPollYieldMs=L(Math.max(l,R),C);return E(r,R,e.max_output_tokens)}catch(l){if(i.aborted){r.abandoned=!0;if(r.finalized)d.delete(r.id)}throw l}finally{I()}},write:async(e,t,n)=>{s.signal.throwIfAborted();const o=P(t);if(o.aborted)throw Error("write_stdin aborted");const i=d.get(e.session_id);if(!i){const l=f.get(e.session_id)?.result;if(l){if((e.chars??"").length>0)throw Error(`Process id ${e.session_id} already exited with code ${l.exit_code}; cannot write stdin`);return V(l,e.max_output_tokens)}throw Error(`Unknown process id ${e.session_id}`)}const a=i.bufferStartOffset+i.buffer.length,x=e.chars??"",w=x.length===0;if(!i.started)await c.waitForStartup(i,o);if(!w){if(i.exitCode!==void 0&&i.exitCode!==null)throw Error(`Process id ${e.session_id} already exited with code ${i.exitCode}; cannot write stdin`);if(!i.interactive)throw Error(`Stdin is closed for process session ${i.id}. To stop it, call write_stdin with session_id: ${i.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);await c.write(i,x,o);i.nextEmptyPollYieldMs=void 0}n?.(B(i,0,a,e.max_output_tokens));const S=ce(e.yield_time_ms,H,w,k,C),r=w?Math.max(S,i.nextEmptyPollYieldMs??0):S,I=i.exitCode===void 0?await N(i,r,r,o,n?(l)=>{_(i);n(B(i,l,a,e.max_output_tokens))}:void 0):0;await c.waitForStartup(i,o);if(i.started)await c.poll(i,v,0);s.signal.throwIfAborted();if(w&&(i.exitCode===void 0||i.exitCode===null))i.nextEmptyPollYieldMs=L(r,C);return E(i,I,e.max_output_tokens)},getSessionCommand:(e)=>d.get(e)?.command??m.get(e),listSessions:(e)=>{const t=new Map;for(const n of d.values()){if(!n.exposed)continue;if(n.exitCode!==void 0&&n.exitCode!==null)continue;_(n);t.set(n.id,F(n,e))}return Array.from(t.values()).sort((n,o)=>n.id-o.id)},backgroundSessions:(e)=>[...d.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e).map((t)=>F(t,0)),runningBackgroundCounts:()=>{const e=new Map;for(const t of d.values()){if(!t.exposed||t.termination?.delivery==="silent"||t.exitCode!=null||!t.ownerSessionId)continue;e.set(t.ownerSessionId,(e.get(t.ownerSessionId)??0)+1)}return e},pendingCompletions:(e)=>[...d.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e&&!t.completionNotified&&t.exitCode!==void 0&&t.exitCode!==null).slice(0,4).map((t)=>{_(t);return{id:t.id,command:t.command,result:p(t,0,2000,!0)}}),acknowledgeCompletions:(e)=>{for(const{id:t,result:n}of e){const o=d.get(t);if(!o||o.completionNotified)continue;if(n.truncated){o.completionNotified=!0;J()}else E(o,0,2000)}},terminateSession:(e)=>{const t=d.get(e);if(!t||t.exitCode!=null||t.terminating)return!1;b(t,"silent").catch(()=>{});return!0},terminateOwnedSession:async(e,t)=>{s.signal.throwIfAborted();const n=d.get(e);if(n?.exposed&&n.ownerSessionId===t){if(n.exitCode!=null)return"already-exited";return b(n,"report")}const o=f.get(e);if(o&&o.ownerSessionId===t)return"already-exited";throw Error(`Unknown process id ${e} in this conversation`)},onSessionChange:(e)=>{M.add(e);return()=>M.delete(e)},onSessionExit:(e)=>{y.add(e);return()=>y.delete(e)},shutdown:()=>W??=(async()=>{s.abort(Error("exec manager is shut down"));try{const e=Array.from(d.values()).filter((t)=>!t.started&&!t.finalized).map((t)=>t.startup);if(e.length){let t;const n=new Promise((o)=>{t=setTimeout(o,ye)});await Promise.race([Promise.allSettled(e),n]).finally(()=>clearTimeout(t))}await c.shutdown()}finally{const e=d.size>0;d.clear();m.clear();f.clear();if(e)T("exit")}})()}}function L(u,g){return Math.min(g,u*2)}
+@@ -1,2 +1,450 @@
+-import{normalizePipeOutput as ie,truncateOutput as oe,truncateToTail as I}from"./output.js";import{createBridgeSessionRuntime as re}from"./bridge-session.js";import{DEFAULT_EXEC_YIELD_TIME_MS as de,DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS as ae,DEFAULT_WRITE_YIELD_TIME_MS as le,clampExecYieldTime as ue,clampWriteYieldTime as ce,normalizeMinEmptyWriteYieldTime as se,normalizeMinNonInteractiveExecYieldTime as fe,growEmptyPollYield as R}from"../../shared/shell-wait.js";import{resolveExecution as me,resolveShell as _e,resolveWorkdir as xe}from"./shell.js";import{registerAbortHandler as we,waitForExitOrInactivity as N}from"./wait.js";import{makeExecResult as he,makeSnapshotResult as p,makeSnapshotSince as B,snapshotSession as F}from"./results.js";const Se=256,D=32,z=65536,Ee=z/4,pe=1048576,ge=268435456,Me=2e3,ye=5e3;export function createExecSessionManager(c={}){let L=1;const d=new Map,m=new Map,f=new Map,g=new Set,M=new Set,u=re(c.bridgeBinaryPath),s=new AbortController;let W,A={...c.env??process.env};const U=c.defaultExecYieldTimeMs??de,H=c.defaultWriteYieldTimeMs??le,X=fe(c.minNonInteractiveExecYieldTimeMs),Y=se(c.minEmptyWriteYieldTimeMs),y=Math.max(Y,c.maxEmptyWriteYieldTimeMs??ae),q=c.maxSessionBufferChars===void 0?void 0:Math.max(1024,c.maxSessionBufferChars);function G(e,t){m.set(e,t);if(m.size<=Se)return;const n=m.keys().next().value;if(n!==void 0)m.delete(n)}function K(e,t){const n=I(t.output,z);f.set(e.id,{ownerSessionId:e.ownerSessionId,result:{...t,output:n.removed>0?`[Earlier completed output omitted]
+-${n.output}`:n.output,...n.removed>0?{truncated:!0}:{}}});if(f.size<=D)return;const o=f.keys().next().value;if(o!==void 0)f.delete(o)}function V(e,t){const n=!e.truncated?e.output.length:e.original_token_count===void 0?null:e.original_token_count*4;return{...e,...oe(e.output,t,n)}}function E(e,t,n){_(e);const i=e.exitCode!==void 0&&e.exitCode!==null?p(e,t,Ee,!0):void 0,a=he(e,t,n,Q,(x)=>d.delete(x));if(!i||d.has(e.id))return a;K(e,{...i,chunk_id:a.chunk_id,wall_time_seconds:a.wall_time_seconds});return a}function h(e,t="output"){e.updatedAt=Date.now();for(const n of e.listeners)n();if(e.exposed)C(t)}function C(e){for(const t of g)t(e)}function j(e,t="exit"){if(e.finalized)return;e.finalized=!0;_(e);for(const n of M)n(e.id,e.command);h(e,t);if(e.abandoned||e.termination?.delivery==="silent")d.delete(e.id)}function J(){const e=[];for(const t of d.values())if(t.finalized&&t.completionNotified)e.push(t);while(e.length>D){const t=e.shift();if(!t)break;E(t,0,2e3)}}function Q(e){if(e.exposed||e.exitCode!==void 0&&e.exitCode!==null)return;e.exposed=!0;C("start")}function k(e){return q??(e.tty?pe:ge)}function _(e){const t=k(e);if(e.buffer.length<=t)return;const n=I(e.buffer,t);e.buffer=n.output;e.bufferStartOffset+=n.removed}function Z(e,t){if(t.length===0)return;const n=e.tty?t:ie(t);e.buffer+=n;e.outputVersion+=1;const o=k(e),i=o+Math.min(o,1048576);if(e.buffer.length>i){const a=I(e.buffer,o);e.buffer=a.output;e.bufferStartOffset+=a.removed}h(e)}function ee(e){A={...e}}function O(e){return e?AbortSignal.any([e,s.signal]):s.signal}function T(e,t){if(e.termination){if(t==="report")e.termination.delivery=t;return e.termination.request}e.terminating=!0;const n=(e.started?Promise.resolve():e.startup).then(()=>{if(e.exitCode!=null)return!1;return u.terminate(e)}).then((o)=>{if(!o){e.terminating=!1;e.termination=void 0;h(e,"terminate");return"already-exited"}setTimeout(()=>{if(!s.signal.aborted&&e.exitCode==null)u.terminate(e).catch(()=>{})},Me).unref?.();return"requested"},(o)=>{e.terminating=!1;e.termination=void 0;h(e,"terminate");throw o});e.termination={delivery:t,request:n};h(e,"terminate");return n}const b={isOwned:(e)=>!s.signal.aborted&&d.get(e.id)===e,onOutput:(e,t)=>Z(e,t),onExit:(e)=>j(e)};return{setBaseEnv:ee,exec:async(e,t,n,o)=>{const i=O(n);i.throwIfAborted();const a=e.shell??e.defaultShell,x=_e(a),w=xe(t,e.workdir),S=me(a,e.cmd,e.env,A),r=u.create({id:L++,input:{command:e.cmd,executionCommand:S.command,executionEnv:S.env,...e.tty===void 0?{}:{tty:e.tty},...e.login===void 0?{}:{login:e.login}},workdir:w,shell:x,hooks:b});r.ownerSessionId=e.ownerSessionId;d.set(r.id,r);G(r.id,r.command);const v=we(n,()=>{if(r.exitCode==null)T(r,"silent").catch(()=>{})});try{o?.(p(r,0,e.max_output_tokens,!0));const l=ue(e.yield_time_ms,U,r.interactive,X,e.max_yield_time_ms),te=Math.max(l,e.max_yield_time_ms??l),P=await N(r,l,te,i,o?(ne)=>{_(r);o(p(r,ne,e.max_output_tokens,!0))}:void 0);i.throwIfAborted();await u.waitForStartup(r,i);if(r.started)await u.poll(r,b,0);i.throwIfAborted();if(r.exitCode===void 0||r.exitCode===null)r.nextEmptyPollYieldMs=R(Math.max(l,P),y);return E(r,P,e.max_output_tokens)}catch(l){if(i.aborted){r.abandoned=!0;if(r.finalized)d.delete(r.id)}throw l}finally{v()}},write:async(e,t,n)=>{s.signal.throwIfAborted();const o=O(t);if(o.aborted)throw Error("write_stdin aborted");const i=d.get(e.session_id);if(!i){const l=f.get(e.session_id)?.result;if(l){if((e.chars??"").length>0)throw Error(`Process id ${e.session_id} already exited with code ${l.exit_code}; cannot write stdin`);return V(l,e.max_output_tokens)}throw Error(`Unknown process id ${e.session_id}`)}const a=i.bufferStartOffset+i.buffer.length,x=e.chars??"",w=x.length===0;if(!i.started)await u.waitForStartup(i,o);if(!w){if(i.exitCode!==void 0&&i.exitCode!==null)throw Error(`Process id ${e.session_id} already exited with code ${i.exitCode}; cannot write stdin`);if(!i.interactive)throw Error(`Stdin is closed for process session ${i.id}. To stop it, call write_stdin with session_id: ${i.id}, terminate: true. Start a new exec_command with tty: true only if you need input.`);await u.write(i,x,o);i.nextEmptyPollYieldMs=void 0}n?.(B(i,0,a,e.max_output_tokens));const S=ce(e.yield_time_ms,H,w,Y,y),r=w?Math.max(S,i.nextEmptyPollYieldMs??0):S,v=i.exitCode===void 0?await N(i,r,r,o,n?(l)=>{_(i);n(B(i,l,a,e.max_output_tokens))}:void 0):0;await u.waitForStartup(i,o);if(i.started)await u.poll(i,b,0);s.signal.throwIfAborted();if(w&&(i.exitCode===void 0||i.exitCode===null))i.nextEmptyPollYieldMs=R(r,y);return E(i,v,e.max_output_tokens)},getSessionCommand:(e)=>d.get(e)?.command??m.get(e),listSessions:(e)=>{const t=new Map;for(const n of d.values()){if(!n.exposed)continue;if(n.exitCode!==void 0&&n.exitCode!==null)continue;_(n);t.set(n.id,F(n,e))}return Array.from(t.values()).sort((n,o)=>n.id-o.id)},backgroundSessions:(e)=>[...d.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e).map((t)=>F(t,0)),runningBackgroundCounts:()=>{const e=new Map;for(const t of d.values()){if(!t.exposed||t.termination?.delivery==="silent"||t.exitCode!=null||!t.ownerSessionId)continue;e.set(t.ownerSessionId,(e.get(t.ownerSessionId)??0)+1)}return e},pendingCompletions:(e)=>[...d.values()].filter((t)=>t.exposed&&t.termination?.delivery!=="silent"&&t.ownerSessionId===e&&!t.completionNotified&&t.exitCode!==void 0&&t.exitCode!==null).slice(0,4).map((t)=>{_(t);return{id:t.id,command:t.command,result:p(t,0,2e3,!0)}}),acknowledgeCompletions:(e)=>{for(const{id:t,result:n}of e){const o=d.get(t);if(!o||o.completionNotified)continue;if(n.truncated){o.completionNotified=!0;J()}else E(o,0,2e3)}},terminateSession:(e)=>{const t=d.get(e);if(!t||t.exitCode!=null||t.terminating)return!1;T(t,"silent").catch(()=>{});return!0},terminateOwnedSession:async(e,t)=>{s.signal.throwIfAborted();const n=d.get(e);if(n?.exposed&&n.ownerSessionId===t){if(n.exitCode!=null)return"already-exited";return T(n,"report")}const o=f.get(e);if(o&&o.ownerSessionId===t)return"already-exited";throw Error(`Unknown process id ${e} in this conversation`)},onSessionChange:(e)=>{g.add(e);return()=>g.delete(e)},onSessionExit:(e)=>{M.add(e);return()=>M.delete(e)},shutdown:()=>W??=(async()=>{s.abort(Error("exec manager is shut down"));try{const e=Array.from(d.values()).filter((t)=>!t.started&&!t.finalized).map((t)=>t.startup);if(e.length){let t;const n=new Promise((o)=>{t=setTimeout(o,ye)});await Promise.race([Promise.allSettled(e),n]).finally(()=>clearTimeout(t))}await u.shutdown()}finally{const e=d.size>0;d.clear();m.clear();f.clear();if(e)C("exit")}})()}}
 \ No newline at end of file
 +import { normalizePipeOutput, truncateOutput, truncateToTail, } from "./output.js";
 +import { createBridgeSessionRuntime, } from "./bridge-session.js";
-+import { DEFAULT_EXEC_YIELD_TIME_MS, DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS, DEFAULT_WRITE_YIELD_TIME_MS, clampExecYieldTime, clampWriteYieldTime, normalizeMinEmptyWriteYieldTime, normalizeMinNonInteractiveExecYieldTime, resolveExecution, resolveShell, resolveWorkdir, } from "./shell.js";
++import { DEFAULT_EXEC_YIELD_TIME_MS, DEFAULT_MAX_EMPTY_WRITE_YIELD_TIME_MS, DEFAULT_WRITE_YIELD_TIME_MS, clampExecYieldTime, clampWriteYieldTime, normalizeMinEmptyWriteYieldTime, normalizeMinNonInteractiveExecYieldTime, growEmptyPollYield, } from "../../shared/shell-wait.js";
++import { resolveExecution, resolveShell, resolveWorkdir } from "./shell.js";
 +import { registerAbortHandler, waitForExitOrInactivity } from "./wait.js";
 +import { makeExecResult, makeSnapshotResult, makeSnapshotSince, snapshotSession, } from "./results.js";
 +import { withoutPiSessionEnv } from "./session-env.js";
@@ -2110,288 +1848,12 @@ index 1f94ce3..2737ea6 100644
 +        })()),
 +    };
 +}
-+function growEmptyPollYield(currentMs, maximumMs) {
-+    return Math.min(maximumMs, currentMs * 2);
-+}
-diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-index 8a4f7f6..f9a57c7 100644
---- a/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-+++ b/node_modules/@howaboua/pi-codex-conversion/dist/tools/ts-mode/execution-worker.js
-@@ -1,2 +1,265 @@
--import{execFile as h,fork as f}from"node:child_process";import{fileURLToPath as l}from"node:url";import{deserialize as u}from"node:v8";import{assertPortableState as d}from"./state-storage.js";export class TsExecutionWorker{worker;requests=new Set;stopPromise;closed;nextRun=0;active;failure;live=!1;liveReady=!1;checkpointCommitted=!1;sentToolsVersion=-1;constructor(e){this.worker=f(l(import.meta.url.endsWith(".ts")?new URL("./worker.ts",import.meta.url):new URL("./worker.js",import.meta.url)),[],{cwd:e.cwd,detached:process.platform!=="win32",serialization:"advanced",execPath:process.execPath,execArgv:[`--max-old-space-size=${e.heapMiB}`],stdio:["ignore","pipe","pipe","ipc"]});this.closed=new Promise((r)=>this.worker.once("close",()=>r()));const t=(r)=>{this.failure=r;this.active?.reject(r);this.active=void 0};this.worker.on("message",(r)=>{if(!n(r)||typeof r.runId!=="number"){t(Error("TS execution returned an invalid response"));return}const i=this.active;if(!i||r.runId!==i.id)return;const o=r.message;try{k(o);switch(o.kind){case"output":i.callbacks.output(o.items);break;case"notify":i.callbacks.notify(o.text);break;case"request":{const s=this.request(o,i.callbacks);this.requests.add(s);s.finally(()=>this.requests.delete(s));break}case"done":case"live-done":if(o.kind==="live-done")this.liveReady=!o.restoreFailed;this.active=void 0;i.resolve(o);break;case"error":this.active=void 0;i.reject(Error(o.error));break}}catch(s){t(s instanceof Error?s:Error(String(s)))}});this.worker.once("error",t);this.worker.once("exit",(r,i)=>{if(!this.stopPromise&&this.worker.pid&&process.platform!=="win32")try{process.kill(-this.worker.pid,"SIGKILL")}catch{}this.worker.stdout?.destroy();this.worker.stderr?.destroy();t(Error(`Notebook execution stopped unexpectedly (${i??r}). Reduce retained data and restore with notebook restart.`))});for(const r of[this.worker.stdout,this.worker.stderr]){r?.setEncoding("utf8");r?.on("data",(i)=>this.active?.callbacks.output([{type:"input_text",text:this.live?`[Notebook process output; originating cell unavailable]
--${i}`:i}]))}}acknowledgeCheckpoint(){this.checkpointCommitted=!0}execute(e,t){if(this.failure)return Promise.reject(this.failure);if(this.stopPromise)return Promise.reject(Error("TS execution has stopped; restart the notebook"));if(this.active)return Promise.reject(Error("A TS cell is already executing"));this.live||=e.mode==="live";const r=this.liveReady&&e.toolsVersion===this.sentToolsVersion;if(!r)this.sentToolsVersion=e.toolsVersion;let i=e.mode==="live"&&this.liveReady&&!e.restore&&!e.captureOnly?{...e,previousCheckpointCommitted:this.checkpointCommitted,state:{...e.state,roots:{},nodes:{},bindings:{}}}:e;this.checkpointCommitted=!1;if(r&&i.tools!==void 0){const{tools:o,...s}=i;i=s}return new Promise((o,s)=>{const a=++this.nextRun;this.active={id:a,callbacks:t,resolve:o,reject:s};this.worker.send({kind:"start",runId:a,input:i},(c)=>{if(c){this.active=void 0;s(c)}})})}async stop(){this.stopPromise??=this.stopTree();await this.stopPromise}async stopTree(){if(this.worker.pid&&this.worker.exitCode===null&&this.worker.signalCode===null)if(process.platform==="win32")await new Promise((e)=>h("taskkill",["/pid",String(this.worker.pid),"/T","/F"],()=>e()));else try{process.kill(-this.worker.pid,"SIGKILL")}catch(e){if(!(e instanceof Error&&("code"in e)&&e.code==="ESRCH"))throw e}await this.closed;await Promise.allSettled(this.requests)}async request(e,t){let r;try{r={id:e.id,value:await t.request(e.operation,e.id,e.name,e.input)}}catch(i){r={id:e.id,error:i instanceof Error?i.message:String(i)}}if(!this.worker.connected)return;await new Promise((i)=>this.worker.send(r,()=>i()))}}function n(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function p(e){const t=e.stateBytes;if(t!==void 0){if(!(t instanceof Uint8Array))throw Error("Invalid TS worker state bytes");const r=u(t);d(r);e.state=r;return}d(e.state)}function k(e){if(!n(e))throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");switch(e.kind){case"error":if(typeof e.error==="string")return;break;case"notify":if(typeof e.text==="string")return;break;case"request":if((e.operation==="tool"||e.operation==="import")&&Number.isSafeInteger(e.id)&&typeof e.name==="string")return;break;case"output":if(Array.isArray(e.items)&&e.items.every((t)=>n(t)&&(t.type==="input_text"&&typeof t.text==="string"||t.type==="input_image"&&typeof t.image_url==="string"||t.type==="input_audio"&&typeof t.audio_url==="string")))return;break;case"done":p(e);return;case"live-done":if(e.unchanged!==!0)p(e);if(e.restoreFailed!==void 0&&(!Array.isArray(e.restoreFailed)||!e.restoreFailed.every((t)=>typeof t==="string")))break;if(typeof e.sourceStarted==="boolean"&&Array.isArray(e.skipped)&&e.skipped.every((t)=>n(t)&&typeof t.name==="string"&&typeof t.reason==="string")&&(e.error===void 0||typeof e.error==="string")&&(e.captureError===void 0||typeof e.captureError==="string"))return;break}throw Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint")}
-\ No newline at end of file
-+import { execFile, fork } from "node:child_process";
-+import { fileURLToPath } from "node:url";
-+import { deserialize } from "node:v8";
-+import { assertPortableState } from "./state-storage.js";
-+import { withoutPiSessionEnv } from "../exec/session-env.js";
-+/** A process owns cwd, its heap, timers and its ordinary subprocess tree. The compiler stays in Pi. */
-+export class TsExecutionWorker {
-+    worker;
-+    requests = new Set();
-+    stopPromise;
-+    closed;
-+    nextRun = 0;
-+    active;
-+    failure;
-+    live = false;
-+    liveReady = false;
-+    checkpointCommitted = false;
-+    sentToolsVersion = -1;
-+    constructor(options) {
-+        this.worker = fork(fileURLToPath(import.meta.url.endsWith(".ts")
-+            ? new URL("./worker.ts", import.meta.url)
-+            : new URL("./worker.js", import.meta.url)), [], {
-+            cwd: options.cwd,
-+            detached: process.platform !== "win32",
-+            serialization: "advanced",
-+            execPath: process.execPath,
-+            execArgv: [`--max-old-space-size=${options.heapMiB}`],
-+            // Notebook code can spawn shells; drop an outer Pi's session rather than impersonate it.
-+            env: withoutPiSessionEnv(process.env),
-+            stdio: ["ignore", "pipe", "pipe", "ipc"],
-+        });
-+        this.closed = new Promise((resolve) => this.worker.once("close", () => resolve()));
-+        const fail = (error) => {
-+            this.failure = error;
-+            this.active?.reject(error);
-+            this.active = undefined;
-+        };
-+        this.worker.on("message", (envelope) => {
-+            if (!record(envelope) || typeof envelope["runId"] !== "number") {
-+                fail(new Error("TS execution returned an invalid response"));
-+                return;
-+            }
-+            const active = this.active;
-+            if (!active || envelope["runId"] !== active.id)
-+                return;
-+            const value = envelope["message"];
-+            try {
-+                assertMessage(value);
-+                switch (value.kind) {
-+                    case "output":
-+                        active.callbacks.output(value.items);
-+                        break;
-+                    case "notify":
-+                        active.callbacks.notify(value.text);
-+                        break;
-+                    case "request": {
-+                        const request = this.request(value, active.callbacks);
-+                        this.requests.add(request);
-+                        void request.finally(() => this.requests.delete(request));
-+                        break;
-+                    }
-+                    case "done":
-+                    case "live-done":
-+                        if (value.kind === "live-done")
-+                            this.liveReady = !value.restoreFailed;
-+                        this.active = undefined;
-+                        active.resolve(value);
-+                        break;
-+                    case "error":
-+                        this.active = undefined;
-+                        active.reject(new Error(value.error));
-+                        break;
-+                }
-+            }
-+            catch (error) {
-+                fail(error instanceof Error ? error : new Error(String(error)));
-+            }
-+        });
-+        this.worker.once("error", fail);
-+        this.worker.once("exit", (code, signal) => {
-+            if (!this.stopPromise &&
-+                this.worker.pid &&
-+                process.platform !== "win32") {
-+                try {
-+                    process.kill(-this.worker.pid, "SIGKILL");
-+                }
-+                catch {
-+                    // Process group already gone.
-+                }
-+            }
-+            this.worker.stdout?.destroy();
-+            this.worker.stderr?.destroy();
-+            fail(new Error(`Notebook execution stopped unexpectedly (${signal ?? code}). Reduce retained data and restore with notebook restart.`));
-+        });
-+        for (const stream of [this.worker.stdout, this.worker.stderr]) {
-+            stream?.setEncoding("utf8");
-+            stream?.on("data", (text) => this.active?.callbacks.output([
-+                {
-+                    type: "input_text",
-+                    text: this.live
-+                        ? `[Notebook process output; originating cell unavailable]\n${text}`
-+                        : text,
-+                },
-+            ]));
-+        }
-+    }
-+    acknowledgeCheckpoint() {
-+        this.checkpointCommitted = true;
-+    }
-+    execute(input, callbacks) {
-+        if (this.failure)
-+            return Promise.reject(this.failure);
-+        if (this.stopPromise)
-+            return Promise.reject(new Error("TS execution has stopped; restart the notebook"));
-+        if (this.active)
-+            return Promise.reject(new Error("A TS cell is already executing"));
-+        this.live ||= input.mode === "live";
-+        const omitTools = this.liveReady && input.toolsVersion === this.sentToolsVersion;
-+        if (!omitTools)
-+            this.sentToolsVersion = input.toolsVersion;
-+        // Warm live cells already own their graph and bindings. Initial restoration,
-+        // explicit additions and failed-restore retries still carry the full saved state.
-+        let requestInput = input.mode === "live" &&
-+            this.liveReady &&
-+            !input.restore &&
-+            !input.captureOnly
-+            ? {
-+                ...input,
-+                previousCheckpointCommitted: this.checkpointCommitted,
-+                state: {
-+                    ...input.state,
-+                    roots: {},
-+                    nodes: {},
-+                    bindings: {},
-+                },
-+            }
-+            : input;
-+        this.checkpointCommitted = false;
-+        if (omitTools && requestInput.tools !== undefined) {
-+            const { tools: _omitted, ...rest } = requestInput;
-+            requestInput = rest;
-+        }
-+        return new Promise((resolve, reject) => {
-+            const id = ++this.nextRun;
-+            this.active = { id, callbacks, resolve, reject };
-+            this.worker.send({ kind: "start", runId: id, input: requestInput }, (error) => {
-+                if (error) {
-+                    this.active = undefined;
-+                    reject(error);
-+                }
-+            });
-+        });
-+    }
-+    async stop() {
-+        this.stopPromise ??= this.stopTree();
-+        await this.stopPromise;
-+    }
-+    async stopTree() {
-+        if (this.worker.pid &&
-+            this.worker.exitCode === null &&
-+            this.worker.signalCode === null) {
-+            if (process.platform === "win32") {
-+                await new Promise((resolve) => execFile("taskkill", ["/pid", String(this.worker.pid), "/T", "/F"], () => resolve()));
-+            }
-+            else {
-+                try {
-+                    process.kill(-this.worker.pid, "SIGKILL");
-+                }
-+                catch (error) {
-+                    if (!(error instanceof Error &&
-+                        "code" in error &&
-+                        error.code === "ESRCH"))
-+                        throw error;
-+                }
-+            }
-+        }
-+        await this.closed;
-+        await Promise.allSettled(this.requests);
-+    }
-+    async request(message, callbacks) {
-+        let reply;
-+        try {
-+            reply = {
-+                id: message.id,
-+                value: await callbacks.request(message.operation, message.id, message.name, message.input),
-+            };
-+        }
-+        catch (error) {
-+            reply = {
-+                id: message.id,
-+                error: error instanceof Error ? error.message : String(error),
-+            };
-+        }
-+        if (!this.worker.connected)
-+            return;
-+        await new Promise((resolve) => this.worker.send(reply, () => resolve()));
-+    }
-+}
-+function record(value) {
-+    return typeof value === "object" && value !== null && !Array.isArray(value);
-+}
-+function decodeAndAssertState(value) {
-+    const bytes = value["stateBytes"];
-+    if (bytes !== undefined) {
-+        if (!(bytes instanceof Uint8Array))
-+            throw new Error("Invalid TS worker state bytes");
-+        const decoded = deserialize(bytes);
-+        assertPortableState(decoded);
-+        value["state"] = decoded;
-+        return;
-+    }
-+    assertPortableState(value["state"]);
-+}
-+function assertMessage(value) {
-+    if (!record(value))
-+        throw new Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");
-+    switch (value["kind"]) {
-+        case "error":
-+            if (typeof value["error"] === "string")
-+                return;
-+            break;
-+        case "notify":
-+            if (typeof value["text"] === "string")
-+                return;
-+            break;
-+        case "request":
-+            if ((value["operation"] === "tool" || value["operation"] === "import") &&
-+                Number.isSafeInteger(value["id"]) &&
-+                typeof value["name"] === "string")
-+                return;
-+            break;
-+        case "output":
-+            if (Array.isArray(value["items"]) &&
-+                value["items"].every((item) => record(item) &&
-+                    ((item["type"] === "input_text" &&
-+                        typeof item["text"] === "string") ||
-+                        (item["type"] === "input_image" &&
-+                            typeof item["image_url"] === "string") ||
-+                        (item["type"] === "input_audio" &&
-+                            typeof item["audio_url"] === "string"))))
-+                return;
-+            break;
-+        case "done":
-+            decodeAndAssertState(value);
-+            return;
-+        case "live-done":
-+            if (value["unchanged"] !== true)
-+                decodeAndAssertState(value);
-+            if (value["restoreFailed"] !== undefined &&
-+                (!Array.isArray(value["restoreFailed"]) ||
-+                    !value["restoreFailed"].every((name) => typeof name === "string")))
-+                break;
-+            if (typeof value["sourceStarted"] === "boolean" &&
-+                Array.isArray(value["skipped"]) &&
-+                value["skipped"].every((item) => record(item) &&
-+                    typeof item["name"] === "string" &&
-+                    typeof item["reason"] === "string") &&
-+                (value["error"] === undefined || typeof value["error"] === "string") &&
-+                (value["captureError"] === undefined ||
-+                    typeof value["captureError"] === "string"))
-+                return;
-+            break;
-+    }
-+    throw new Error("TS execution returned an invalid response; restart the notebook from its durable checkpoint");
-+}
 diff --git a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
-index fcc0fad..2aa5728 100644
+index 314e470..2aa5728 100644
 --- a/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
 +++ b/node_modules/@howaboua/pi-codex-conversion/dist/ui/background-bash-widget.js
 @@ -1,2 +1,202 @@
--import{renderTerminalOutput as x}from"../tools/exec/output.js";export const BACKGROUND_BASH_WIDGET_ID="codex-background-bashes";const k=4000,g=new WeakMap;export function resetBackgroundBashWidgetCache(t){g.delete(t)}function b(t,e){if(!t||t.length!==e.length)return!1;for(let i=0;i<t.length;i++)if(t[i]!==e[i])return!1;return!0}function p(t,e){return t.length>e?`${t.slice(0,e-1)}…`:t}function C(t){const e=Math.max(0,Math.floor((Date.now()-t)/1000));if(e<60)return`${e}s`;const i=Math.floor(e/60);if(i<60)return`${i}m`;return`${Math.floor(i/60)}h`}function T(t){if(t.terminating)return{text:"terminating",tone:"warning"};if(t.running)return{text:"running",tone:"warning"};if(t.exitCode===0)return{text:"exited 0",tone:"success"};return{text:`failed ${t.exitCode??"?"}`,tone:"error"}}function A(t,e,i){const d=t.ui.theme,r=String(e.id);if(e.id===i)return d.fg("accent",`[${r}]`);if(e.running)return d.fg("warning",r);return d.fg(e.exitCode===0?"success":"error",r)}function B(t,e){const i=t.activeSessionId;if(i!==void 0&&e.some((r)=>r.id===i))return i;const d=e[0].id;t.activeSessionId=d;return d}export function renderBackgroundBashWidget(t,e,i,d,r){if(t.mode!=="tui")return;const o=g.get(e),n=t.ui.theme,u=["accent","warning","success","error","dim","muted"].map((f)=>n.fg(f," ")).join(""),c=o?.ctx===t&&o.palette===u;if(r?.outputOnly&&e.folded&&c&&o.folded)return;const s=i.listSessions(e.folded?0:k);if(s.length===0){e.activeSessionId=void 0;e.folded=!0;if(!o||o.ctx!==t||o.lines!==void 0){g.set(e,{ctx:t,palette:u,folded:!0,lines:void 0,activeSessionId:void 0,activeUpdatedAt:void 0,activeOutputTail:void 0,sessionCount:0});t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,void 0)}return}const h=B(e,s),l=s.find((f)=>f.id===h)??s[0];if(r?.outputOnly&&c&&o.folded===e.folded&&o.lines!==void 0&&o.activeSessionId===l.id&&o.activeUpdatedAt===l.updatedAt&&o.activeOutputTail===l.outputTail&&o.sessionCount===s.length)return;const S=T(l),m=s.map((f)=>A(t,f,l.id)).join(" "),a=[`${n.fg("accent","╭─ codex shell")} ${n.fg(S.tone,S.text)} ${n.fg("dim",`sessions ${m}`)}`];if(!e.folded){a.push(`${n.fg("muted","│ $")} ${p(l.command,120)}`);const f=x(l.outputTail).trimEnd();if(f)for(const I of f.split(`
+-import{renderTerminalOutput as x}from"../tools/exec/output.js";export const BACKGROUND_BASH_WIDGET_ID="codex-background-bashes";const k=4e3,g=new WeakMap;export function resetBackgroundBashWidgetCache(t){g.delete(t)}function b(t,e){if(!t||t.length!==e.length)return!1;for(let i=0;i<t.length;i++)if(t[i]!==e[i])return!1;return!0}function p(t,e){return t.length>e?`${t.slice(0,e-1)}…`:t}function C(t){const e=Math.max(0,Math.floor((Date.now()-t)/1e3));if(e<60)return`${e}s`;const i=Math.floor(e/60);if(i<60)return`${i}m`;return`${Math.floor(i/60)}h`}function T(t){if(t.terminating)return{text:"terminating",tone:"warning"};if(t.running)return{text:"running",tone:"warning"};if(t.exitCode===0)return{text:"exited 0",tone:"success"};return{text:`failed ${t.exitCode??"?"}`,tone:"error"}}function A(t,e,i){const d=t.ui.theme,r=String(e.id);if(e.id===i)return d.fg("accent",`[${r}]`);if(e.running)return d.fg("warning",r);return d.fg(e.exitCode===0?"success":"error",r)}function B(t,e){const i=t.activeSessionId;if(i!==void 0&&e.some((r)=>r.id===i))return i;const d=e[0].id;t.activeSessionId=d;return d}export function renderBackgroundBashWidget(t,e,i,d,r){if(t.mode!=="tui")return;const o=g.get(e),n=t.ui.theme,u=["accent","warning","success","error","dim","muted"].map((f)=>n.fg(f," ")).join(""),c=o?.ctx===t&&o.palette===u;if(r?.outputOnly&&e.folded&&c&&o.folded)return;const s=i.listSessions(e.folded?0:k);if(s.length===0){e.activeSessionId=void 0;e.folded=!0;if(!o||o.ctx!==t||o.lines!==void 0){g.set(e,{ctx:t,palette:u,folded:!0,lines:void 0,activeSessionId:void 0,activeUpdatedAt:void 0,activeOutputTail:void 0,sessionCount:0});t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,void 0)}return}const h=B(e,s),l=s.find((f)=>f.id===h)??s[0];if(r?.outputOnly&&c&&o.folded===e.folded&&o.lines!==void 0&&o.activeSessionId===l.id&&o.activeUpdatedAt===l.updatedAt&&o.activeOutputTail===l.outputTail&&o.sessionCount===s.length)return;const S=T(l),m=s.map((f)=>A(t,f,l.id)).join(" "),a=[`${n.fg("accent","╭─ codex shell")} ${n.fg(S.tone,S.text)} ${n.fg("dim",`sessions ${m}`)}`];if(!e.folded){a.push(`${n.fg("muted","│ $")} ${p(l.command,120)}`);const f=x(l.outputTail).trimEnd();if(f)for(const I of f.split(`
 -`).slice(-6))a.push(`${n.fg("muted","│")} ${n.fg("dim",p(I,160))}`);else a.push(`${n.fg("muted","│")} ${n.fg("dim","(no output yet)")}`);a.push(`${n.fg("muted","│")} ${n.fg("dim",`session ${l.id} · updated ${C(l.updatedAt)} ago`)}`)}a.push(`${n.fg("muted","╰─")} ${n.fg("dim",`${d.backgroundShellPrevShortcut}/${d.backgroundShellNextShortcut} select · ${d.backgroundShellToggleShortcut} fold/open · ${d.backgroundShellCloseShortcut} close`)}`);const v=o?.ctx===t&&b(o.lines,a);g.set(e,{ctx:t,palette:u,folded:e.folded,lines:a,activeSessionId:l.id,activeUpdatedAt:l.updatedAt,activeOutputTail:l.outputTail,sessionCount:s.length});if(v)return;t.ui.setWidget(BACKGROUND_BASH_WIDGET_ID,a,{placement:"aboveEditor"})}export function registerBackgroundBashWidgetShortcuts(t,e,i,d,r){function o(n){if(!r())return;e.ctx=n;renderBackgroundBashWidget(n,e,i,d)}t.registerShortcut(d.backgroundShellToggleShortcut,{description:"Fold or open Codex background shell widget",handler:async(n)=>{if(!r())return;e.folded=!e.folded;o(n)}});t.registerShortcut(d.backgroundShellPrevShortcut,{description:"Previous Codex background shell",handler:async(n)=>{if(!r())return;const u=i.listSessions(0),c=u.length;if(c>0){const s=Math.max(0,u.findIndex((h)=>h.id===e.activeSessionId));e.activeSessionId=u[(s+c-1)%c].id}o(n)}});t.registerShortcut(d.backgroundShellNextShortcut,{description:"Next Codex background shell",handler:async(n)=>{if(!r())return;const u=i.listSessions(0),c=u.length;if(c>0){const s=Math.max(0,u.findIndex((h)=>h.id===e.activeSessionId));e.activeSessionId=u[(s+1)%c].id}o(n)}});t.registerShortcut(d.backgroundShellCloseShortcut,{description:"Close active Codex background shell",handler:async(n)=>{if(!r())return;const u=i.listSessions(0),c=u.find((s)=>s.id===e.activeSessionId)??u[0];if(c)i.terminateSession(c.id);o(n)}})}
 \ No newline at end of file
 +import { renderTerminalOutput } from "../tools/exec/output.js";

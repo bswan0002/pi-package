@@ -28,7 +28,7 @@ const { createJiti } = require("jiti");
 const jiti = createJiti(import.meta.url, { fsCache: false });
 for (const companion of ["pi-codex-imagegen", "pi-codex-web-run"]) {
   test(`${companion} redacts backend details while preserving failure guidance`, async () => {
-    const { codexProviderFailure } = await jiti.import(`../node_modules/@howaboua/${companion}/src/codex-runtime/auth-diagnostics.js`);
+    const { codexProviderFailure } = await jiti.import(`../node_modules/@howaboua/${companion}/src/shared/codex-runtime/auth-diagnostics.js`);
     for (const [failure, expected] of [
       ["timeout", /timed out/],
       ["429 quota", /quota or rate limit/],
@@ -43,16 +43,3 @@ for (const companion of ["pi-codex-imagegen", "pi-codex-web-run"]) {
     }
   });
 }
-
-test("empty notebook calls return help without starting the runtime", async () => {
-  const { registerNotebookTool } = await import("@howaboua/pi-codex-conversion/dist/tools/ts-mode/notebook-tool.js");
-  let tool;
-  registerNotebookTool({ on() {}, events: { on: () => () => {}, emit() {} }, registerTool: value => { tool = value; } }, new Proxy({}, {
-    get(_target, key) { if (key === "executionKind") return () => "ts"; assert.fail("help must not start the notebook runtime"); },
-  }));
-  for (const input of [{}]) {
-    const result = await tool.execute("help", input);
-    assert.deepEqual(result.details, { action: "discovery" });
-    assert.match(result.content[0].text, /checkpoint/);
-  }
-});

@@ -34,7 +34,7 @@ test("split owners preserve legacy settings, trust boundaries, Notes intent and 
   assert.equal(readEffectiveProviderConfig({...location, projectTrusted: true}).scope.modelOverrides.fixture.blocked, true);
   assert.equal(readLegacyCodexNotesConfig(location).continuity, "notes-and-compaction");
   const toolkit = readEffectiveCodexConversionConfig({...location, globalConfigPath: legacyPath, upgradeSettings: true});
-  assert.equal(toolkit.executionMode, "ts");
+  assert.equal(toolkit.executionMode, undefined);
   assert.equal(toolkit.scope.mode, "selected");
   assert.equal(toolkit.scope.modelOverrides.fixture.blocked, false);
   const voice = seedLegacyGlobalVoiceConfig(dir);
@@ -43,12 +43,14 @@ test("split owners preserve legacy settings, trust boundaries, Notes intent and 
   assert.equal(voice.context.model, "off");
   assert.equal(voice.openai.realtimeVoice, "marin");
   assert.equal(voice.shortcuts.voice, "ctrl+alt+v");
-  assert.equal(await readFile(legacyPath, "utf8"), original, "reads do not materialize or rewrite legacy owners' settings");
+  const migrated = await readFile(legacyPath, "utf8");
+  const {executionMode, ...supported} = legacy;
+  assert.deepEqual(JSON.parse(migrated), supported);
   assert.ok(writeProviderConfigPatch(location, "global", {openai: {fast: {luna: false}}}).ok);
   assert.deepEqual(JSON.parse(await readFile(providerPath, "utf8")), {settingsVersion: 1, openai: {fast: {luna: false}}});
   assert.equal(readEffectiveProviderConfig(location).compaction.method, "both");
   assert.equal(readEffectiveProviderConfig(location).scope.modelOverrides.fixture.blocked, false);
-  assert.equal(await readFile(legacyPath, "utf8"), original);
+  assert.equal(await readFile(legacyPath, "utf8"), migrated);
   assert.deepEqual(seedLegacyGlobalVoiceConfig(dir), voice, "read-only voice migration is idempotent");
 });
 

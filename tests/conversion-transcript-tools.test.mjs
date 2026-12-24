@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildRequestBody } from "../node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/request-body.js";
+import { buildRequestBody } from "../node_modules/@howaboua/pi-codex-provider/dist/shared/transport/openai-codex/request-body.js";
 
 const tool = (name, description = name) => ({ name, description, parameters: { type: "object", properties: {} } });
 const system = fields => ({ role: "system", content: "", timestamp: 0, ...fields });
