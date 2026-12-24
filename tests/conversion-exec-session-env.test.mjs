@@ -9,7 +9,6 @@ import { createExecSessionManager } from "@howaboua/pi-codex-conversion/dist/too
 import { createWriteStdinTool } from "@howaboua/pi-codex-conversion/dist/tools/exec/write-stdin-tool.js";
 import { getBundledToolBinaryPath } from "@howaboua/pi-codex-conversion/dist/tools/native/binary.js";
 import { runCustomTool } from "@howaboua/pi-codex-conversion/dist/tools/code-mode/custom-tool-runner.js";
-import { TsNotebookClient } from "@howaboua/pi-codex-conversion/dist/tools/ts-mode/client.js";
 
 // An outer Pi (or any parent shell) leaves its own session in the environment.
 const PARENT_ENV = {
@@ -115,31 +114,4 @@ test("Code-mode custom tool commands do not inherit an outer Pi session", async 
     tmpdir(),
   );
   assert.equal(output, "unset|unset");
-});
-
-test("TS Notebook workers do not inherit an outer Pi session", async (t) => {
-  withParentSessionEnv(t);
-  const dir = await mkdtemp(join(tmpdir(), "pi-ts-session-env-"));
-  const client = new TsNotebookClient({ agentDir: dir, maxHeapMiB: 256, prepareToolInput: (_tool, input) => input });
-  const ctx = { cwd: dir, extensionContext: { sessionManager: { getSessionId: () => "ts-session", getBranch: () => [] } } };
-  try {
-    let result = await client.execute(
-      'import { execFileSync } from "node:child_process";\n' +
-        `text(execFileSync("/bin/sh", ["-c", ${JSON.stringify(PRINT_SESSION)}], { encoding: "utf8" }));`,
-      ctx,
-    );
-    const items = [...result.contentItems];
-    const deadline = Date.now() + 120_000;
-    while (result.kind === "yielded") {
-      assert.ok(Date.now() < deadline, "TS execution timed out");
-      result = await client.wait(result.cellId, 1000, ctx);
-      items.push(...result.contentItems);
-    }
-    assert.equal(result.errorText, undefined);
-    const text = items.filter((item) => item.type === "input_text").map((item) => item.text).join("\n");
-    assert.equal(text, "unset|unset");
-  } finally {
-    await client.shutdown();
-    await rm(dir, { recursive: true, force: true });
-  }
 });

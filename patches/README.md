@@ -1,5 +1,55 @@
 # Bundled integration patches
 
+## Howaboua 6.1.0
+
+Checked npm SHA-512, version and dependency manifests against tagged source,
+release notes and changelogs for all seven updates and three intermediate
+releases in [howaboua-agent-stuff](https://github.com/IgorWarzocha/howaboua-agent-stuff).
+The [first release](https://github.com/IgorWarzocha/howaboua-agent-stuff/commit/7e6ebccb296a896c1906d580007b93c857f3449d)
+covers Conversion 6.0.0, Provider 0.1.5, Browser 0.0.21, Web Run 0.0.16,
+imagegen 0.0.22, Wire 0.2.1 and Live Voice 0.1.5.
+[Conversion 6.0.1](https://github.com/IgorWarzocha/howaboua-agent-stuff/commit/e0b593eaa3b2344c13f54968158e9726c4c283a6)
+excludes OpenAI ChatGPT OAuth from mid-chat reasoning changes.
+[Conversion 6.1.0 and Provider 0.1.6](https://github.com/IgorWarzocha/howaboua-agent-stuff/commit/6e08fb447df042fc86363504e8b372942e0c5675)
+share Persistent ownership without switching the selected model. Pi peers now
+require 1.11.0. Notes stays at 0.0.19. Wire remains transitive. No Roam bundles.
+
+See the [migration guide](../README.md#conversion-61-migration) for notebook
+storage, defaults, expiring credits, voice changes and endpoint restrictions.
+
+Rebased the customized modules from tagged TypeScript using the 5.4.3
+transpilation procedure below. The upstream layout now uses pi/extensions
+and shared modules. Generate each diff from a fresh unpacked npm artifact,
+including new files. Check the resulting installation through the Pi loader.
+
+- Conversion keeps exec session replacement, inherited variable stripping for
+  custom tools, Option labels, MCP reachability and queued display snapshots
+  around the new JS patch executor. Removed TS worker code and temporary
+  image handoff logic with the retired tools. Pi still owns nested dispatch.
+  Only marked legacy selections with image and audio (including host-deferred
+  audio), or complete pre-audio defaults, migrate to combined media. Saved
+  omissions and ambiguous lists stay excluded. Fresh defaults stay upstream.
+- Provider keeps session Fast, family resolution, footer and Daybreak behavior.
+  Precise quota window and reset parsing move to shared wham-quota. Keep native
+  transport registration, new redemption controller, prewarming defaults and
+  Wire Notes projection. No background system job is configured here.
+- Live Voice keeps the paired buttons, lazy loading, state notifications,
+  handoff and busy guards. Use upstream runtime implementations where no
+  customization remains. Live handoff recordings remain opt-in.
+- Notes still needs empty-call discovery and inactive empty-whitelist defaults.
+  Both hunks replay unchanged. Existing whitelists and trusted choices win.
+
+204 passing tests, zero skips. Clean strict install and patch replay, real Pi loader, typecheck, full dependency
+tree, VM smoke and Psychoscript TypeScript syntax smoke on Node 24.19.0.
+Synthetic coverage includes cross-session trusted notebook storage with nested
+writes denied, untrusted isolation, missing interpreter fallback, tool revocation,
+OAuth reasoning gates, saved media, explicit provider/voice settings and URLs.
+The TS smoke exercises the supported interpreter, which does no type checking.
+
+Unrun live checks include authenticated provider requests, credit redemption,
+system scheduling, real voice/LAN, MCP/CDP, video conversion, Windows/macOS,
+Bun, Node 22/23 and normal-stack Regent/Rex handoff. No user profile was used.
+
 ## Pi 1.11.0
 
 Verified all eight used Pi 1.11.0 npm artifacts against their SHA-512 integrity
@@ -1486,7 +1536,7 @@ Recommended defaults, display integration, and a fast-mode toggle:
 
 - Give each `exec_command` shell the current Pi session, as Pi's bash tool does:
   drop inherited `PI_SESSION_ID`/`PI_SESSION_FILE`, then set the ID and, for a
-  persisted session, the file. TS Notebook workers and Code-mode custom tools
+  persisted session, the file. Code-mode custom tools
   drop the inherited pair. A shared `tools/exec/session-env.js` helper holds both.
 
 - Display background-shell Alt shortcuts as Option (`⌥`) on macOS, including
@@ -1504,7 +1554,7 @@ Recommended defaults, display integration, and a fast-mode toggle:
   Clicks require Pi's fullscreen mode and do not request editor focus. Regular
   mode still displays state and retains the existing dictation hotkey.
 
-- Keep upstream VM execution, All toolkit scope and Pi compaction defaults.
+- Keep upstream automatic runtime selection, All toolkit scope and Pi compaction defaults.
   Explicit global and trusted-folder settings remain authoritative.
 
 - Capture bounded before/after file snapshots inside the existing patch mutation
@@ -1512,18 +1562,15 @@ Recommended defaults, display integration, and a fast-mode toggle:
   They live in persisted display entries, not tool result details or model-facing
   output. Capture failures never replace execution results/errors. Paths that
   conversion's existing JS touched-path parser cannot identify fall back to the
-  submitted patch; Rust remains authoritative for execution.
+  submitted patch; the upstream executor remains authoritative.
 - Publish resolved fast-mode state on `pi-package:codex-fast-state` during Provider
   refresh and omit the duplicate fast label from Provider's status.
   The bundled loader bridges this event into the custom footer's existing state
   store. Settings, environment overrides and request service tier stay upstream.
-- Add an internal `/codex-provider fast` command used by `/fast`. It toggles Provider's
-  persisted `openai.fast` preference for the current model family through the
-  existing save/apply path, retaining trusted folder scope, idle deferral, transport
-  resets, and footer synchronization.
-  The toggle and footer reuse upstream family resolution (including `gpt-reserve`
-  as Luna); other families retain their saved choices. The patch exports the
-  internal family resolver with a matching declaration rather than duplicating it.
+- The internal `/openai-codex fast` command used by `/fast` toggles the current
+  model family within the session. Resume retains the choice. Forks use their
+  own launch defaults. The toggle and footer reuse upstream family resolution
+  and preserve idle deferral without rewriting global or project settings.
   Legacy boolean settings migrate through upstream normalization.
   A valid `PI_CODEX_FAST` override blocks the toggle with an explicit warning.
 - Carry each known quota window's reset timestamp through Provider's usage
@@ -1552,7 +1599,7 @@ execution result details and post-edit behavior remain unchanged.
 
 For visual verification, remove the separate conversion installation from Pi's
 enabled configuration, restart Pi with this package, and ask for edits to the
-untracked `diff-preview-demo.ts` using VM and Code/TS Notebook modes. Check
+untracked `diff-preview-demo.ts` using Psychoscript and VM fallback. Check
 token colors on added/removed lines, expansion, resizing, and the model-adjacent
-fast label while toggling `/fast` and `/codex-provider openai`. Automated ANSI assertions do not
+fast label while toggling `/fast` and `/openai-codex openai`. Automated ANSI assertions do not
 replace this terminal check. Keep the disposable demo out of commits.

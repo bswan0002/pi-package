@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeProviderConfig } from "../node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/config.js";
-import { resolveFastModeServiceTier } from "../node_modules/@howaboua/pi-codex-provider/dist/adapter/activation/fast-mode.js";
+import { resolveFastModeServiceTier } from "../node_modules/@howaboua/pi-codex-provider/dist/shared/transport/request-policy.js";
 import { resolveProviderPolicy } from "../node_modules/@howaboua/pi-codex-provider/dist/adapter/provider-policy.js";
 import { openAICodexProviderModels } from "../node_modules/@howaboua/pi-codex-provider/dist/providers/openai-codex/model-catalog.js";
 

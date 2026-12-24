@@ -49,7 +49,7 @@ test('durable pending developer messages deduplicate across interruption and rel
 });
 
 test('native audio is opt-in and cannot bypass host, TUI or busy-audio gates',async()=>{
- const config=createDefaultVoiceConfig();assert.deepEqual(config.nativeAudio,{enabled:false,sendOnFinish:false,retentionDays:7});
+ const config=createDefaultVoiceConfig();assert.deepEqual(config.nativeAudio,{enabled:false,sendOnFinish:false,liveDelegation:false,retentionDays:7});
  let capable=true,busy=false;
  const native={active:false,onControlsChange(){return()=>{};},cancel:async()=>{}};
  const legacy={isActive:()=>false,isBusy:()=>false,dispose:async()=>{}};

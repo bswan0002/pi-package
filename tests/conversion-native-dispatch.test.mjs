@@ -30,9 +30,9 @@ test("owned nested tools use Pi's selection, validation and guard pipeline witho
   admitted = [native]; blocked = false;
   await assert.rejects(invoke({}), /value/);
   assert.equal(calls, 1);
-  await assert.rejects(nested.invoke({ value: "fallback" }, {}, signal), /Pi nested tool execution is unavailable/);
+  await assert.rejects(nested.invoke({ value: "fallback" }, {}, signal), /Tools are unavailable from code/);
   await scope.close();
-  await assert.rejects(invoke({ value: "after close" }), /Pi nested tool execution is unavailable/);
+  await assert.rejects(invoke({ value: "after close" }), /Tools are unavailable from code/);
   assert.equal(calls, 1);
 });
 

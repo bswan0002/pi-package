@@ -85,7 +85,7 @@ test("bundled companions load and compose in either order across all modes", asy
           name + ' must wait for connecting MCP tools before dynamic execution');
       }
       assert.equal(tools.find(t => t.name === 'exec').reachesTools({code: 'tools[computedName]()'}), 'all');
-      for (const name of ['exec', 'wait', 'notebook']) {
+      for (const name of ['exec', 'wait']) {
         assert.equal(tools.find(t => t.name === name).executionMode, 'sequential');
       }
       assert.equal(names.filter(n => n === 'web_run').length, 1);
@@ -109,7 +109,7 @@ test("bundled companions load and compose in either order across all modes", asy
       const config = structuredClone(DEFAULT_CODEX_CONVERSION_CONFIG);
       config.scope.mode = 'all';
       const state = { config };
-      for (const mode of ['vm', 'code', 'ts', 'psychoscript', 'psychoscript-notebook']) {
+      for (const mode of ['vm', 'psychoscript']) {
         state.executionMode = mode;
         for (const model of [
           {provider: 'anthropic', api: 'anthropic-messages', id: 'claude'},
@@ -117,7 +117,7 @@ test("bundled companions load and compose in either order across all modes", asy
           {provider: 'renamed', api: 'openai-codex-responses', id: 'gpt-6-luna'},
           {provider: 'openai', api: 'openai-responses', id: 'gpt-6-luna'},
         ]) {
-          const ctx = {model, hasUI: false, sessionManager: {getBranch: () => []}};
+          const ctx = {model, modelRegistry:{isUsingOAuth:()=>false}, hasUI: false, sessionManager: {getBranch: () => []}};
           syncAdapter(pi, ctx, state);
           for (const name of ['web_run', 'imagegen', 'browser']) {
             assert.ok(active.includes(name), name + ' must remain active for persisted resume admission');
@@ -174,7 +174,7 @@ test("Pi discovers the complete package manifest with its pinned companions", as
     assert.equal(astra[0].thinkingLevelMap.off, null);
     assert.equal(loaded.extensions.length, 11);
     const tools = loaded.extensions.flatMap(e => [...e.tools.keys()]);
-    for (const name of ['exec', 'wait', 'notebook', 'apply_patch', 'browser', 'imagegen', 'web_run', 'edit', 'write']) {
+    for (const name of ['exec', 'wait', 'apply_patch', 'browser', 'imagegen', 'web_run', 'edit', 'write']) {
       assert.equal(tools.filter(n => n === name).length, 1, name + ' registers exactly once');
     }
     assert.ok(loaded.extensions.some(e => e.commands.has('fast')));

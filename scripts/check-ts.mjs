@@ -1,15 +1,15 @@
-// Exercise the supported TS Notebook using only disposable agent/session state.
+// Exercise the supported TS syntax in Psychoscript using only disposable agent/session state.
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TsNotebookClient } from '@howaboua/pi-codex-conversion/dist/tools/ts-mode/client.js';
+import { PsychoscriptCodeClient } from '@howaboua/pi-codex-conversion/dist/tools/psychoscript-mode/client.js';
 const dir = await mkdtemp(join(tmpdir(), 'pi-ts-'));
-const client = new TsNotebookClient({ agentDir: dir, maxHeapMiB: 512, prepareToolInput: (_tool, input) => input });
+const client = new PsychoscriptCodeClient({ agentDir: dir, maxHeapMiB: 512, prepareToolInput: (_tool, input) => input });
 let session = 'first';
 const ctx = { cwd: dir, extensionContext: { sessionManager: { getSessionId: () => session, getBranch: () => [] } } };
 const run = async source => {
-  let result = await client.execute(source, ctx);
+  let result = await client.execute(source, ctx, undefined, []);
   const deadline = Date.now() + 120_000;
   const items = [...result.contentItems];
   while (result.kind === 'yielded') {
@@ -27,7 +27,7 @@ try {
   session = 'second';
   await run('let count: number = 9;');
   assert.equal(await run('text(count);'), '9');
-  console.log('TS Notebook: typed execution, cross-cell persistence and separate sessions passed.');
+  console.log('TS syntax in Psychoscript: TypeScript syntax, cross-cell persistence and separate sessions passed.');
 } finally {
   await client.shutdown();
   await rm(dir, { recursive: true, force: true });

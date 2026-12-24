@@ -65,7 +65,7 @@ test("automatic extension imports preserve Pi admission, execution, and result c
   };
   assert.equal(await ordinary.invoke({ value: "hello" }, context, signal), "done");
   assert.equal(captured, result);
-  await assert.rejects(() => ordinary.invoke({}, {}, signal), /Pi nested tool executor is unavailable/);
+  await assert.rejects(() => ordinary.invoke({}, {}, signal), /Tools are unavailable from code/);
   await assert.rejects(() => ordinary.invoke({}, {
     executeTool: async () => ({ isError: true, result: { content: [{ type: "text", text: "Permission denied" }] } }),
   }, signal), /Permission denied/);
