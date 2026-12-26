@@ -1,5 +1,31 @@
 # Bundled integration patches
 
+## Pi 1.12.0, Browser 0.0.22 and Live Voice 0.1.6
+
+Checked the ten updated npm artifacts against SHA-512 integrity values and
+tagged manifests. Compared the published files with their previous versions.
+[Pi 1.12.0](https://github.com/earendil-works/pi/releases/tag/v1.12.0)
+pins semver 7.8.6 for [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+Verified both the package manager's resolved dependency and the corrected
+comparator whitespace parser embedded in the CLI runtime chunk. Shell timing
+now starts as soon as spawn returns. Radius and Google AI Ultra messaging
+changes need no local adjustments.
+
+[Browser and Live Voice](https://github.com/IgorWarzocha/howaboua-agent-stuff/commit/a18740ff1e294a6e37dbd68de4806721dfc97387)
+require Pi 1.12.0. Live Voice's published files changed only in package.json,
+so the patch carries forward byte-for-byte. The other three patches and
+companion pins stay unchanged, including Notes' exact schema 1.6.0.
+Linux browser tests exercise desktop selection, an Ardia permission refusal
+with a simulated Chrome endpoint available, and explicit CDP overrides.
+No browser permission or saved setting changes. Trusted-project Notebook
+defaults and nested tool authorization remain in place.
+
+Validated on Linux with Node 24.19.0 using strict npm ci, the full test suite,
+typecheck, npm ls --all, VM and Psychoscript TS smokes, and an offline
+`pi -e <checkout> --mode rpc --no-session` command listing with a disposable
+profile. No live browser, SSH, microphone, LAN, authenticated provider,
+macOS, Windows or Bun checks.
+
 ## Howaboua 6.1.0
 
 Checked npm SHA-512, version and dependency manifests against tagged source,
