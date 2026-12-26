@@ -4,12 +4,18 @@ Loads the pinned `@howaboua/pi-browser` extension. Remove any separately enabled
 copy and the legacy `browser.toml` custom tool to avoid duplicate tools, run
 `npm ci`, and restart Pi.
 
-Requires Node.js 22.19 or newer and a Chrome-family browser with remote debugging
-enabled at `chrome://inspect/#remote-debugging`. On macOS, start the browser
+Requires Node.js 22.19 or newer. For Chrome-family browsers, enable remote debugging
+at `chrome://inspect/#remote-debugging`. On macOS, start the browser
 normally and enable remote debugging there; bundling does not change browser
 settings or launch a browser.
 
-On Linux, an explicit `start` uses the graphical desktop's configured default
+On Linux, Browser 0.0.22 prefers Ardia when it is the desktop default, even
+if Chrome is running. Ardia controls access through its own permission prompt.
+Only the user can grant access. Screenshots require an on-screen tab.
+Set `CDP_BROWSER` to keep using a specific CDP browser. Explicit `CDP_HOST`,
+`CDP_PORT` or `CDP_PORT_FILE` settings also bypass Ardia discovery.
+
+For Linux CDP browsers, an explicit `start` uses the graphical desktop's configured default
 browser. `CDP_BROWSER` overrides that executable. Unsupported desktop entries or
 missing desktop information produce an error with recovery guidance rather than
 falling back to Chromium; CDP support and a systemd user session are still required.

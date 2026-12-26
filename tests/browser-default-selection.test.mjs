@@ -71,3 +71,47 @@ test("Linux browser start selects the desktop default and CDP_BROWSER overrides 
   });
   assert.equal(child.status, 0, child.error?.message ?? child.stderr + child.stdout);
 });
+
+test("Linux tabs prefer default Ardia, preserve refusal and honor explicit CDP choices", { skip: process.platform !== "linux" }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "browser-ardia-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  // Exercise real desktop detection and Ardia handshake against a refusing fixture.
+  const bin = join(dir, "ardia/cli/current/bin");
+  await mkdir(bin, { recursive: true });
+  await writeFile(join(bin, "xdg-settings"), "#!/bin/sh\necho ardia.desktop\n", { mode: 0o700 });
+  await writeFile(join(bin, "ardia"), `#!${process.execPath}
+    require("node:readline").createInterface({ input: process.stdin }).on("line", line => {
+      const { id, params } = JSON.parse(line);
+      if (!id) return;
+      const denied = params?.arguments?.args?.includes("Browser.getVersion");
+      console.log(JSON.stringify(denied ? { id, error: { message: "fixture refused" } } : { id, result: {} }));
+    });
+  `, { mode: 0o700 });
+  const child = spawnSync(process.execPath, ["--input-type=module", "-"], {
+    encoding: "utf8", timeout: 30_000,
+    env: { HOME: dir, XDG_DATA_HOME: dir, PATH: bin + ":/usr/bin:/bin" },
+    input: `
+      import assert from "node:assert/strict";
+      import { registerHooks } from "node:module";
+      registerHooks({ load(url, context, next) {
+        if (url.endsWith("/cdp/discovery.js")) return { format: "module", shortCircuit: true,
+          source: 'export function getWebSocketUrl() { return "ws://fixture"; } export function getDisplayPrefixLength() {} export function resolvePrefix() {}' };
+        if (url.endsWith("/cdp/client.js")) return { format: "module", shortCircuit: true,
+          source: 'export function connectCdp(url) { throw Error("Chrome reached " + url); }' };
+        return next(url, context);
+      }});
+      const { BrowserCdpSession } = await import("./node_modules/@howaboua/pi-browser/dist/src/cdp/session.js");
+      for (const key of [undefined, "CDP_BROWSER", "CDP_HOST", "CDP_PORT", "CDP_PORT_FILE"]) {
+        if (key) process.env[key] = "fixture";
+        const session = new BrowserCdpSession("fixture", process.env.HOME);
+        try {
+          await assert.rejects(session.pages(), key ? /Chrome reached ws:\\/\\/fixture/ : /fixture refused/);
+        } finally {
+          await session.close();
+          if (key) delete process.env[key];
+        }
+      }
+    `,
+  });
+  assert.equal(child.status, 0, child.error?.message ?? child.stderr + child.stdout);
+});
